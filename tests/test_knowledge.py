@@ -28,19 +28,23 @@ class InfectionGroups(unittest.TestCase):
     def test_hbv_patient_never_gets_c1_which_has_no_hbv_machine(self):
         facts = build_facts(demo_world())
         machines, why = compatible_machines(facts, "P06")
-        self.assertEqual({c for c, _ in machines}, {"C2"})
+        # v2.7: hbv machines exist at Okara, Pakpattan and Arifwala demo
+        # centres -- but never at C1 (Sahiwal), which has no hbv machine
+        self.assertEqual({c for c, _ in machines}, {"C2", "CPAK", "CARF"})
         self.assertIn("C1 has no hbv machine", why)
 
     def test_centre_without_power_or_water_is_rejected(self):
         w = demo_world()
-        w.centres["C1"]["power"] = False
+        for centre in w.centres.values():
+            centre["power"] = False
+        w.centres["C2"]["power"] = True
         w.centres["C2"]["water"] = False
         facts = build_facts(w)
         self.assertEqual(centre_problem(facts, "C1"), "C1 has no power")
         self.assertEqual(centre_problem(facts, "C2"), "C2 has no water")
         machines, why = compatible_machines(facts, "P01")
         self.assertEqual(machines, [])
-        self.assertEqual(len(why), 2)
+        self.assertEqual(len(why), len(w.centres))
 
 
 class RoadTrust(unittest.TestCase):

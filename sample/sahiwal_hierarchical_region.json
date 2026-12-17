@@ -1,0 +1,970 @@
+{
+ "name": "Sahiwal area hierarchical (COPY AND EDIT for your district)",
+ "session_starts": [
+  8,
+  13,
+  32,
+  37
+ ],
+ "speeds_kmh": {
+  "car": 40,
+  "rickshaw": 25,
+  "tractor": 18
+ },
+ "places": {
+  "V1": {
+   "x": 0,
+   "y": 0,
+   "kind": "village",
+   "label": "Chichawatni",
+   "lat": 30.5301,
+   "lon": 72.6916,
+   "level": "district"
+  },
+  "V2": {
+   "x": 2,
+   "y": 7,
+   "kind": "village",
+   "label": "Kamalia",
+   "lat": 30.733,
+   "lon": 72.65,
+   "level": "district"
+  },
+  "V3": {
+   "x": 6,
+   "y": 1,
+   "kind": "village",
+   "label": "Arifwala",
+   "lat": 30.29806,
+   "lon": 73.05611,
+   "level": "district"
+  },
+  "J1": {
+   "x": 5,
+   "y": 5,
+   "kind": "junction",
+   "label": "Harappa",
+   "lat": 30.6325,
+   "lon": 72.8703,
+   "level": "district"
+  },
+  "J2": {
+   "x": 10,
+   "y": 3,
+   "kind": "junction",
+   "label": "Yousafwala",
+   "lat": 30.70226,
+   "lon": 73.21945,
+   "level": "district"
+  },
+  "C1": {
+   "x": 9,
+   "y": 8,
+   "kind": "centre",
+   "label": "Sahiwal",
+   "lat": 30.66595,
+   "lon": 73.10186,
+   "level": "district"
+  },
+  "C2": {
+   "x": 15,
+   "y": 4,
+   "kind": "centre",
+   "label": "Okara",
+   "lat": 30.80917,
+   "lon": 73.45361,
+   "level": "district"
+  },
+  "V4": {
+   "x": 13,
+   "y": 0,
+   "kind": "village",
+   "label": "Pakpattan",
+   "lat": 30.34417,
+   "lon": 73.38389,
+   "level": "district"
+  },
+  "CCHI": {
+   "x": 0.162,
+   "y": 0.162,
+   "kind": "centre",
+   "label": "Chichawatni demo centre",
+   "lat": 30.538185,
+   "lon": 72.700986,
+   "level": "local",
+   "parent": "V1"
+  },
+  "CHI1": {
+   "x": -1.08,
+   "y": 0.54,
+   "kind": "village",
+   "label": "Kassowal",
+   "lat": 30.557049,
+   "lon": 72.629026,
+   "level": "local",
+   "parent": "V1"
+  },
+  "CHI2": {
+   "x": 0.9,
+   "y": 0.72,
+   "kind": "village",
+   "label": "Iqbal Nagar",
+   "lat": 30.566032,
+   "lon": 72.743745,
+   "level": "local",
+   "parent": "V1"
+  },
+  "CHI3": {
+   "x": -0.72,
+   "y": -0.9,
+   "kind": "village",
+   "label": "Ghaziabad",
+   "lat": 30.485184,
+   "lon": 72.649884,
+   "level": "local",
+   "parent": "V1"
+  },
+  "CHI4": {
+   "x": 1.08,
+   "y": -0.72,
+   "kind": "village",
+   "label": "Chak 42/12.L",
+   "lat": 30.494168,
+   "lon": 72.754174,
+   "level": "local",
+   "parent": "V1"
+  },
+  "CKAM": {
+   "x": 2.162,
+   "y": 7.162,
+   "kind": "centre",
+   "label": "Kamalia demo centre",
+   "lat": 30.741085,
+   "lon": 72.659406,
+   "level": "local",
+   "parent": "V2"
+  },
+  "KAM1": {
+   "x": 1.46,
+   "y": 7.36,
+   "kind": "village",
+   "label": "Beroon Kamalia",
+   "lat": 30.750966,
+   "lon": 72.618647,
+   "level": "local",
+   "parent": "V2"
+  },
+  "KAM2": {
+   "x": 2.9,
+   "y": 7.72,
+   "kind": "village",
+   "label": "Kot Pathana",
+   "lat": 30.768932,
+   "lon": 72.702254,
+   "level": "local",
+   "parent": "V2"
+  },
+  "KAM3": {
+   "x": 1.1,
+   "y": 6.28,
+   "kind": "village",
+   "label": "Shahpur",
+   "lat": 30.697068,
+   "lon": 72.597746,
+   "level": "local",
+   "parent": "V2"
+  },
+  "KAM4": {
+   "x": 3.08,
+   "y": 6.46,
+   "kind": "village",
+   "label": "Chak 739/GB",
+   "lat": 30.706051,
+   "lon": 72.712705,
+   "level": "local",
+   "parent": "V2"
+  },
+  "CARF": {
+   "x": 6.162,
+   "y": 1.162,
+   "kind": "centre",
+   "label": "Arifwala demo centre",
+   "lat": 30.306145,
+   "lon": 73.065474,
+   "level": "local",
+   "parent": "V3"
+  },
+  "ARF1": {
+   "x": 4.92,
+   "y": 1.36,
+   "kind": "village",
+   "label": "Qaboola",
+   "lat": 30.316026,
+   "lon": 72.993685,
+   "level": "local",
+   "parent": "V3"
+  },
+  "ARF2": {
+   "x": 6.9,
+   "y": 1.72,
+   "kind": "village",
+   "label": "Chak Shafi",
+   "lat": 30.333992,
+   "lon": 73.108131,
+   "level": "local",
+   "parent": "V3"
+  },
+  "ARF3": {
+   "x": 5.28,
+   "y": 0.1,
+   "kind": "village",
+   "label": "Chak Jeewan Shah",
+   "lat": 30.253144,
+   "lon": 73.014493,
+   "level": "local",
+   "parent": "V3"
+  },
+  "ARF4": {
+   "x": 7.08,
+   "y": 0.46,
+   "kind": "village",
+   "label": "Pir Saddar Din",
+   "lat": 30.271111,
+   "lon": 73.118535,
+   "level": "local",
+   "parent": "V3"
+  },
+  "CHAR": {
+   "x": 5.162,
+   "y": 5.162,
+   "kind": "centre",
+   "label": "Harappa demo centre",
+   "lat": 30.640585,
+   "lon": 72.879696,
+   "level": "local",
+   "parent": "J1"
+  },
+  "HAR1": {
+   "x": 4.46,
+   "y": 5.54,
+   "kind": "village",
+   "label": "Jinnah Town Harappa",
+   "lat": 30.659449,
+   "lon": 72.83898,
+   "level": "local",
+   "parent": "J1"
+  },
+  "HAR2": {
+   "x": 5.9,
+   "y": 5.54,
+   "kind": "village",
+   "label": "Muhammad Pur",
+   "lat": 30.659449,
+   "lon": 72.9225,
+   "level": "local",
+   "parent": "J1"
+  },
+  "HAR3": {
+   "x": 4.1,
+   "y": 4.46,
+   "kind": "village",
+   "label": "Dadrah",
+   "lat": 30.605551,
+   "lon": 72.8181,
+   "level": "local",
+   "parent": "J1"
+  },
+  "HAR4": {
+   "x": 5.9,
+   "y": 4.28,
+   "kind": "village",
+   "label": "Murad Ke Kathia",
+   "lat": 30.596568,
+   "lon": 72.9225,
+   "level": "local",
+   "parent": "J1"
+  },
+  "YOU1": {
+   "x": 9.64,
+   "y": 4.26,
+   "kind": "village",
+   "label": "Noor Shah",
+   "lat": 30.765142,
+   "lon": 73.198555,
+   "level": "local",
+   "parent": "J2"
+  },
+  "YOU2": {
+   "x": 11.08,
+   "y": 3.54,
+   "kind": "village",
+   "label": "Qadirabad",
+   "lat": 30.729209,
+   "lon": 73.282135,
+   "level": "local",
+   "parent": "J2"
+  },
+  "YOU3": {
+   "x": 8.92,
+   "y": 2.46,
+   "kind": "village",
+   "label": "Karyal",
+   "lat": 30.675311,
+   "lon": 73.156765,
+   "level": "local",
+   "parent": "J2"
+  },
+  "SAH1": {
+   "x": 8.46,
+   "y": 8.36,
+   "kind": "village",
+   "label": "Tariq-bin-Ziad Colony",
+   "lat": 30.683916,
+   "lon": 73.070529,
+   "level": "local",
+   "parent": "C1"
+  },
+  "SAH2": {
+   "x": 9.54,
+   "y": 8.54,
+   "kind": "village",
+   "label": "Chak 86/6.R",
+   "lat": 30.692899,
+   "lon": 73.133191,
+   "level": "local",
+   "parent": "C1"
+  },
+  "SAH3": {
+   "x": 8.28,
+   "y": 7.46,
+   "kind": "village",
+   "label": "Qasimabad",
+   "lat": 30.639001,
+   "lon": 73.060086,
+   "level": "local",
+   "parent": "C1"
+  },
+  "SAH4": {
+   "x": 9.72,
+   "y": 7.46,
+   "kind": "village",
+   "label": "Gulistan",
+   "lat": 30.639001,
+   "lon": 73.143634,
+   "level": "local",
+   "parent": "C1"
+  },
+  "OKA1": {
+   "x": 13.92,
+   "y": 4.36,
+   "kind": "village",
+   "label": "Gogera",
+   "lat": 30.827136,
+   "lon": 73.390855,
+   "level": "local",
+   "parent": "C2"
+  },
+  "OKA2": {
+   "x": 15.9,
+   "y": 4.72,
+   "kind": "village",
+   "label": "Jaboka",
+   "lat": 30.845102,
+   "lon": 73.505906,
+   "level": "local",
+   "parent": "C2"
+  },
+  "OKA3": {
+   "x": 14.28,
+   "y": 3.1,
+   "kind": "village",
+   "label": "Satghara",
+   "lat": 30.764254,
+   "lon": 73.411773,
+   "level": "local",
+   "parent": "C2"
+  },
+  "OKA4": {
+   "x": 16.08,
+   "y": 3.46,
+   "kind": "village",
+   "label": "Bibi Pur",
+   "lat": 30.782221,
+   "lon": 73.516365,
+   "level": "local",
+   "parent": "C2"
+  },
+  "CPAK": {
+   "x": 13.162,
+   "y": 0.162,
+   "kind": "centre",
+   "label": "Pakpattan demo centre",
+   "lat": 30.352255,
+   "lon": 73.393258,
+   "level": "local",
+   "parent": "V4"
+  },
+  "PAK1": {
+   "x": 11.92,
+   "y": 0.54,
+   "kind": "village",
+   "label": "Bunga Hayat",
+   "lat": 30.371119,
+   "lon": 73.321435,
+   "level": "local",
+   "parent": "V4"
+  },
+  "PAK2": {
+   "x": 14.08,
+   "y": 0.72,
+   "kind": "village",
+   "label": "Malka Hans",
+   "lat": 30.380102,
+   "lon": 73.446345,
+   "level": "local",
+   "parent": "V4"
+  },
+  "PAK3": {
+   "x": 12.1,
+   "y": -0.72,
+   "kind": "village",
+   "label": "Chak Bedi",
+   "lat": 30.308238,
+   "lon": 73.331845,
+   "level": "local",
+   "parent": "V4"
+  },
+  "PAK4": {
+   "x": 13.9,
+   "y": -0.72,
+   "kind": "village",
+   "label": "Peer Ghani",
+   "lat": 30.308238,
+   "lon": 73.435935,
+   "level": "local",
+   "parent": "V4"
+  },
+  "PAK5": {
+   "x": 13.0,
+   "y": 1.26,
+   "kind": "village",
+   "label": "Kalyana",
+   "lat": 30.407052,
+   "lon": 73.38389,
+   "level": "local",
+   "parent": "V4"
+  }
+ },
+ "roads": [
+  {
+   "a": "V1",
+   "b": "J1",
+   "km": 8.49
+  },
+  {
+   "a": "V1",
+   "b": "V3",
+   "km": 7.3
+  },
+  {
+   "a": "V2",
+   "b": "J1",
+   "km": 4.33
+  },
+  {
+   "a": "V2",
+   "b": "C1",
+   "km": 8.49
+  },
+  {
+   "a": "V3",
+   "b": "J1",
+   "km": 4.95
+  },
+  {
+   "a": "V3",
+   "b": "J2",
+   "km": 5.37
+  },
+  {
+   "a": "J1",
+   "b": "C1",
+   "km": 6.0
+  },
+  {
+   "a": "J1",
+   "b": "J2",
+   "km": 6.46
+  },
+  {
+   "a": "J2",
+   "b": "C1",
+   "km": 6.12
+  },
+  {
+   "a": "J2",
+   "b": "C2",
+   "km": 6.12
+  },
+  {
+   "a": "V4",
+   "b": "J2",
+   "km": 5.09
+  },
+  {
+   "a": "V4",
+   "b": "C2",
+   "km": 5.37
+  },
+  {
+   "a": "C1",
+   "b": "C2",
+   "km": 8.65
+  },
+  {
+   "a": "V1",
+   "b": "CCHI",
+   "km": 1.6
+  },
+  {
+   "a": "CHI1",
+   "b": "V1",
+   "km": 8.05
+  },
+  {
+   "a": "CHI1",
+   "b": "CCHI",
+   "km": 8.65
+  },
+  {
+   "a": "CHI2",
+   "b": "V1",
+   "km": 7.68
+  },
+  {
+   "a": "CHI2",
+   "b": "CCHI",
+   "km": 6.17
+  },
+  {
+   "a": "CHI3",
+   "b": "V1",
+   "km": 7.68
+  },
+  {
+   "a": "CHI3",
+   "b": "CCHI",
+   "km": 9.2
+  },
+  {
+   "a": "CHI4",
+   "b": "V1",
+   "km": 8.65
+  },
+  {
+   "a": "CHI4",
+   "b": "CCHI",
+   "km": 8.49
+  },
+  {
+   "a": "CHI1",
+   "b": "CHI2",
+   "km": 13.24
+  },
+  {
+   "a": "CHI2",
+   "b": "CHI3",
+   "km": 15.26
+  },
+  {
+   "a": "CHI3",
+   "b": "CHI4",
+   "km": 12.05
+  },
+  {
+   "a": "V2",
+   "b": "CKAM",
+   "km": 1.6
+  },
+  {
+   "a": "KAM1",
+   "b": "V2",
+   "km": 4.33
+  },
+  {
+   "a": "KAM1",
+   "b": "CKAM",
+   "km": 4.86
+  },
+  {
+   "a": "KAM2",
+   "b": "V2",
+   "km": 7.68
+  },
+  {
+   "a": "KAM2",
+   "b": "CKAM",
+   "km": 6.17
+  },
+  {
+   "a": "KAM3",
+   "b": "V2",
+   "km": 7.68
+  },
+  {
+   "a": "KAM3",
+   "b": "CKAM",
+   "km": 9.2
+  },
+  {
+   "a": "KAM4",
+   "b": "V2",
+   "km": 8.05
+  },
+  {
+   "a": "KAM4",
+   "b": "CKAM",
+   "km": 7.7
+  },
+  {
+   "a": "KAM1",
+   "b": "KAM2",
+   "km": 9.88
+  },
+  {
+   "a": "KAM2",
+   "b": "KAM3",
+   "km": 15.35
+  },
+  {
+   "a": "KAM3",
+   "b": "KAM4",
+   "km": 13.24
+  },
+  {
+   "a": "V3",
+   "b": "CARF",
+   "km": 1.6
+  },
+  {
+   "a": "ARF1",
+   "b": "V3",
+   "km": 7.59
+  },
+  {
+   "a": "ARF1",
+   "b": "CARF",
+   "km": 8.38
+  },
+  {
+   "a": "ARF2",
+   "b": "V3",
+   "km": 7.68
+  },
+  {
+   "a": "ARF2",
+   "b": "CARF",
+   "km": 6.17
+  },
+  {
+   "a": "ARF3",
+   "b": "V3",
+   "km": 7.68
+  },
+  {
+   "a": "ARF3",
+   "b": "CARF",
+   "km": 9.2
+  },
+  {
+   "a": "ARF4",
+   "b": "V3",
+   "km": 8.05
+  },
+  {
+   "a": "ARF4",
+   "b": "CARF",
+   "km": 7.7
+  },
+  {
+   "a": "ARF1",
+   "b": "ARF2",
+   "km": 13.4
+  },
+  {
+   "a": "ARF2",
+   "b": "ARF3",
+   "km": 15.26
+  },
+  {
+   "a": "ARF3",
+   "b": "ARF4",
+   "km": 12.23
+  },
+  {
+   "a": "J1",
+   "b": "CHAR",
+   "km": 1.6
+  },
+  {
+   "a": "HAR1",
+   "b": "J1",
+   "km": 5.09
+  },
+  {
+   "a": "HAR1",
+   "b": "CHAR",
+   "km": 5.32
+  },
+  {
+   "a": "HAR2",
+   "b": "J1",
+   "km": 7.0
+  },
+  {
+   "a": "HAR2",
+   "b": "CHAR",
+   "km": 5.53
+  },
+  {
+   "a": "HAR3",
+   "b": "J1",
+   "km": 7.0
+  },
+  {
+   "a": "HAR3",
+   "b": "CHAR",
+   "km": 8.49
+  },
+  {
+   "a": "HAR4",
+   "b": "J1",
+   "km": 7.68
+  },
+  {
+   "a": "HAR4",
+   "b": "CHAR",
+   "km": 7.67
+  },
+  {
+   "a": "HAR1",
+   "b": "HAR2",
+   "km": 9.59
+  },
+  {
+   "a": "HAR2",
+   "b": "HAR3",
+   "km": 13.98
+  },
+  {
+   "a": "HAR3",
+   "b": "HAR4",
+   "km": 12.05
+  },
+  {
+   "a": "YOU1",
+   "b": "J2",
+   "km": 8.74
+  },
+  {
+   "a": "YOU2",
+   "b": "J2",
+   "km": 8.05
+  },
+  {
+   "a": "YOU3",
+   "b": "J2",
+   "km": 8.05
+  },
+  {
+   "a": "YOU1",
+   "b": "YOU2",
+   "km": 10.72
+  },
+  {
+   "a": "YOU2",
+   "b": "YOU3",
+   "km": 16.08
+  },
+  {
+   "a": "SAH1",
+   "b": "C1",
+   "km": 4.33
+  },
+  {
+   "a": "SAH2",
+   "b": "C1",
+   "km": 5.09
+  },
+  {
+   "a": "SAH3",
+   "b": "C1",
+   "km": 6.0
+  },
+  {
+   "a": "SAH4",
+   "b": "C1",
+   "km": 6.0
+  },
+  {
+   "a": "SAH1",
+   "b": "SAH2",
+   "km": 7.29
+  },
+  {
+   "a": "SAH2",
+   "b": "SAH3",
+   "km": 11.05
+  },
+  {
+   "a": "SAH3",
+   "b": "SAH4",
+   "km": 9.59
+  },
+  {
+   "a": "OKA1",
+   "b": "C2",
+   "km": 7.59
+  },
+  {
+   "a": "OKA2",
+   "b": "C2",
+   "km": 7.68
+  },
+  {
+   "a": "OKA3",
+   "b": "C2",
+   "km": 7.68
+  },
+  {
+   "a": "OKA4",
+   "b": "C2",
+   "km": 8.05
+  },
+  {
+   "a": "OKA1",
+   "b": "OKA2",
+   "km": 13.4
+  },
+  {
+   "a": "OKA2",
+   "b": "OKA3",
+   "km": 15.26
+  },
+  {
+   "a": "OKA3",
+   "b": "OKA4",
+   "km": 12.23
+  },
+  {
+   "a": "V4",
+   "b": "CPAK",
+   "km": 1.6
+  },
+  {
+   "a": "PAK1",
+   "b": "V4",
+   "km": 8.05
+  },
+  {
+   "a": "PAK1",
+   "b": "CPAK",
+   "km": 8.65
+  },
+  {
+   "a": "PAK2",
+   "b": "V4",
+   "km": 8.65
+  },
+  {
+   "a": "PAK2",
+   "b": "CPAK",
+   "km": 7.16
+  },
+  {
+   "a": "PAK3",
+   "b": "V4",
+   "km": 7.68
+  },
+  {
+   "a": "PAK3",
+   "b": "CPAK",
+   "km": 9.2
+  },
+  {
+   "a": "PAK4",
+   "b": "V4",
+   "km": 7.68
+  },
+  {
+   "a": "PAK4",
+   "b": "CPAK",
+   "km": 7.67
+  },
+  {
+   "a": "PAK5",
+   "b": "V4",
+   "km": 8.4
+  },
+  {
+   "a": "PAK5",
+   "b": "CPAK",
+   "km": 7.4
+  },
+  {
+   "a": "PAK3",
+   "b": "PAK4",
+   "km": 11.99
+  },
+  {
+   "a": "PAK4",
+   "b": "PAK5",
+   "km": 14.48
+  }
+ ],
+ "centres": {
+  "C1": {
+   "machines": {
+    "C1-M1": "general",
+    "C1-M2": "hcv"
+   }
+  },
+  "C2": {
+   "machines": {
+    "C2-M1": "general",
+    "C2-M2": "hbv",
+    "C2-M3": "general"
+   }
+  },
+  "CCHI": {
+   "machines": {
+    "CCHI-M1": "general",
+    "CCHI-M2": "hcv"
+   }
+  },
+  "CKAM": {
+   "machines": {
+    "CKAM-M1": "general",
+    "CKAM-M2": "hcv"
+   }
+  },
+  "CARF": {
+   "machines": {
+    "CARF-M1": "general",
+    "CARF-M2": "hbv"
+   }
+  },
+  "CHAR": {
+   "machines": {
+    "CHAR-M1": "general",
+    "CHAR-M2": "hcv"
+   }
+  },
+  "CPAK": {
+   "machines": {
+    "CPAK-M1": "general",
+    "CPAK-M2": "hbv"
+   }
+  }
+ }
+}

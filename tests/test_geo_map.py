@@ -51,7 +51,9 @@ class GeoDataTests(unittest.TestCase):
         self.assertTrue(block["offline"])
         self.assertTrue(block["geo"])
         self.assertNotIn("tile_url", block)
-        self.assertEqual(block["context_places"][0]["name"], "Noor Shah")
+        # Noor Shah is a real local place since v2.7: no duplicate context dot
+        self.assertEqual(block["context_places"], [])
+        self.assertTrue(block["hierarchical"])
         self.assertEqual([r["name"] for r in block["rivers"]],
                          ["River Ravi (approx.)", "River Sutlej (approx.)"])
         self.assertIn("no internet", block["note"])
@@ -83,7 +85,9 @@ class GeoDataTests(unittest.TestCase):
             parse_region(raw)
 
     def test_projection_places_towns_inside_frame_in_real_order(self):
-        places = demo_places()
+        # district level only: local villages are projected on their own
+        # town map (tested separately), not squeezed onto the district map
+        places = [p for p in demo_places() if p.get("level", "district") != "local"]
         bounds = demo_bounds(places)
         pos = {p["name"]: geo.project(p["lat"], p["lon"], bounds)
                for p in places}

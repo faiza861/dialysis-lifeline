@@ -48,7 +48,7 @@ class DemoPlan(unittest.TestCase):
         cls.result = solve_csp(cls.ctx["domains"])
 
     def test_nine_demo_patients_are_placed_and_proven_optimal(self):
-        # P09 cannot be placed safely in the v2.2 demo (see world.py); the rest are optimal
+        # P09 cannot be placed safely in the v2.7 demo (Malka Hans cut off, see world.py)
         self.assertEqual(len(self.result.plan), 9)
         self.assertNotIn("P09", self.result.plan)
         self.assertTrue(self.result.optimal)
@@ -62,8 +62,9 @@ class DemoPlan(unittest.TestCase):
                 check_plan_is_safe(self, self.ctx, {pid: o})
 
     def test_total_minutes_for_the_demo_plan(self):
-        # total for the 9 placed demo patients in the v2.2 scenario
-        self.assertEqual(round(-score(self.result.plan)[1]), 681)
+        # total for the 9 placed demo patients in the v2.7 local-centre
+        # scenario (shorter: most patients now travel within their own town)
+        self.assertEqual(round(-score(self.result.plan)[1]), 379)
 
     def test_return_trip_is_a_separate_search(self):
         o = self.result.plan["P01"]
@@ -81,13 +82,17 @@ class Rules(unittest.TestCase):
 
     def test_hbv_patient_only_at_hbv_machines(self):
         ctx = build()
-        self.assertEqual({o["machine"] for o in ctx["domains"]["P06"]}, {"C2-M2"})
+        # hbv machines only: Pakpattan (local) and Okara; never a general/hcv machine
+        self.assertEqual({o["machine"] for o in ctx["domains"]["P06"]},
+                         {"CPAK-M2", "C2-M2"})
 
     def test_no_double_booking_when_patients_compete_for_one_machine(self):
         w = demo_world()
-        # six general patients, one centre: C1 has a single general machine
-        w.centres["C2"]["power"] = False
-        w.patients = [make_patient(f"P{i:02}", "V2", "general", 0, False, "car", "yes")
+        # six general patients, one working centre: C1 has a single general machine
+        for cid, centre in w.centres.items():
+            if cid != "C1":
+                centre["power"] = False
+        w.patients = [make_patient(f"P{i:02}", "SAH1", "general", 0, False, "car", "yes")
                       for i in range(1, 7)]
         ctx = build(w)
         plan = solve_csp(ctx["domains"]).plan
@@ -97,31 +102,34 @@ class Rules(unittest.TestCase):
 
     def test_unplaced_patients_get_reasons(self):
         w = demo_world()
-        set_road(w, "V2", "J1", status="blocked")
-        set_road(w, "V2", "C1", status="blocked")
+        # Kamalia centre cut off AND inter-town roads blocked: Kamalia
+        # patients P02/P03 have no safe centre anywhere
+        for a, b in (("CKAM", "V2"), ("KAM1", "CKAM"), ("KAM2", "CKAM"), ("KAM3", "CKAM"), ("KAM4", "CKAM"),
+                     ("V2", "J1"), ("V2", "C1")):
+            set_road(w, a, b, status="blocked")
         ctx = build(w)
         plan = solve_csp(ctx["domains"]).plan
-        for pid in ("P03", "P04", "P10"):                  # all live at V2
+        for pid in ("P02", "P03"):                         # both live in Kamalia
             self.assertNotIn(pid, plan)
             self.assertTrue(ctx["reasons"][pid])
         self.assertTrue(any("no trusted open road" in r for r in ctx["reasons"]["P03"]))
-        self.assertTrue(any("C1 has no hbv machine" in r for r in ctx["reasons"]["P10"]))
-        self.assertEqual(len(plan), 6)                     # V2 cut off (3) + P09 unplaced in the demo
+        self.assertTrue(any("CKAM (local centre)" in r for r in ctx["reasons"]["P03"]))
+        self.assertEqual(len(plan), 7)                     # Kamalia cut off (2) + P09 unplaced
 
     def test_stale_report_makes_patients_unplaceable(self):
         w = demo_world()
-        for a, b in (("V4", "C2"), ("V4", "J2")):
-            set_road(w, a, b, hours_old=3.5)               # both roads out of V4 are old
+        for a, b in (("SAH1", "C1"), ("SAH1", "SAH2")):
+            set_road(w, a, b, hours_old=3.5)               # both roads out of SAH1 are old
         ctx = build(w)
         self.assertEqual(ctx["domains"]["P08"], [])
         self.assertTrue(any("old" in r or "no trusted" in r for r in ctx["reasons"]["P08"]))
 
     def test_no_return_route_means_no_option(self):
-        # the road out of V4 closes at 20:00, so the 13:00 session (home at 17:00..)
-        # is fine, but tomorrow's sessions are unreachable AFTER the session.
+        # both roads out of SAH1 close at 10:00, before any session could
+        # finish and the patient travel home: no option may be offered.
         w = demo_world()
-        set_road(w, "V4", "C2", closes_at=10.0)            # closes before any return
-        set_road(w, "V4", "J2", closes_at=10.0)
+        set_road(w, "SAH1", "C1", closes_at=10.0)          # closes before any return
+        set_road(w, "SAH1", "SAH2", closes_at=10.0)
         ctx = build(w)
         for o in ctx["domains"]["P08"]:
             self.fail(f"P08 should have no option, got {o['centre']} {o['start']}")

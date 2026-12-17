@@ -485,3 +485,25 @@ table.audit td, table.audit th { font-size: .85rem; }
   .prose, .credibility { padding: .9rem 1rem; }
 }
 @media print { .back-btn, #credibility { display: none !important; } }
+
+/* ---------- two-level map (v2.7): district -> town local map ---------- */
+.map-crumb { display: flex; align-items: center; gap: .6rem; flex-wrap: wrap; margin: .4rem 0; font-size: .92rem; }
+.map-crumb .btn { min-height: 44px; }
+.crumb-link { font: inherit; font-weight: 700; color: var(--brand-2); background: none; border: none;
+  padding: .35rem .2rem; cursor: pointer; text-decoration: underline; min-height: 44px; }
+.map-towns { display: flex; flex-wrap: wrap; gap: .4rem; margin: .2rem 0 .5rem; }
+.town-chip { min-height: 44px; }
+.town-chip.on { background: var(--brand); color: var(--brand-ink); border-color: var(--brand); }
+.town-badge { font-size: 10.5px; font-weight: 650; fill: var(--muted);
+  paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; pointer-events: none; }
+.town-badge.urgent { fill: var(--bad-ink); font-weight: 800; }
+.place-g.gateway .node { stroke-dasharray: 4 3; opacity: .85; }
+.place-g.gateway .town-label { fill: var(--muted); font-size: 11.5px; }
+@media (max-width: 560px) {
+  .map-towns .town-chip { flex: 1 1 42%; }
+  .town-label { font-size: 12px; }
+  .town-badge { font-size: 10px; }
+}
+@media print {
+  .map-crumb, .map-towns { display: none !important; }
+}

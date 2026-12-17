@@ -64,12 +64,13 @@ class Dashboard(PlannerCase):
         self.assertFalse(roads[("V3", "J1")]["trusted"])
         self.assertTrue(roads[("V1", "J1")]["trusted"])
 
-    def test_blocking_two_roads_leaves_six_of_ten_placed(self):
-        self.planner.record_report("V2", "J1", "blocked")
-        self.planner.record_report("V2", "C1", "blocked")
+    def test_blocking_kamalia_centre_and_intertown_roads(self):
+        for a, b in (("CKAM", "V2"), ("KAM1", "CKAM"), ("KAM2", "CKAM"), ("KAM3", "CKAM"), ("KAM4", "CKAM"),
+                     ("V2", "J1"), ("V2", "C1")):
+            self.planner.record_report(a, b, "blocked")
         state = self.planner.plan()
-        self.assertEqual(state["summary"]["placed"], 6)  # P03/P04/P10 cut off, P09 already unplaced in the demo
-        for pid in ("P03", "P04", "P10"):
+        self.assertEqual(state["summary"]["placed"], 7)  # P02/P03 cut off, P09 already unplaced
+        for pid in ("P02", "P03"):
             self.assertEqual(self.row(pid, state)["status"], "unplaced")
             self.assertTrue(self.row(pid, state)["why"])
 
@@ -122,13 +123,14 @@ class Approvals(PlannerCase):
             self.planner.approve("P99", "C1", "C1-M1", 8)
 
     def test_approval_is_withdrawn_when_the_route_stops_being_safe(self):
-        self.approve("P03")                                   # V2 patient at C1
-        self.planner.record_report("V2", "J1", "blocked")
-        self.planner.record_report("V2", "C1", "blocked")
+        self.approve("P03")                                   # Kamalia patient at CKAM
+        for a, b in (("KAM2", "CKAM"), ("KAM2", "V2"), ("KAM1", "KAM2"),
+                     ("KAM2", "KAM3")):
+            self.planner.record_report(a, b, "blocked")
         row = self.row("P03")
         self.assertEqual(row["status"], "approval_invalid")
         self.assertIn("Earlier approval withdrawn", row["why"][0])
-        self.assertEqual(self.planner.plan()["summary"]["unplaced"], 4)  # P03 invalid, P04/P10 cut off, P09 demo-unplaced
+        self.assertEqual(self.planner.plan()["summary"]["unplaced"], 2)  # P03 invalid + P09 demo-unplaced
 
     def test_editing_a_patient_cancels_their_approval(self):
         self.approve("P01")
