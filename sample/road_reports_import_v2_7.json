@@ -1,0 +1,136 @@
+{
+ "reports": [
+  {
+   "a": "J1",
+   "b": "C1",
+   "status": "blocked",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 45
+  },
+  {
+   "a": "V3",
+   "b": "J1",
+   "status": "blocked",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 40
+  },
+  {
+   "a": "J2",
+   "b": "C2",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 10
+  },
+  {
+   "a": "V4",
+   "b": "C2",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "C1",
+   "b": "C2",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "PAK2",
+   "b": "CPAK",
+   "status": "blocked",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 45
+  },
+  {
+   "a": "PAK2",
+   "b": "V4",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 25
+  },
+  {
+   "a": "PAK1",
+   "b": "CPAK",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "PAK3",
+   "b": "CPAK",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "KAM1",
+   "b": "CKAM",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "KAM3",
+   "b": "V2",
+   "status": "unknown",
+   "reported_at": "2026-12-17T20:40:00+05:00"
+  },
+  {
+   "a": "KAM3",
+   "b": "CKAM",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 8
+  },
+  {
+   "a": "SAH3",
+   "b": "C1",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 10
+  },
+  {
+   "a": "SAH1",
+   "b": "C1",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "CHI1",
+   "b": "CCHI",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "ARF1",
+   "b": "CARF",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "HAR1",
+   "b": "CHAR",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "OKA1",
+   "b": "C2",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "YOU1",
+   "b": "J2",
+   "status": "open",
+   "reported_at": "2026-12-17T20:40:00+05:00",
+   "water_cm": 5
+  }
+ ]
+}
