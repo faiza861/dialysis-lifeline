@@ -301,7 +301,7 @@ function openHelp() {
       h("p", {}, "New here? Press “Start 2-minute demo” on the Overview page for a guided walkthrough.")),
     sec("Symbols", h("ul", {},
       h("li", {}, "✓ Approved by staff   ● Suggested only   ✕ Not placed   ! Approval no longer safe"),
-      h("li", {}, "On the city diagram (Map tab, one city at a time): villages on the left, centres on the right, only direct roads drawn — green CLEAR, red BLOCKED, amber UNKNOWN/TOO OLD. The patient list only shows that city's patients, and the Tell the patient card says where to go, when to leave and which road to avoid. Only Sahiwal, Pakpattan and Kamalia have full diagrams; other towns are referral only."),
+      h("li", {}, "On the city diagram (Map tab, one city at a time): villages on the left, centres on the right, only direct roads drawn — green CLEAR, red BLOCKED, amber UNKNOWN/TOO OLD. The patient list only shows that city's patients, and the Tell the patient card says where to go, when to leave and which road to avoid. Sahiwal, Pakpattan, Kamalia and Dadu (Sindh, the most vulnerable city case) have full diagrams; other towns are referral only."),
       h("li", {}, "Blue line = outward route, orange line = return route."))),
     sec("Feed your city data", h("ol", {},
       h("li", {}, "Patients page: patient code, home area/village, address/landmark, phone, schedule — form or Patient Excel/CSV template."),
@@ -667,18 +667,18 @@ function centreCard(cid, c) {
 
 function renderCentres() {
   if (view === "centres") store.set("centres-seen", "1");
-  const curated = curatedCities();               // Sahiwal, Pakpattan, Kamalia
+  const curated = curatedCities();               // Sahiwal, Pakpattan, Kamalia, Dadu
   const curatedNames = new Set(curated.map((p) => p.name));
   const entries = Object.entries(state.centres);
   const main = entries.filter(([, c]) => curatedNames.has(c.city));
   const referral = entries.filter(([, c]) => !curatedNames.has(c.city));
-  // city filter chips: All three demo cities, or one city
+  // city filter chips: All four demo cities, or one city
   const chips = $("centre-city-filters");
   if (chips) {
     const mk = (key, label, n) => chip(label, n, centreCity === key,
       () => { centreCity = key; renderCentres(); });
     chips.replaceChildren(
-      mk("all", "All 3 demo cities", main.length),
+      mk("all", "All 4 demo cities", main.length),
       ...curated.map((p) => mk(p.name, townLabel(p.name),
         main.filter(([, c]) => c.city === p.name).length)));
   }
@@ -698,7 +698,7 @@ function renderCentres() {
       h("summary", {}, `Referral centres in other towns (advanced) — ${referral.length} centres, `
         + "only used if a patient cannot be treated in their own city"),
       h("p", { class: "hint" }, "These belong to other towns (Okara, Chichawatni, Arifwala, "
-        + "Harappa). They stay out of the main list so staff see only their three demo cities. "
+        + "Harappa). They stay out of the main list so staff see only their four demo cities. "
         + "Open this only to record a power/water problem at a referral centre."),
       h("div", { class: "centres" }, ...referral.map(([cid, c]) => centreCard(cid, c))));
   }
@@ -1031,12 +1031,14 @@ function townStats(town) {
    wide ring, centres in the middle -- instead of squeezed lat/lon offsets
    with long gateway lines (the v2.7/2.8 screenshot problem). Positions are
    approximate and labelled as such; patient pins are area-level only. */
-/* v2.10 curated demo: only three clearly visible city maps.
-   Sahiwal (main, 3 centres, most patients), Pakpattan (Sutlej flood
-   belt, P09 act-now story), Kamalia (Ravi side). Every other town is a
+/* v2.12 curated demo: four clearly visible city maps.
+   Sahiwal (main, 3 centres), Pakpattan (Sutlej flood belt, P09 act-now
+   story), Kamalia (Ravi side) and Dadu, Sindh (most vulnerable city
+   case, docs/VULNERABLE_CITY.md -- inside the app with its own centres,
+   patients and roads, not only a sample file). Every other town is a
    referral arrow only -- fewer maps, each readable. A ward running its
    own city file gets its own city as the map (see docs/CITY_FOCUS.md). */
-const CURATED_CITIES = ["sahiwal", "pakpattan", "kamalia"];
+const CURATED_CITIES = ["sahiwal", "pakpattan", "kamalia", "dadu"];
 function curatedCities() {
   const anchors = townAnchors();
   const picked = CURATED_CITIES.map((name) =>
@@ -1265,7 +1267,7 @@ function renderMap() {
     if (!pos[q.home]) continue;
     const idx = byHome[q.home] = (byHome[q.home] || 0) + 1;
     const [hx, hy] = pos[q.home];
-    const x = hx + (idx - 1) * 30, y = hy - 30;
+    const x = hx + 30 + (idx - 1) * 30, y = hy - 22;
     const kind = actIds.has(q.id) ? "act" : q.due_day === 0 ? "due" : "ok";
     const g = svg("g", { class: `patient-pin ${kind}${q.id === selected ? " sel" : ""}`,
       tabindex: 0, role: "button",
@@ -1556,8 +1558,11 @@ const roadSentence = (r) => {
 };
 const cityRoads = (town) => state.roads.filter((r) => {
   const pa = placeByName(r.a), pb = placeByName(r.b);
-  return pa && pb && townOfPlace(pa) === town && townOfPlace(pb) === town
-    && r.a !== town && r.b !== town;
+  // Both ends in this city, INCLUDING roads to the city anchor itself
+  // when the anchor is a centre (Sahiwal, Dadu) -- village -> Dadu demo
+  // centre is exactly the road staff must see. Inter-town roads have an
+  // end in another town, so they stay out.
+  return pa && pb && townOfPlace(pa) === town && townOfPlace(pb) === town;
 });
 
 /** One-tap road report buttons. Marking a road OPEN asks first: patients will be sent along it. */
@@ -1580,7 +1585,7 @@ function quickButtons(r) {
 function renderRoads() {
   const q = roadQuery.trim().toLowerCase();
   const town = mapTown || defaultCity();
-  // city chips (same three demo cities as the map)
+  // city chips (same four demo cities as the map)
   const cityChips = $("road-city-filters");
   if (cityChips) {
     cityChips.replaceChildren(...curatedCities().map((city) =>
@@ -1706,13 +1711,15 @@ const TOUR = [
     text: "Sahiwal only, read left to right: patient villages on the left, three demo centres on the right, only direct village-to-centre roads drawn (green clear, red blocked). Pick a patient — only Sahiwal patients are listed — and the blue route plus the Tell the patient card say exactly where to go, when to leave and which road to avoid. Works with NO internet." },
   { view: "map", target: "map-box", town: "V4", title: "4 · Pakpattan: villages, centre and the honest refusal",
     text: "Switch city and only Pakpattan shows — the patient list switches with it. P09 in Malka Hans: the road to the centre is labelled BLOCKED, so the card says do not travel; staff arrange referral or an ambulance. P06 in Bunga Hayat shows the clear route and phone instructions. Village names are real; the diagram is not to scale." },
-  { view: "roads", target: "view-roads", title: "5 · Roads change, the plan replans",
+  { view: "map", target: "map-box", town: "DAD", title: "5 · Dadu, Sindh: the most vulnerable city, inside the app",
+    text: "Research scored Dadu as Pakistan's most vulnerable dialysis city (2022 floods, centre reopened after 16 years, long costly travel). It is a full city here: Johi, Mehar, Khairpur Nathan Shah and five more areas, two demo centres, eight fictional patients. D01 in Johi: the direct road to the main centre is BLOCKED, so the planner reroutes to Dadu North and the card says which road not to use. No road connects Dadu to Punjab, so nobody is sent absurdly far; Larkana/Hyderabad are referral only." },
+  { view: "roads", target: "view-roads", title: "6 · Roads change, the plan replans",
     text: "Only this city's roads, in plain sentences grouped Blocked, Unknown/too old, then Clear. Press Blocked on a clear road and the whole plan updates at once — approvals that stop being safe are flagged, never silently kept." },
-  { view: "patients", target: "view-patients", title: "6 · Staff approve, then phone patients",
+  { view: "patients", target: "view-patients", title: "7 · Staff approve, then phone patients",
     text: "Everything is only a suggestion until staff approve. Approve all lists every placement for checking, then print or export the plan as a paper fallback and phone each patient." },
-  { view: "insights", target: "methods", title: "7 · Where the AI is (honestly)",
+  { view: "insights", target: "methods", title: "8 · Where the AI is (honestly)",
     text: "A* finds the fastest trusted route, CSP backtracking assigns machines and slots exactly under every safety rule, and small SVC / Random Forest models only prompt follow-up calls and estimate travel time. They are trained on synthetic data and never decide who is treated." },
-  { view: "about", target: "view-about", title: "8 · Project overview, limits and hospital adoption",
+  { view: "about", target: "view-about", title: "9 · Project overview, limits and hospital adoption",
     text: "The About page explains the whole project in plain words: the problem, how it works, what each AI part decides and never decides, safety and security, honest limits, and how a hospital could adopt it. No planner is 100% guaranteed — credibility is evidence, independent checking, labelled uncertainty, fail-safe refusal and staff approval." },
 ];
 let tourStep = -1;
