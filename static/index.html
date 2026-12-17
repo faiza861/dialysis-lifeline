@@ -30,6 +30,7 @@
     <a href="#patients" data-view="patients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14.2c2.2.2 3.7 1.7 4 4.3"/></svg><span>Patients</span></a>
     <a href="#centres" data-view="centres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12z"/><path d="M12 10v6M9 13h6"/></svg><span>Centres</span></a>
     <a href="#roads" data-view="roads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 10v4M12 17v3"/></svg><span>Roads</span></a>
+    <a href="#about" data-view="about"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5M12 7.8v.2"/></svg><span>About</span></a>
     <a href="#insights" data-view="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Insights</span></a>
   </nav>
 
@@ -161,6 +162,15 @@
 
     <div id="check" class="check" role="status"></div>
 
+    <section id="credibility" class="card credibility" aria-labelledby="cred-h">
+      <h3 id="cred-h">Why you can trust this plan &mdash; and its limits</h3>
+      <p class="hint">No planner can be 100% guaranteed. Credibility means evidence you can check:
+        an independent verifier re-checks every placement, road-report freshness is shown,
+        predictions label their uncertainty, stale or unsafe data is <strong>refused, not guessed</strong>,
+        and staff approve every plan.</p>
+      <div id="credibility-body"></div>
+    </section>
+
     <div class="grid2">
       <section class="card" aria-labelledby="map-h">
         <div class="card-head">
@@ -203,6 +213,7 @@
 
   <!-- =================== PATIENTS =================== -->
   <div class="view" id="view-patients" data-view="patients" tabindex="-1" aria-labelledby="pt-h" hidden>
+    <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
     <h2 id="pt-h" class="view-title">Patients and plan</h2>
     <section class="card" aria-labelledby="plan-heading">
       <div class="card-head">
@@ -250,6 +261,7 @@
 
   <!-- =================== CENTRES =================== -->
   <div class="view" id="view-centres" data-view="centres" tabindex="-1" aria-labelledby="ce-h" hidden>
+    <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
     <h2 id="ce-h" class="view-title">Dialysis centres</h2>
     <section class="card" aria-labelledby="centres-h">
       <h3 id="centres-h">Centre status</h3>
@@ -260,6 +272,7 @@
 
   <!-- =================== ROADS =================== -->
   <div class="view" id="view-roads" data-view="roads" tabindex="-1" aria-labelledby="ro-h" hidden>
+    <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
     <h2 id="ro-h" class="view-title">Road reports</h2>
     <section class="card" aria-labelledby="roads-h">
       <div class="card-head">
@@ -313,6 +326,7 @@
 
   <!-- =================== INSIGHTS =================== -->
   <div class="view" id="view-insights" data-view="insights" tabindex="-1" aria-labelledby="in-h" hidden>
+    <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
     <h2 id="in-h" class="view-title">Insights</h2>
     <details id="methods" class="card">
       <summary><h3>AI methods and comparison</h3></summary>
@@ -336,6 +350,91 @@
       <p class="hint"><strong>Simulated, synthetic data only.</strong> These numbers come from seeded flood simulations, not from real roads or patients. They compare road-trust policies against a hidden simulated truth.</p>
       <div id="results-body" aria-live="polite">Open this section to load the saved results.</div>
     </details>
+  </div>
+
+  <!-- =================== ABOUT / PROJECT OVERVIEW =================== -->
+  <div class="view" id="view-about" data-view="about" tabindex="-1" aria-labelledby="ab-h" hidden>
+    <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
+    <h2 id="ab-h" class="view-title">Project overview: what DialysisLifeline is</h2>
+    <p class="view-sub">A flood-time decision-support planner for dialysis units. It suggests; medical staff decide.</p>
+
+    <section class="card prose" aria-labelledby="ab-problem">
+      <h3 id="ab-problem">The real problem</h3>
+      <p>Dialysis is life-sustaining and time-critical. Most patients are prescribed treatment
+        <strong>2&ndash;3 times a week</strong> (not daily), so when floods cut roads, a missed or late
+        session can become dangerous. Every flood morning, unit staff must answer under pressure:
+        who is due today, which centres have power, water and free machines, which roads are
+        actually passable <em>there and back</em>, and who cannot travel safely &mdash; so referral,
+        relocation or an ambulance can be arranged early instead of too late.</p>
+      <p><strong>Who it is for:</strong> dialysis coordinators, nurses and doctors planning the day;
+        patients are contacted by staff, never by the program.</p>
+    </section>
+
+    <section class="card prose" aria-labelledby="ab-how">
+      <h3 id="ab-how">How it works, end to end</h3>
+      <ol>
+        <li><strong>Due list:</strong> patients due today, plus tomorrow&rsquo;s patients a doctor approved to come early.</li>
+        <li><strong>Road trust:</strong> only fresh &ldquo;open&rdquo; reports (at most the shown age limit) are trusted.
+          Blocked, unknown and stale roads are never used &mdash; the planner refuses rather than guesses.</li>
+        <li><strong>Safe options:</strong> for each patient, every centre/machine/session that fits the infection
+          group, due day, centre power/water, vehicle water limit and a safe route there <em>and</em> back.</li>
+        <li><strong>Best plan:</strong> most patients placed first, then least total travel.</li>
+        <li><strong>Independent check:</strong> separate code re-verifies every placement against 10 safety rules.</li>
+        <li><strong>Human decision:</strong> staff review reasons, approve, print/export, and phone patients.
+          The Act now list orders who to call or help first.</li>
+      </ol>
+    </section>
+
+    <section class="card prose" aria-labelledby="ab-ai">
+      <h3 id="ab-ai">The AI parts &mdash; what each decides, and never decides</h3>
+      <ul>
+        <li><strong>A* route search</strong> finds the fastest <em>trusted</em> route (guaranteed cheapest among
+          trusted roads). It never decides a road is safe; the trust rules do.</li>
+        <li><strong>CSP backtracking</strong> assigns patients to machines/sessions exactly under every safety
+          rule. A genetic algorithm is only a fallback if exact search hits its limit, and that is labelled.</li>
+        <li><strong>SVC follow-up model</strong> only prompts who may need a call today, with its uncertainty
+          shown. It never decides who is treated.</li>
+        <li><strong>Random Forest</strong> only estimates travel minutes. It never marks a road usable.</li>
+      </ul>
+      <p>Both models are trained on <strong>synthetic demo data</strong>. Their scores say nothing about real
+        patients or roads, and neither can override a safety rule.</p>
+    </section>
+
+    <section class="card prose" aria-labelledby="ab-safety">
+      <h3 id="ab-safety">Safety and security</h3>
+      <ul>
+        <li>Safety rules are hard constraints, not preferences: infection-group machines, due-day limits
+          (early only with doctor approval), centre power/water, vehicle water-depth limits, trusted
+          routes both ways, no double-booked machines.</li>
+        <li>Approvals are re-checked on every replan; one that stops being safe is flagged, never silently kept.</li>
+        <li>Live mode: staff log-in with roles (viewer / coordinator / doctor / admin), scrypt-hashed
+          passwords, lockout after wrong passwords, idle session timeout, tamper-evident audit log of
+          logins, record views, changes, approvals and exports. CSV export needs coordinator role or above.</li>
+        <li>Patient codes only &mdash; never names, phone numbers or addresses. Demo mode is fictional,
+          no-login, clearly labelled, and must never hold real patient data.</li>
+      </ul>
+    </section>
+
+    <section class="card prose" aria-labelledby="ab-limits">
+      <h3 id="ab-limits">Honest limits</h3>
+      <p>Student prototype. <strong>Not a medical device, not clinically validated, not for real patients
+        as-is.</strong> No system can be 100% credible or guaranteed: road reports can be wrong, water and
+        vehicle limits here are demo assumptions, the map is schematic (not GIS), and saved files are not
+        encrypted by the app itself. Credibility comes from transparent evidence, independent verification,
+        labelled uncertainty, fail-safe refusal and human approval &mdash; all shown in this interface.</p>
+    </section>
+
+    <section class="card prose" aria-labelledby="ab-adopt">
+      <h3 id="ab-adopt">How a hospital could adopt it</h3>
+      <p>Keep the planner core (rules &rarr; route search &rarr; scheduling &rarr; independent verification) and
+        plug in your own edges: a region file for your places, roads, centres, machines and session times;
+        patient codes from your list; road reports from your staff or authority feed; your own travel-time
+        or follow-up models behind the documented adapter interfaces. Before any real use: clinical review
+        of every rule and limit, local validation, HTTPS on the clinic network, encrypted backups,
+        account governance and staff training. Full guide: <code>docs/HOSPITAL_ADOPTION.md</code> and
+        <code>docs/ARCHITECTURE.md</code> in the repository.</p>
+      <p><button type="button" id="about-demo" class="btn primary">Start 2-minute demo</button></p>
+    </section>
   </div>
 </main>
 
@@ -389,7 +488,7 @@
 
     <div class="dialog-actions">
       <button type="submit" class="btn primary" id="f-save">Save patient</button>
-      <button type="button" class="btn" id="f-cancel">Cancel</button>
+      <button type="button" class="btn" id="f-cancel">&larr; Back</button>
       <button type="button" class="btn danger" id="f-delete" hidden>Delete patient</button>
     </div>
   </form>
@@ -406,7 +505,7 @@
     </div>
     <div class="dialog-actions">
       <button type="submit" class="btn primary" id="cf-ok">Confirm</button>
-      <button type="button" class="btn" id="cf-cancel">Cancel</button>
+      <button type="button" class="btn" id="cf-cancel">&larr; Back</button>
     </div>
   </form>
 </dialog>
@@ -421,7 +520,7 @@
       <input id="pw-new" type="password" autocomplete="new-password" required></div>
     <div class="dialog-actions">
       <button type="submit" class="btn primary">Change password</button>
-      <button type="button" class="btn" id="pw-cancel">Cancel</button>
+      <button type="button" class="btn" id="pw-cancel">&larr; Back</button>
     </div>
   </form>
 </dialog>
