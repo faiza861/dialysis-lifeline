@@ -246,7 +246,7 @@ def patient_instructions(world):
     return [
         ["Patients - how to fill this sheet (city registry, no computer knowledge needed)"],
         [""],
-        ["1. One row = one patient. Patient code like P11 - NEVER a real name."],
+        ["1. One row = one patient. Patient code like P11 or D01 - NEVER a real name."],
         ["2. Home area/village: write the name exactly as on the map (see 'Place names'),"],
         [f"   e.g. {examples} - or a code like {codes[0]}."],
         ["3. Address/landmark and phone number help staff reach the patient in a flood."],
