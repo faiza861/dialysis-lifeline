@@ -16,8 +16,9 @@ describes only geography and equipment. It contains NO patient data.
     }
 
 x and y are kilometres on any flat map grid. Optional label/lat/lon per place
-(real town name and WGS84 coordinates) enable the real OpenStreetMap situational
-view; without them only the schematic map is shown (docs/MAP_DATA.md). Every
+(real town name and WGS84 coordinates) enable the real-geography offline
+situational map; without them a schematic layout is drawn instead
+(docs/MAP_DATA.md). Every
 road starts as "unknown": a road is only used after somebody reports it open
 (see the 3-hour rule).
 """

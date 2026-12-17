@@ -33,12 +33,27 @@ CONTEXT_PLACES = [
          source="town coordinates checked 2026-12-17 (see docs/MAP_DATA.md)"),
 ]
 
-# OpenStreetMap standard tiles. Attribution is required and shown in the UI.
-# Tiles need internet; offline the app falls back to the schematic map.
-# We never bulk-download or scrape tiles (OSM tile usage policy).
-TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-TILE_ATTRIBUTION = "© OpenStreetMap contributors"
-MAP_CENTRE = dict(lat=30.60, lon=73.05, zoom=9)
+# v2.6: NO online tiles. The v2.5 OpenStreetMap tile layer failed in the
+# field (403 "Access blocked": OSM's tile policy requires a Referer, which
+# our privacy headers suppress, and donated tile servers give no SLA) and
+# crisis hospitals may have no internet at all. The map is now drawn
+# entirely from data in this repo: verified town coordinates, approximate
+# river context lines below, and the planner's own road corridors.
+# See docs/MAP_DATA.md for the policy links and the PMTiles/MBTiles path.
+MAP_CENTRE = dict(lat=30.60, lon=73.05)
+
+# Approximate river courses for orientation ONLY (hand-modelled from the
+# known geography: Ravi passes north of Sahiwal/Okara, Sutlej south of
+# Pakpattan/Arifwala). Labelled approximate in the UI; never used for
+# planning, water depth, or safety decisions.
+RIVERS = [
+    dict(name="River Ravi (approx.)", points=[
+        [30.94, 72.52], [30.91, 72.80], [30.90, 73.08], [30.93, 73.36],
+        [30.97, 73.66]]),
+    dict(name="River Sutlej (approx.)", points=[
+        [30.20, 72.52], [30.16, 72.88], [30.15, 73.20], [30.18, 73.52],
+        [30.23, 73.72]]),
+]
 
 
 def haversine_km(lat1, lon1, lat2, lon2):
@@ -60,18 +75,41 @@ def place_geo(node):
     return dict(label=label, lat=lat, lon=lon, geo_source=source)
 
 
+def project(lat, lon, bounds, width=720, height=440, margin=56):
+    """Equirectangular projection used by the offline map (JS mirrors this).
+
+    bounds = (min_lat, max_lat, min_lon, max_lon). Longitude is scaled by
+    cos(mean latitude) so shapes/distances look right at this latitude.
+    Returns (x, y, km_per_unit) where km_per_unit converts map units to km
+    (for the scale bar). Pure function so tests can verify rendering data.
+    """
+    min_lat, max_lat, min_lon, max_lon = bounds
+    kx = math.cos(math.radians((min_lat + max_lat) / 2))
+    span_x = max((max_lon - min_lon) * kx, 1e-9)
+    span_y = max(max_lat - min_lat, 1e-9)
+    scale = min((width - 2 * margin) / span_x, (height - 2 * margin) / span_y)
+    ox = (width - span_x * scale) / 2
+    oy = (height - span_y * scale) / 2
+    x = ox + (lon - min_lon) * kx * scale
+    y = height - oy - (lat - min_lat) * scale
+    km_per_unit = 111.32 / scale  # 1 degree latitude ~= 111.32 km
+    return x, y, km_per_unit
+
+
 def map_block(places):
-    """Map metadata for /api/state. Real map only if every place has lat/lon."""
-    geo = [p for p in places if isinstance(p.get("lat"), (int, float))
-           and isinstance(p.get("lon"), (int, float))]
-    if len(geo) != len(places) or not places:
-        return dict(real=False, tile_url=None, attribution=TILE_ATTRIBUTION,
-                    context_places=[], centre=None,
-                    note=("This region has no latitude/longitude for every place, "
-                          "so only the schematic map is shown. Add lat/lon to the "
-                          "region file to enable the real map (docs/MAP_DATA.md)."))
-    return dict(real=True, tile_url=TILE_URL, attribution=TILE_ATTRIBUTION,
-                context_places=CONTEXT_PLACES, centre=MAP_CENTRE,
-                note=("Real towns and map tiles (OpenStreetMap, needs internet). "
-                      "Demo centres placed at real towns; patients fictional; "
-                      "corridor lines approximate, not navigation."))
+    """Map metadata for /api/state. Always offline; geo only if lat/lon complete."""
+    geo_places = [p for p in places if isinstance(p.get("lat"), (int, float))
+                  and isinstance(p.get("lon"), (int, float))]
+    if len(geo_places) != len(places) or not places:
+        return dict(offline=True, geo=False, context_places=[], rivers=[],
+                    centre=None,
+                    note=("Offline schematic map: this region has no "
+                          "latitude/longitude for every place. Add lat/lon to "
+                          "the region file for a real-geography map "
+                          "(docs/MAP_DATA.md). No internet is needed either way."))
+    return dict(offline=True, geo=True, context_places=CONTEXT_PLACES,
+                rivers=RIVERS, centre=MAP_CENTRE,
+                note=("Real towns at their real locations, drawn offline from "
+                      "data in this app — no internet needed. Demo centres "
+                      "placed at Sahiwal and Okara; patients fictional; "
+                      "corridor and river lines approximate, not navigation."))
