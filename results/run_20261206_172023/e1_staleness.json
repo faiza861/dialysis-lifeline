@@ -1,0 +1,123 @@
+{
+ "by_delay": [
+  {
+   "delay_hours": 0,
+   "passes_b": 7826,
+   "crossing_rate": 0.0,
+   "wrong_open_among_b": 0.38333759263991823,
+   "passes_d": 7826,
+   "wrong_open_among_d": 0.38333759263991823
+  },
+  {
+   "delay_hours": 2,
+   "passes_b": 7826,
+   "crossing_rate": 77.56197291081013,
+   "wrong_open_among_b": 1.7761308458982878,
+   "passes_d": 1756,
+   "wrong_open_among_d": 1.6514806378132119
+  },
+  {
+   "delay_hours": 4,
+   "passes_b": 7826,
+   "crossing_rate": 100.0,
+   "wrong_open_among_b": 5.021722463582929,
+   "passes_d": 0,
+   "wrong_open_among_d": null
+  },
+  {
+   "delay_hours": 6,
+   "passes_b": 7826,
+   "crossing_rate": 100.0,
+   "wrong_open_among_b": 9.46843853820598,
+   "passes_d": 0,
+   "wrong_open_among_d": null
+  },
+  {
+   "delay_hours": 8,
+   "passes_b": 7826,
+   "crossing_rate": 100.0,
+   "wrong_open_among_b": 14.017377970866344,
+   "passes_d": 0,
+   "wrong_open_among_d": null
+  }
+ ],
+ "by_age": [
+  {
+   "age_bin": "0-3 h",
+   "n": 9582,
+   "observed_still_open": 99.38426215821332,
+   "model_r": 90.3792629375653
+  },
+  {
+   "age_bin": "3-6 h",
+   "n": 17698,
+   "observed_still_open": 97.49689230421517,
+   "model_r": 78.94580615753921
+  },
+  {
+   "age_bin": "6-12 h",
+   "n": 31743,
+   "observed_still_open": 90.77276879942035,
+   "model_r": 64.40016333843141
+  },
+  {
+   "age_bin": "12-inf h",
+   "n": 2277,
+   "observed_still_open": 85.7707509881423,
+   "model_r": 52.24089051840323
+  }
+ ],
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010,
+  5011,
+  5012,
+  5013,
+  5014,
+  5015,
+  5016,
+  5017,
+  5018,
+  5019,
+  5020,
+  5021,
+  5022,
+  5023,
+  5024,
+  5025,
+  5026,
+  5027,
+  5028,
+  5029,
+  5030,
+  5031,
+  5032,
+  5033,
+  5034,
+  5035,
+  5036,
+  5037,
+  5038,
+  5039,
+  5040,
+  5041,
+  5042,
+  5043,
+  5044,
+  5045,
+  5046,
+  5047,
+  5048,
+  5049,
+  5050
+ ],
+ "note": "bins pool the controlled departure delays, so the same report can appear in several bins; compare the two columns, not the counts"
+}

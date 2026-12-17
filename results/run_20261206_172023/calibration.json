@@ -1,0 +1,490 @@
+{
+ "grid": [
+  {
+   "lam": 0.03,
+   "beta": 5.0,
+   "leg_min": 0.05,
+   "success_coverage": 45.857142857142854,
+   "failed_rate": 47.42649958658759,
+   "coverage": 87.85714285714286
+  },
+  {
+   "lam": 0.03,
+   "beta": 5.0,
+   "leg_min": 0.1,
+   "success_coverage": 45.0,
+   "failed_rate": 40.16265711871775,
+   "coverage": 75.85714285714286
+  },
+  {
+   "lam": 0.03,
+   "beta": 5.0,
+   "leg_min": 0.2,
+   "success_coverage": 38.0,
+   "failed_rate": 30.748225153385675,
+   "coverage": 55.142857142857146
+  },
+  {
+   "lam": 0.03,
+   "beta": 5.0,
+   "leg_min": 0.3,
+   "success_coverage": 30.714285714285715,
+   "failed_rate": 23.22347709480062,
+   "coverage": 40.42857142857143
+  },
+  {
+   "lam": 0.03,
+   "beta": 5.0,
+   "leg_min": 0.4,
+   "success_coverage": 22.285714285714285,
+   "failed_rate": 15.668363499245851,
+   "coverage": 26.857142857142854
+  },
+  {
+   "lam": 0.03,
+   "beta": 5.0,
+   "leg_min": 0.5,
+   "success_coverage": 15.571428571428573,
+   "failed_rate": 13.827380952380953,
+   "coverage": 18.142857142857146
+  },
+  {
+   "lam": 0.03,
+   "beta": 20.0,
+   "leg_min": 0.05,
+   "success_coverage": 47.28571428571429,
+   "failed_rate": 47.51249240165274,
+   "coverage": 90.14285714285714
+  },
+  {
+   "lam": 0.03,
+   "beta": 20.0,
+   "leg_min": 0.1,
+   "success_coverage": 46.142857142857146,
+   "failed_rate": 42.079736442323956,
+   "coverage": 79.85714285714286
+  },
+  {
+   "lam": 0.03,
+   "beta": 20.0,
+   "leg_min": 0.2,
+   "success_coverage": 41.285714285714285,
+   "failed_rate": 31.896100130295515,
+   "coverage": 60.42857142857142
+  },
+  {
+   "lam": 0.03,
+   "beta": 20.0,
+   "leg_min": 0.3,
+   "success_coverage": 32.57142857142857,
+   "failed_rate": 23.94994273442416,
+   "coverage": 43.142857142857146
+  },
+  {
+   "lam": 0.03,
+   "beta": 20.0,
+   "leg_min": 0.4,
+   "success_coverage": 24.714285714285715,
+   "failed_rate": 16.588457294339648,
+   "coverage": 30.0
+  },
+  {
+   "lam": 0.03,
+   "beta": 20.0,
+   "leg_min": 0.5,
+   "success_coverage": 17.285714285714285,
+   "failed_rate": 14.512085137085137,
+   "coverage": 20.428571428571427
+  },
+  {
+   "lam": 0.03,
+   "beta": 50.0,
+   "leg_min": 0.05,
+   "success_coverage": 47.142857142857146,
+   "failed_rate": 48.08539493835983,
+   "coverage": 90.85714285714286
+  },
+  {
+   "lam": 0.03,
+   "beta": 50.0,
+   "leg_min": 0.1,
+   "success_coverage": 46.142857142857146,
+   "failed_rate": 42.348484756658856,
+   "coverage": 80.14285714285714
+  },
+  {
+   "lam": 0.03,
+   "beta": 50.0,
+   "leg_min": 0.2,
+   "success_coverage": 42.71428571428571,
+   "failed_rate": 32.298309733321176,
+   "coverage": 62.71428571428571
+  },
+  {
+   "lam": 0.03,
+   "beta": 50.0,
+   "leg_min": 0.3,
+   "success_coverage": 33.28571428571429,
+   "failed_rate": 23.625744272067802,
+   "coverage": 43.857142857142854
+  },
+  {
+   "lam": 0.03,
+   "beta": 50.0,
+   "leg_min": 0.4,
+   "success_coverage": 24.857142857142858,
+   "failed_rate": 17.015530221412575,
+   "coverage": 30.285714285714285
+  },
+  {
+   "lam": 0.03,
+   "beta": 50.0,
+   "leg_min": 0.5,
+   "success_coverage": 18.428571428571427,
+   "failed_rate": 14.694805194805195,
+   "coverage": 21.857142857142858
+  },
+  {
+   "lam": 0.05,
+   "beta": 5.0,
+   "leg_min": 0.05,
+   "success_coverage": 43.0,
+   "failed_rate": 37.39493466922757,
+   "coverage": 69.14285714285714
+  },
+  {
+   "lam": 0.05,
+   "beta": 5.0,
+   "leg_min": 0.1,
+   "success_coverage": 36.42857142857143,
+   "failed_rate": 28.522686524002314,
+   "coverage": 51.857142857142854
+  },
+  {
+   "lam": 0.05,
+   "beta": 5.0,
+   "leg_min": 0.2,
+   "success_coverage": 27.571428571428573,
+   "failed_rate": 19.514173326673326,
+   "coverage": 35.0
+  },
+  {
+   "lam": 0.05,
+   "beta": 5.0,
+   "leg_min": 0.3,
+   "success_coverage": 19.428571428571427,
+   "failed_rate": 16.608662171162173,
+   "coverage": 23.857142857142858
+  },
+  {
+   "lam": 0.05,
+   "beta": 5.0,
+   "leg_min": 0.4,
+   "success_coverage": 12.285714285714286,
+   "failed_rate": 13.176282051282053,
+   "coverage": 14.285714285714286
+  },
+  {
+   "lam": 0.05,
+   "beta": 5.0,
+   "leg_min": 0.5,
+   "success_coverage": 8.571428571428573,
+   "failed_rate": 10.916666666666668,
+   "coverage": 9.714285714285714
+  },
+  {
+   "lam": 0.05,
+   "beta": 20.0,
+   "leg_min": 0.05,
+   "success_coverage": 44.142857142857146,
+   "failed_rate": 39.26736230140028,
+   "coverage": 73.0
+  },
+  {
+   "lam": 0.05,
+   "beta": 20.0,
+   "leg_min": 0.1,
+   "success_coverage": 39.57142857142857,
+   "failed_rate": 29.89036279300783,
+   "coverage": 56.71428571428571
+  },
+  {
+   "lam": 0.05,
+   "beta": 20.0,
+   "leg_min": 0.2,
+   "success_coverage": 30.28571428571429,
+   "failed_rate": 20.423040474317567,
+   "coverage": 38.57142857142857
+  },
+  {
+   "lam": 0.05,
+   "beta": 20.0,
+   "leg_min": 0.3,
+   "success_coverage": 22.142857142857142,
+   "failed_rate": 17.616600719541896,
+   "coverage": 27.428571428571427
+  },
+  {
+   "lam": 0.05,
+   "beta": 20.0,
+   "leg_min": 0.4,
+   "success_coverage": 14.285714285714286,
+   "failed_rate": 17.84294871794872,
+   "coverage": 17.285714285714285
+  },
+  {
+   "lam": 0.05,
+   "beta": 20.0,
+   "leg_min": 0.5,
+   "success_coverage": 9.714285714285714,
+   "failed_rate": 10.708333333333334,
+   "coverage": 10.857142857142858
+  },
+  {
+   "lam": 0.05,
+   "beta": 50.0,
+   "leg_min": 0.05,
+   "success_coverage": 43.57142857142857,
+   "failed_rate": 41.596248221870596,
+   "coverage": 74.71428571428571
+  },
+  {
+   "lam": 0.05,
+   "beta": 50.0,
+   "leg_min": 0.1,
+   "success_coverage": 40.0,
+   "failed_rate": 30.75320379156696,
+   "coverage": 58.142857142857146
+  },
+  {
+   "lam": 0.05,
+   "beta": 50.0,
+   "leg_min": 0.2,
+   "success_coverage": 29.428571428571427,
+   "failed_rate": 23.8231473119244,
+   "coverage": 38.857142857142854
+  },
+  {
+   "lam": 0.05,
+   "beta": 50.0,
+   "leg_min": 0.3,
+   "success_coverage": 22.428571428571427,
+   "failed_rate": 20.947061925003105,
+   "coverage": 28.571428571428573
+  },
+  {
+   "lam": 0.05,
+   "beta": 50.0,
+   "leg_min": 0.4,
+   "success_coverage": 15.428571428571427,
+   "failed_rate": 17.614774114774114,
+   "coverage": 18.428571428571427
+  },
+  {
+   "lam": 0.05,
+   "beta": 50.0,
+   "leg_min": 0.5,
+   "success_coverage": 10.285714285714286,
+   "failed_rate": 14.875,
+   "coverage": 11.571428571428571
+  },
+  {
+   "lam": 0.1,
+   "beta": 5.0,
+   "leg_min": 0.05,
+   "success_coverage": 29.428571428571427,
+   "failed_rate": 19.13452723746841,
+   "coverage": 37.142857142857146
+  },
+  {
+   "lam": 0.1,
+   "beta": 5.0,
+   "leg_min": 0.1,
+   "success_coverage": 23.0,
+   "failed_rate": 19.236505732829265,
+   "coverage": 29.142857142857146
+  },
+  {
+   "lam": 0.1,
+   "beta": 5.0,
+   "leg_min": 0.2,
+   "success_coverage": 13.857142857142858,
+   "failed_rate": 16.1489898989899,
+   "coverage": 16.857142857142858
+  },
+  {
+   "lam": 0.1,
+   "beta": 5.0,
+   "leg_min": 0.3,
+   "success_coverage": 9.0,
+   "failed_rate": 11.125,
+   "coverage": 10.0
+  },
+  {
+   "lam": 0.1,
+   "beta": 5.0,
+   "leg_min": 0.4,
+   "success_coverage": 5.142857142857143,
+   "failed_rate": 11.791666666666668,
+   "coverage": 6.0
+  },
+  {
+   "lam": 0.1,
+   "beta": 5.0,
+   "leg_min": 0.5,
+   "success_coverage": 4.0,
+   "failed_rate": 12.041666666666668,
+   "coverage": 4.857142857142857
+  },
+  {
+   "lam": 0.1,
+   "beta": 20.0,
+   "leg_min": 0.05,
+   "success_coverage": 30.285714285714285,
+   "failed_rate": 25.168167208608388,
+   "coverage": 40.714285714285715
+  },
+  {
+   "lam": 0.1,
+   "beta": 20.0,
+   "leg_min": 0.1,
+   "success_coverage": 24.142857142857142,
+   "failed_rate": 23.29018816151169,
+   "coverage": 31.571428571428573
+  },
+  {
+   "lam": 0.1,
+   "beta": 20.0,
+   "leg_min": 0.2,
+   "success_coverage": 15.857142857142858,
+   "failed_rate": 20.736291486291485,
+   "coverage": 19.714285714285715
+  },
+  {
+   "lam": 0.1,
+   "beta": 20.0,
+   "leg_min": 0.3,
+   "success_coverage": 10.285714285714286,
+   "failed_rate": 16.291666666666668,
+   "coverage": 11.714285714285714
+  },
+  {
+   "lam": 0.1,
+   "beta": 20.0,
+   "leg_min": 0.4,
+   "success_coverage": 5.857142857142857,
+   "failed_rate": 10.958333333333334,
+   "coverage": 6.7142857142857135
+  },
+  {
+   "lam": 0.1,
+   "beta": 20.0,
+   "leg_min": 0.5,
+   "success_coverage": 4.571428571428571,
+   "failed_rate": 12.041666666666668,
+   "coverage": 5.571428571428571
+  },
+  {
+   "lam": 0.1,
+   "beta": 50.0,
+   "leg_min": 0.05,
+   "success_coverage": 30.571428571428573,
+   "failed_rate": 25.047870838312015,
+   "coverage": 41.0
+  },
+  {
+   "lam": 0.1,
+   "beta": 50.0,
+   "leg_min": 0.1,
+   "success_coverage": 24.0,
+   "failed_rate": 24.680880802204335,
+   "coverage": 31.714285714285715
+  },
+  {
+   "lam": 0.1,
+   "beta": 50.0,
+   "leg_min": 0.2,
+   "success_coverage": 16.285714285714285,
+   "failed_rate": 20.55573593073593,
+   "coverage": 20.142857142857146
+  },
+  {
+   "lam": 0.1,
+   "beta": 50.0,
+   "leg_min": 0.3,
+   "success_coverage": 10.428571428571429,
+   "failed_rate": 16.291666666666668,
+   "coverage": 11.857142857142858
+  },
+  {
+   "lam": 0.1,
+   "beta": 50.0,
+   "leg_min": 0.4,
+   "success_coverage": 6.0,
+   "failed_rate": 10.958333333333334,
+   "coverage": 6.857142857142857
+  },
+  {
+   "lam": 0.1,
+   "beta": 50.0,
+   "leg_min": 0.5,
+   "success_coverage": 4.571428571428571,
+   "failed_rate": 12.041666666666668,
+   "coverage": 5.571428571428571
+  }
+ ],
+ "selected": {
+  "C20": {
+   "lam": 0.1,
+   "beta": 5.0,
+   "leg_min": 0.05,
+   "success_coverage": 29.428571428571427,
+   "failed_rate": 19.13452723746841,
+   "coverage": 37.142857142857146,
+   "cap": 20.0,
+   "met_cap": true
+  },
+  "C30": {
+   "lam": 0.05,
+   "beta": 20.0,
+   "leg_min": 0.1,
+   "success_coverage": 39.57142857142857,
+   "failed_rate": 29.89036279300783,
+   "coverage": 56.71428571428571,
+   "cap": 30.0,
+   "met_cap": true
+  },
+  "Cmax": {
+   "lam": 0.03,
+   "beta": 20.0,
+   "leg_min": 0.05,
+   "success_coverage": 47.28571428571429,
+   "failed_rate": 47.51249240165274,
+   "coverage": 90.14285714285714,
+   "cap": null,
+   "met_cap": true
+  }
+ },
+ "seeds": [
+  1001,
+  1002,
+  1003,
+  1004,
+  1005,
+  1006,
+  1007,
+  1008,
+  1009,
+  1010,
+  1011,
+  1012,
+  1013,
+  1014,
+  1015,
+  1016,
+  1017,
+  1018,
+  1019,
+  1020
+ ]
+}

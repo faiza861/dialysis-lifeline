@@ -1,0 +1,36 @@
+{
+ "pairs": 197,
+ "table": {
+  "astar": {
+   "mean_cost": 107.58539305441157,
+   "mean_expanded": 71.84771573604061,
+   "mean_ms": 0.15977799492426478
+  },
+  "ucs": {
+   "mean_cost": 107.58539305441157,
+   "mean_expanded": 89.30964467005076,
+   "mean_ms": 0.18189684771569775
+  },
+  "greedy": {
+   "mean_cost": 118.67036397288429,
+   "mean_expanded": 22.096446700507613,
+   "mean_ms": 0.05846873096436931
+  }
+ },
+ "astar_cost_mismatches": 0,
+ "heuristic_violations": 0,
+ "greedy_suboptimal_pairs": 134,
+ "greedy_mean_excess_percent": 9.028436011502679,
+ "seeds": [
+  5001,
+  5002,
+  5003,
+  5004,
+  5005,
+  5006,
+  5007,
+  5008,
+  5009,
+  5010
+ ]
+}

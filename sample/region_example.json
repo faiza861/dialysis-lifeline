@@ -1,0 +1,125 @@
+{
+ "name": "Example region (fictional, same layout as the demo map)",
+ "session_starts": [
+  8,
+  13,
+  32,
+  37
+ ],
+ "places": {
+  "V1": {
+   "x": 0,
+   "y": 0,
+   "kind": "village"
+  },
+  "V2": {
+   "x": 2,
+   "y": 7,
+   "kind": "village"
+  },
+  "V3": {
+   "x": 6,
+   "y": 1,
+   "kind": "village"
+  },
+  "J1": {
+   "x": 5,
+   "y": 5,
+   "kind": "junction"
+  },
+  "J2": {
+   "x": 10,
+   "y": 3,
+   "kind": "junction"
+  },
+  "C1": {
+   "x": 9,
+   "y": 8,
+   "kind": "centre"
+  },
+  "C2": {
+   "x": 15,
+   "y": 4,
+   "kind": "centre"
+  },
+  "V4": {
+   "x": 13,
+   "y": 0,
+   "kind": "village"
+  }
+ },
+ "roads": [
+  {
+   "a": "V1",
+   "b": "J1"
+  },
+  {
+   "a": "V1",
+   "b": "V3"
+  },
+  {
+   "a": "V2",
+   "b": "J1"
+  },
+  {
+   "a": "V2",
+   "b": "C1"
+  },
+  {
+   "a": "V3",
+   "b": "J1"
+  },
+  {
+   "a": "V3",
+   "b": "J2"
+  },
+  {
+   "a": "J1",
+   "b": "C1"
+  },
+  {
+   "a": "J1",
+   "b": "J2"
+  },
+  {
+   "a": "J2",
+   "b": "C1"
+  },
+  {
+   "a": "J2",
+   "b": "C2"
+  },
+  {
+   "a": "V4",
+   "b": "J2"
+  },
+  {
+   "a": "V4",
+   "b": "C2"
+  },
+  {
+   "a": "C1",
+   "b": "C2"
+  }
+ ],
+ "centres": {
+  "C1": {
+   "machines": {
+    "C1-M1": "general",
+    "C1-M2": "hcv"
+   }
+  },
+  "C2": {
+   "machines": {
+    "C2-M1": "general",
+    "C2-M2": "hbv",
+    "C2-M3": "general"
+   }
+  }
+ },
+ "speeds_kmh": {
+  "car": 40,
+  "rickshaw": 25,
+  "tractor": 18
+ }
+}
