@@ -7,7 +7,9 @@ Constraint problem
     Constraint   two patients cannot share a machine at the same start hour
                  (all other safety rules are already applied when the domain
                  is built, so every option in a domain is safe on its own)
-    Objective    place as many patients as possible, then least travel time
+    Objective    place as many patients as possible, then a centre in the
+                 patient's OWN city first (v2.9), then least travel time.
+                 Referral outside the city only if no local safe option fits.
 
 A plan is a dict {patient_id: option}. An option is a dict with keys
 centre, machine, start, minutes, out_minutes, back_minutes, route, back.
@@ -69,7 +71,13 @@ def build_domains(world, facts, graphs, plan_hour=None):
                     if slot_label(start) not in labels:   # several machines share a route
                         labels.append(slot_label(start))
                     continue
-                options.append(dict(centre=cid, machine=mid, start=start, **trip))
+                home_city = world.places.get(p["home"], {}).get("parent") or p["home"]
+                centre_city = world.places.get(cid, {}).get("parent") or cid
+                local = home_city == centre_city
+                options.append(dict(centre=cid, machine=mid, start=start,
+                                    local=local,
+                                    cost=trip["minutes"] + (0 if local else 100000),
+                                    **trip))
         if len(failures) > 2:
             # Two-level map: do not bury staff under one line per centre in
             # the whole referral area. Name the patient's OWN town centre
@@ -87,8 +95,8 @@ def build_domains(world, facts, graphs, plan_hour=None):
             for (cid, message), slots in failures.items():
                 why.append(f"{cid}: {message} ({', '.join(slots)})")
         why.extend(sorted(slot_notes))
-        # cheapest first; start and machine make the order repeatable
-        options.sort(key=lambda o: (o["minutes"], o["start"], o["machine"]))
+        # own-city centres first, then cheapest; start/machine = repeatable
+        options.sort(key=lambda o: (o.get("cost", o["minutes"]), o["start"], o["machine"]))
         domains[pid], reasons[pid] = options, why
     return domains, reasons
 
@@ -118,8 +126,13 @@ def _plan_trip(graph, patient, cid, start):
 # ------------------------------------------------------------ scoring ----
 
 def score(plan):
-    """Compare plans: more patients placed first, then less total travel."""
-    return (len(plan), -sum(o["minutes"] for o in plan.values()))
+    """Compare plans: more placed first, then own-city, then less travel.
+
+    Option cost = travel minutes plus a large penalty for referral outside
+    the patient's city, so any local safe option beats any referral option
+    at the same placed count. Safety domains are unchanged.
+    """
+    return (len(plan), -sum(o.get("cost", o["minutes"]) for o in plan.values()))
 
 
 def slot_key(option):
@@ -149,7 +162,8 @@ def solve_csp(domains, node_limit=config.CSP_NODE_LIMIT):
     # cheapest possible minutes for patients order[i:], used by the time bound
     cheapest_rest = [0.0] * (n + 1)
     for i in range(n - 1, -1, -1):
-        cheapest_rest[i] = cheapest_rest[i + 1] + min(o["minutes"] for o in domains[order[i]])
+        cheapest_rest[i] = cheapest_rest[i + 1] + min(
+            o.get("cost", o["minutes"]) for o in domains[order[i]])
 
     state = dict(best={}, best_score=(0, 0.0), nodes=0, stopped=False)
 
@@ -177,7 +191,8 @@ def solve_csp(domains, node_limit=config.CSP_NODE_LIMIT):
                 continue
             plan[pid] = option
             used.add(key)
-            backtrack(i + 1, plan, used, minutes + option["minutes"])
+            backtrack(i + 1, plan, used,
+                      minutes + option.get("cost", option["minutes"]))
             del plan[pid]                            # undo
             used.remove(key)
         backtrack(i + 1, plan, used, minutes)        # leave this patient unplaced

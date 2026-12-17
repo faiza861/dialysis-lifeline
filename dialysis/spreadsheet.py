@@ -347,7 +347,8 @@ def parse_xlsx(data):
     if not sheets:
         raise SpreadsheetError("That Excel file has no sheets.")
     # Prefer the template's sheet, else the first sheet that is not instructions.
-    chosen = next((s for s in sheets if _norm(s[0]) in ("road reports", "reports")),
+    chosen = next((s for s in sheets if _norm(s[0]) in
+                   ("road reports", "reports", "patients", "centres", "centers")),
                   next((s for s in sheets if _norm(s[0]) not in
                         ("instructions", "place names", "places")), sheets[0]))
     shared = []
@@ -426,3 +427,226 @@ def parse_spreadsheet(filename, data, world):
             "Excel Workbook (.xlsx), then import that.")
     raise SpreadsheetError(
         "Please import an Excel (.xlsx), CSV (.csv) or JSON (.json) file.")
+
+
+# ------------------------------------------------- patients / centres ----
+# v2.9: non-technical staff feed the city registry from Excel/CSV too.
+# Same guards as road reports: all-or-nothing, row errors named, macros
+# refused, formulas never run. Place names match the map (or codes).
+
+PATIENT_COLUMNS = ["Patient code", "Home area/village", "Address/landmark",
+                   "Phone number", "Can phone? (yes/no)", "Infection group",
+                   "Vehicle", "Due (today/tomorrow)",
+                   "Doctor approved early? (yes/no)", "Schedule"]
+CENTRE_COLUMNS = ["Centre code", "Centre name", "Area place",
+                  "General machines", "HBV machines", "HCV machines",
+                  "Power? (yes/no)", "Water? (yes/no)"]
+
+_PATIENT_ALIASES = {
+    "patient code": "id", "code": "id", "patient": "id", "id": "id",
+    "home area village": "home", "home village": "home", "home area": "home",
+    "village": "home", "area": "home", "home": "home",
+    "address landmark": "address", "address": "address",
+    "landmark": "landmark", "phone number": "phone_number", "phone no": "phone_number",
+    "can phone yes no": "phone", "can phone": "phone", "phone reachable": "phone",
+    "infection group": "group", "group": "group", "vehicle": "vehicle",
+    "due today tomorrow": "due", "due": "due", "due day": "due",
+    "doctor approved early yes no": "early", "doctor approved early": "early",
+    "early approved": "early", "schedule": "schedule", "days": "schedule",
+}
+_CENTRE_ALIASES = {
+    "centre code": "id", "center code": "id", "code": "id", "centre": "id",
+    "centre name": "name", "center name": "name", "name": "name",
+    "area place": "area", "area": "area", "place": "area", "city area": "area",
+    "general machines": "general", "hbv machines": "hbv", "hcv machines": "hcv",
+    "power yes no": "power", "power": "power", "has power": "power",
+    "water yes no": "water", "water": "water", "has water": "water",
+}
+
+
+def _header_map(rows, aliases, required, columns, what):
+    rows = [r for r in rows if any(c is not None and str(c).strip() != "" for c in r)]
+    if not rows:
+        raise SpreadsheetError("The file is empty. Fill in the template sheet and try again.")
+    if len(rows) - 1 > MAX_ROWS:
+        raise SpreadsheetError(f"The file has more than {MAX_ROWS} rows; split it up.")
+    header = {}
+    for index, cell in enumerate(rows[0][:MAX_COLUMNS]):
+        key = aliases.get(_norm(cell)) if cell is not None else None
+        if key and key not in header:
+            header[key] = index
+    missing = [name for name, key in required if key not in header]
+    if missing:
+        raise SpreadsheetError(
+            f"The first row must have these headings: {' | '.join(columns)}. "
+            f"Missing: {', '.join(missing)}. Please use the {what} template file.")
+    return rows, header
+
+
+def _yes_no(value, row_no, what, default=None):
+    if value is None or str(value).strip() == "":
+        if default is not None:
+            return default
+        raise SpreadsheetError(f"Row {row_no}: {what} must be yes or no.")
+    if isinstance(value, bool):
+        return value
+    word = _norm(value)
+    if word in ("yes", "y", "true", "1"):
+        return True
+    if word in ("no", "n", "false", "0"):
+        return False
+    raise SpreadsheetError(f"Row {row_no}: {what} '{value}' must be yes or no.")
+
+
+def _text(value):
+    return "" if value is None else str(value).strip()
+
+
+def rows_to_patients(rows, world):
+    """Spreadsheet rows -> patient dicts (validated again by planner)."""
+    rows, header = _header_map(
+        rows, _PATIENT_ALIASES,
+        [("Patient code", "id"), ("Home area/village", "home")],
+        PATIENT_COLUMNS, "patient")
+    lookup = place_lookup(world)
+    villages = set(world.villages())
+    patients, errors, seen = [], [], set()
+    for offset, row in enumerate(rows[1:], start=2):
+        def cell(key):
+            i = header.get(key)
+            return row[i] if i is not None and i < len(row) else None
+        try:
+            pid = _text(cell("id")).upper()
+            if not re.fullmatch(r"P\d{2,4}", pid):
+                raise SpreadsheetError(
+                    f"Row {offset}: patient code '{cell('id')}' must look like P11 "
+                    "(letter P + digits, never a real name).")
+            if pid in seen:
+                raise SpreadsheetError(f"Row {offset}: patient code {pid} appears twice.")
+            seen.add(pid)
+            home = lookup.get(_norm(cell("home")))
+            if home is None or home not in villages:
+                raise SpreadsheetError(
+                    f"Row {offset}: home area/village '{cell('home')}' is not a village/area "
+                    "on the map. Use a name from the 'Place names' sheet, e.g. Gulistan, "
+                    "or a code like SAH4.")
+            group = _norm(cell("group")) or "general"
+            if group not in config.GROUPS:
+                raise SpreadsheetError(
+                    f"Row {offset}: infection group '{cell('group')}' must be general, hbv or hcv.")
+            vehicle = _norm(cell("vehicle")) or "car"
+            if vehicle not in config.VEHICLES:
+                raise SpreadsheetError(
+                    f"Row {offset}: vehicle '{cell('vehicle')}' must be "
+                    f"{', '.join(config.VEHICLES)}.")
+            due_word = _norm(cell("due")) or "today"
+            if due_word in ("today", "0"):
+                due = 0
+            elif due_word in ("tomorrow", "1"):
+                due = 1
+            else:
+                raise SpreadsheetError(
+                    f"Row {offset}: due '{cell('due')}' must be today or tomorrow.")
+            address = _text(cell("address"))
+            landmark = _text(cell("landmark"))
+            if landmark and landmark not in address:
+                address = f"{address} (landmark: {landmark})" if address else landmark
+            patients.append(dict(
+                id=pid, home=home, group=group, vehicle=vehicle, due_day=due,
+                phone="yes" if _yes_no(cell("phone"), offset, "Can phone?", True) else "no",
+                early_ok=_yes_no(cell("early"), offset, "Doctor approved early?", False),
+                address=address, landmark=landmark,
+                phone_number=_text(cell("phone_number")),
+                schedule=_text(cell("schedule"))))
+        except SpreadsheetError as error:
+            errors.append(str(error))
+            if len(errors) >= 5:
+                break
+    if errors:
+        raise SpreadsheetError("Nothing was imported. Please fix: " + " ".join(errors))
+    if not patients:
+        raise SpreadsheetError("No patient rows were found under the headings.")
+    return patients
+
+
+def rows_to_centres(rows, world):
+    """Spreadsheet rows -> {centre: profile} plus power/water status."""
+    rows, header = _header_map(
+        rows, _CENTRE_ALIASES,
+        [("Centre code", "id"), ("Centre name", "name"), ("Area place", "area")],
+        CENTRE_COLUMNS, "centre")
+    lookup = place_lookup(world)
+    profiles, status, errors = {}, {}, []
+    for offset, row in enumerate(rows[1:], start=2):
+        def cell(key):
+            i = header.get(key)
+            return row[i] if i is not None and i < len(row) else None
+        try:
+            cid = lookup.get(_norm(cell("id"))) or _text(cell("id")).upper()
+            if cid not in world.centres:
+                raise SpreadsheetError(
+                    f"Row {offset}: centre code '{cell('id')}' is not a centre on the map "
+                    f"({', '.join(sorted(world.centres))}). A brand-new centre location "
+                    "must first be added to the region file with its roads.")
+            if cid in profiles:
+                raise SpreadsheetError(f"Row {offset}: centre {cid} appears twice.")
+            area_code = lookup.get(_norm(cell("area")))
+            if area_code is None:
+                raise SpreadsheetError(
+                    f"Row {offset}: area place '{cell('area')}' is not a place on the map. "
+                    "Use a name from the 'Place names' sheet or a code.")
+            machines, n = {}, 0
+            for group in config.GROUPS:
+                raw = cell(group)
+                if raw is None or str(raw).strip() == "":
+                    count = 0
+                else:
+                    try:
+                        count = int(float(raw)) if not isinstance(raw, bool) else -1
+                    except (TypeError, ValueError):
+                        count = -1
+                if count < 0 or count > 50:
+                    raise SpreadsheetError(
+                        f"Row {offset}: {group} machines '{raw}' must be a number 0-50.")
+                for _ in range(count):
+                    n += 1
+                    machines[f"{cid}-M{n}"] = group
+            if not machines:
+                raise SpreadsheetError(
+                    f"Row {offset}: centre {cid} needs at least one machine "
+                    "(general, HBV or HCV).")
+            profiles[cid] = dict(name=_text(cell("name"))[:120],
+                                 area=_text(cell("area"))[:120],
+                                 machines=machines)
+            status[cid] = dict(
+                power=_yes_no(cell("power"), offset, "Power?", True),
+                water=_yes_no(cell("water"), offset, "Water?", True),
+                machines_down=[])
+        except SpreadsheetError as error:
+            errors.append(str(error))
+            if len(errors) >= 5:
+                break
+    if errors:
+        raise SpreadsheetError("Nothing was imported. Please fix: " + " ".join(errors))
+    if not profiles:
+        raise SpreadsheetError("No centre rows were found under the headings.")
+    return profiles, status
+
+
+def parse_registry_spreadsheet(filename, data, world, kind):
+    """kind: 'patients' or 'centres'. Excel/CSV only, same guards."""
+    name = (filename or "").lower()
+    if len(data) > MAX_IMPORT_BYTES:
+        raise SpreadsheetError("That file is too large (over 2 MB).")
+    if name.endswith(".xlsx"):
+        rows = parse_xlsx(data)
+    elif name.endswith(".csv"):
+        rows = parse_csv(data)
+    elif name.endswith(".xls"):
+        raise SpreadsheetError(
+            "Old .xls files are not supported. In Excel use File > Save As > "
+            "Excel Workbook (.xlsx), then import that.")
+    else:
+        raise SpreadsheetError("Please import an Excel (.xlsx) or CSV (.csv) file.")
+    return rows_to_patients(rows, world) if kind == "patients" \
+        else rows_to_centres(rows, world)

@@ -11,7 +11,7 @@ import zipfile
 from datetime import date, time
 from xml.sax.saxutils import escape
 
-from .spreadsheet import COLUMNS
+from .spreadsheet import CENTRE_COLUMNS, COLUMNS, PATIENT_COLUMNS
 
 # Example rows matching the v2.7 demo story (19 reports).  Names are written
 # exactly as they appear on the map; codes would work too.
@@ -150,17 +150,25 @@ _STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
            '</cellXfs></styleSheet>')
 
 
-def template_xlsx(world):
+def _place_rows(world):
     places = [["Place name (write this)", "Code (or this)", "Kind", "Town / area"]]
     for code, place in world.places.items():
         parent = world.places.get(place.get("parent") or "", {})
         places.append([place.get("label", code), code, place.get("kind", ""),
-                       parent.get("label", "District view")])
+                       parent.get("label", "City")])
+    return places
+
+
+def template_xlsx(world):
     sheets = [("Road reports", _sheet_xml(_rows(world),
                                           [24, 26, 34, 16, 14, 12, 20, 24, 18],
                                           dropdown=True)),
               ("Instructions", _sheet_xml(INSTRUCTIONS, [95], header=False, freeze=False)),
-              ("Place names", _sheet_xml(places, [34, 16, 14, 24]))]
+              ("Place names", _sheet_xml(_place_rows(world), [34, 16, 14, 24]))]
+    return _workbook(sheets)
+
+
+def _workbook(sheets):
     workbook = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
                 '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
                 'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
@@ -201,3 +209,94 @@ def template_xlsx(world):
         for i, (_, xml) in enumerate(sheets):
             archive.writestr(f"xl/worksheets/sheet{i+1}.xml", xml)
     return out.getvalue()
+
+
+# ------------------------------------------- patient / centre templates ----
+PATIENT_INSTRUCTIONS = [
+    ["Patients - how to fill this sheet (city registry, no computer knowledge needed)"],
+    [""],
+    ["1. One row = one patient. Patient code like P11 - NEVER a real name."],
+    ["2. Home area/village: write the name exactly as on the map (see 'Place names'),"],
+    ["   e.g. Gulistan, Chak 86/6.R, Malka Hans - or a code like SAH4."],
+    ["3. Address/landmark and phone number help staff reach the patient in a flood."],
+    ["   They are sensitive: only authorised staff see them, viewers see them masked,"],
+    ["   and they are never put in the exported plan CSV. Demo rows are fictional."],
+    ["4. Infection group: general, hbv or hcv. Vehicle: car, rickshaw or tractor."],
+    ["5. Due: today or tomorrow. Doctor approved early: yes only if a doctor approved."],
+    ["6. Schedule: e.g. Mon/Wed/Fri. Most patients dialyse 2-3 times a week;"],
+    ["   staff still follow up every patient every day in a crisis."],
+    ["7. Save and send to the coordinator (USB/WhatsApp/e-mail). Coordinator opens"],
+    ["   Patients > Import patients Excel/CSV. Works fully offline."],
+    ["8. If one row is wrong, nothing is imported and the row/problem is named."],
+    ["   Existing patient codes are updated; new codes are added."],
+]
+CENTRE_INSTRUCTIONS = [
+    ["Centres - how to fill this sheet (one row = one dialysis centre)"],
+    [""],
+    ["1. Centre code must be a centre already on the map (see 'Place names'),"],
+    ["   e.g. C1, CSAHN, CSAHS, CPAK. A brand-new centre location must first be"],
+    ["   added to the region file with its roads, then fed here."],
+    ["2. Centre name and Area place: plain words staff recognise, e.g."],
+    ["   'Sahiwal North demo centre' / 'Chak 86/6.R'."],
+    ["3. Machines: how many general / HBV / HCV machines. At least one in total."],
+    ["4. Power? Water?: yes/no right now. No power or no water = centre not used."],
+    ["5. Save and send to the coordinator. Coordinator opens Centres >"],
+    ["   Import centres Excel/CSV. Works fully offline."],
+    ["6. If one row is wrong, nothing is imported and the row/problem is named."],
+]
+
+
+def _patient_rows(world):
+    rows = [PATIENT_COLUMNS]
+    for p in world.patients:
+        home = world.places.get(p["home"], {}).get("label", p["home"])
+        rows.append([p["id"], home, p.get("address", ""), p.get("phone_number", ""),
+                     p["phone"], p["group"], p["vehicle"],
+                     "today" if p["due_day"] == 0 else "tomorrow",
+                     "yes" if p["early_ok"] else "no", p.get("schedule", "")])
+    return rows
+
+
+def _centre_rows(world):
+    rows = [CENTRE_COLUMNS]
+    for cid, centre in world.centres.items():
+        counts = {g: sum(1 for v in centre["machines"].values() if v == g)
+                  for g in ("general", "hbv", "hcv")}
+        label = world.places.get(cid, {}).get("label", cid)
+        rows.append([cid, label, label, counts["general"], counts["hbv"],
+                     counts["hcv"], "yes" if centre["power"] else "no",
+                     "yes" if centre["water"] else "no"])
+    return rows
+
+
+def _csv_bytes(rows):
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerows(rows)
+    return out.getvalue().encode("utf-8-sig")
+
+
+def patient_template_csv(world):
+    return _csv_bytes(_patient_rows(world))
+
+
+def centre_template_csv(world):
+    return _csv_bytes(_centre_rows(world))
+
+
+def patient_template_xlsx(world):
+    sheets = [("Patients", _sheet_xml(_patient_rows(world),
+                                      [14, 24, 42, 16, 16, 15, 13, 18, 22, 16])),
+              ("Instructions", _sheet_xml(PATIENT_INSTRUCTIONS, [95],
+                                          header=False, freeze=False)),
+              ("Place names", _sheet_xml(_place_rows(world), [34, 16, 14, 24]))]
+    return _workbook(sheets)
+
+
+def centre_template_xlsx(world):
+    sheets = [("Centres", _sheet_xml(_centre_rows(world),
+                                     [14, 34, 30, 17, 14, 14, 15, 15])),
+              ("Instructions", _sheet_xml(CENTRE_INSTRUCTIONS, [95],
+                                          header=False, freeze=False)),
+              ("Place names", _sheet_xml(_place_rows(world), [34, 16, 14, 24]))]
+    return _workbook(sheets)

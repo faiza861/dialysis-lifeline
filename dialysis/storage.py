@@ -129,6 +129,28 @@ class Storage:
     def save_centre_status(self, status):
         self._write("centres", dict(centres=status))
 
+    # --------------------------------------------------- centre profiles ----
+    def load_centre_profiles(self):
+        """{centre: {name, area, machines}} fed by staff (form or Excel)."""
+        raw = self._read("centre_profiles", "centre_profiles")
+        if raw is None:
+            return {}
+        ok = isinstance(raw, dict) and all(
+            c in self._world.centres and isinstance(v, dict)
+            and isinstance(v.get("name", ""), str)
+            and isinstance(v.get("area", ""), str)
+            and isinstance(v.get("machines"), dict) and v["machines"]
+            and all(isinstance(m, str) and g in config.GROUPS
+                    for m, g in v["machines"].items())
+            for c, v in raw.items())
+        if not ok:
+            self._quarantine(self._path("centre_profiles"), "unexpected format")
+            return {}
+        return raw
+
+    def save_centre_profiles(self, profiles):
+        self._write("centre_profiles", dict(centre_profiles=profiles))
+
     # ------------------------------------------------------------- meta ----
     def load_meta(self):
         raw = self._read("meta", "meta")
@@ -140,7 +162,8 @@ class Storage:
     # ------------------------------------------------------------ reset ----
     def reset(self):
         """Delete saved patients, reports, approvals and sync status."""
-        for name in ("patients", "reports", "approvals", "meta", "centres"):
+        for name in ("patients", "reports", "approvals", "meta", "centres",
+                     "centre_profiles"):
             try:
                 self._path(name).unlink()
             except FileNotFoundError:

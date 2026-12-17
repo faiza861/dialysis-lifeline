@@ -110,8 +110,12 @@ _LOCAL = {
         centre=None,
         villages=[("YOU1", "Noor Shah", -2, 7), ("YOU2", "Qadirabad", 6, 3),
                   ("YOU3", "Karyal", -6, -3)]),
-    "C1": dict(  # Sahiwal city (centre is the anchor itself)
+    "C1": dict(  # Sahiwal city: main centre is the anchor, plus North/South
         centre=None,
+        centres=[("CSAHN", "Sahiwal North demo centre", 2.2, 2.2,
+                  {"CSAHN-M1": "general", "CSAHN-M2": "hbv"}),
+                 ("CSAHS", "Sahiwal South demo centre", 2.5, -2.5,
+                  {"CSAHS-M1": "general", "CSAHS-M2": "hcv"})],
         villages=[("SAH1", "Tariq-bin-Ziad Colony", -3, 2), ("SAH2", "Chak 86/6.R", 3, 3),
                   ("SAH3", "Qasimabad", -4, -3), ("SAH4", "Gulistan", 4, -3)]),
     "C2": dict(  # Okara city (centre is the anchor itself)
@@ -142,30 +146,42 @@ _LOCAL_ROAD_OVERRIDES = {
 }
 
 
-def make_patient(pid, home, group, due_day, early_ok, vehicle, phone):
+def make_patient(pid, home, group, due_day, early_ok, vehicle, phone,
+                 address="", landmark="", phone_number="", schedule=""):
     """Build one patient record.
 
     due_day   0 = today, 1 = tomorrow
     early_ok  True only if a DOCTOR has approved a session before the due day
     phone     "yes"/"no": can staff reach the patient by phone?
+    address/landmark/phone_number/schedule: crisis registry fields (v2.9).
+    Demo values are fictional; the map pin stays at AREA level, never exact.
     """
     return dict(id=pid, home=home, group=group, due_day=due_day,
-                early_ok=early_ok, vehicle=vehicle, phone=phone)
+                early_ok=early_ok, vehicle=vehicle, phone=phone,
+                address=address, landmark=landmark,
+                phone_number=phone_number, schedule=schedule)
 
 
 def demo_patients():
-    """Ten fictional patients (IDs only, no names), living in local villages."""
+    """Twelve fictional patients (codes only, no names), in local villages.
+
+    Address/landmark/phone/schedule are invented demo registry data.
+    Sahiwal (the default city) has three demo centres and three patients;
+    P09 Malka Hans remains the honest unplaced/act-now story.
+    """
     return [
-        make_patient("P01", "CHI1", "general", 0, False, "car", "yes"),      # Kassowal -> Chichawatni
-        make_patient("P02", "KAM1", "hcv", 1, True, "rickshaw", "yes"),      # Beroon Kamalia -> Kamalia
-        make_patient("P03", "KAM2", "general", 0, False, "car", "no"),        # Kot Pathana -> Kamalia
-        make_patient("P04", "HAR1", "hcv", 0, False, "tractor", "yes"),       # Jinnah Town -> Harappa
-        make_patient("P05", "ARF1", "general", 1, True, "car", "yes"),        # Qaboola -> Arifwala
-        make_patient("P06", "PAK1", "hbv", 0, False, "rickshaw", "no"),       # Bunga Hayat -> Pakpattan
-        make_patient("P07", "OKA1", "general", 1, True, "tractor", "yes"),    # Gogera -> Okara
-        make_patient("P08", "SAH1", "general", 0, False, "car", "yes"),       # Tariq-bin-Ziad -> Sahiwal
-        make_patient("P09", "PAK2", "general", 1, False, "rickshaw", "no"),   # Malka Hans: cut off, unplaced
-        make_patient("P10", "YOU1", "hbv", 1, True, "car", "yes"),            # Noor Shah -> referral (no local centre)
+        make_patient("P01", "CHI1", "general", 0, False, "car", "yes", "Demo house 1, Kassowal", "Near demo school", "0300-0000001", "Mon/Wed/Fri"),
+        make_patient("P02", "KAM1", "hcv", 1, True, "rickshaw", "yes", "Demo house 2, Beroon Kamalia", "Near demo mosque", "0300-0000002", "Tue/Thu/Sat"),
+        make_patient("P03", "KAM2", "general", 0, False, "car", "no", "Demo house 3, Kot Pathana", "Near demo shop", "", "Mon/Wed/Fri"),
+        make_patient("P04", "HAR1", "hcv", 0, False, "tractor", "yes", "Demo house 4, Jinnah Town Harappa", "Near demo park", "0300-0000004", "Tue/Thu/Sat"),
+        make_patient("P05", "ARF1", "general", 1, True, "car", "yes", "Demo house 5, Qaboola", "Near demo bazaar", "0300-0000005", "Mon/Wed/Fri"),
+        make_patient("P06", "PAK1", "hbv", 0, False, "rickshaw", "no", "Demo house 6, Bunga Hayat", "Near demo well", "", "Tue/Thu/Sat"),
+        make_patient("P07", "OKA1", "general", 1, True, "tractor", "yes", "Demo house 7, Gogera", "Near demo school", "0300-0000007", "Mon/Wed/Fri"),
+        make_patient("P08", "SAH1", "general", 0, False, "car", "yes", "Demo house 8, Tariq-bin-Ziad Colony, Sahiwal", "Near demo park", "0300-0000008", "Mon/Wed/Fri"),
+        make_patient("P09", "PAK2", "general", 1, False, "rickshaw", "no", "Demo house 9, Malka Hans", "Near demo shrine road", "", "Tue/Thu/Sat"),
+        make_patient("P10", "YOU1", "hbv", 1, True, "car", "yes", "Demo house 10, Noor Shah", "Near demo canal bridge", "0300-0000010", "Mon/Wed/Fri"),
+        make_patient("P11", "SAH2", "hcv", 0, False, "rickshaw", "yes", "Demo house 11, Chak 86/6.R, Sahiwal", "Near demo water tank", "0300-0000011", "Tue/Thu/Sat"),
+        make_patient("P12", "SAH4", "general", 0, False, "car", "no", "Demo house 12, Gulistan, Sahiwal", "Near demo clinic", "", "Mon/Wed/Fri"),
     ]
 
 
@@ -221,6 +237,12 @@ def demo_world():
             centres[centre_id] = {"power": True, "water": True,
                                   "machines": dict(machines)}
             add_road(anchor, centre_id, 1.6)
+        extra_centres = []
+        for cid, label, dx, dy, machines in spec.get("centres", []):
+            places[cid] = dict(kind="centre", label=label, **_local_place(anchor, dx, dy))
+            centres[cid] = {"power": True, "water": True, "machines": dict(machines)}
+            add_road(anchor, cid, round(math.hypot(dx, dy) * 1.2, 2))
+            extra_centres.append((cid, dx, dy))
         village_ids = []
         for vid, label, dx, dy in spec["villages"]:
             places[vid] = dict(kind="village", label=label,
@@ -230,6 +252,8 @@ def demo_world():
             add_road(vid, anchor, round(dist * 1.2, 2))
             if centre_id and centre_id != anchor:
                 add_road(vid, centre_id, round(math.hypot(dx - 0.9, dy - 0.9) * 1.2, 2))
+            for cid, cx, cy in extra_centres:
+                add_road(vid, cid, round(math.hypot(dx - cx, dy - cy) * 1.2, 2))
         # a couple of village-to-village links so one flooded segment
         # can reroute locally instead of always cutting a village off
         for a, b in zip(village_ids, village_ids[1:]):

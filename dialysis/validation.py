@@ -8,7 +8,12 @@ import re
 
 from . import config
 
-PATIENT_FIELDS = ("id", "home", "group", "due_day", "early_ok", "vehicle", "phone")
+PATIENT_FIELDS = ("id", "home", "group", "due_day", "early_ok", "vehicle", "phone",
+                  "address", "landmark", "phone_number", "schedule")
+# Optional registry fields (v2.9): home address/landmark help staff reach the
+# patient in a crisis. They are sensitive: masked for viewers, never exported
+# in the plan CSV, and audit logs record only that records were viewed/changed.
+TEXT_LIMITS = {"address": 160, "landmark": 100, "phone_number": 24, "schedule": 80}
 ID_PATTERN = re.compile(r"^P\d{2,4}$")
 
 
@@ -67,10 +72,22 @@ def validate_patient(raw, villages, taken_ids=(), editing=None):
     if not isinstance(early, bool):
         errors["early_ok"] = "Doctor approval for an earlier session must be true or false."
 
+    text = {}
+    for field, limit in TEXT_LIMITS.items():
+        value = raw.get(field, "")
+        if value is None:
+            value = ""
+        if not isinstance(value, str) or len(value.strip()) > limit:
+            errors[field] = f"{field.replace('_', ' ').title()} must be text of at most {limit} characters."
+            value = ""
+        text[field] = value.strip()
+    if text["phone_number"] and not re.fullmatch(r"[+0-9][0-9 ()-]{5,23}", text["phone_number"]):
+        errors["phone_number"] = "Phone number may contain digits, spaces, +, - and brackets only."
+
     if errors:
         raise ValidationError(errors)
     return dict(id=pid, home=home, group=group, due_day=due,
-                early_ok=early, vehicle=vehicle, phone=phone)
+                early_ok=early, vehicle=vehicle, phone=phone, **text)
 
 
 def validate_patient_list(raw_list, villages):

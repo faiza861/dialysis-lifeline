@@ -11,6 +11,7 @@ from datetime import datetime
 from pathlib import Path
 
 FILES = ("patients.json", "reports.json", "approvals.json", "centres.json",
+         "centre_profiles.json",
          "meta.json", "users.json", "audit.log")
 
 
