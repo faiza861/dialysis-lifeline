@@ -60,7 +60,7 @@ class CredibilityBlockTests(unittest.TestCase):
         self.assertTrue(cred["verification"]["ok"])
         self.assertEqual(cred["data_freshness"]["total_roads"], len(state["roads"]))
         placed = [p for p in state["patients"] if p["status"] in ("approved", "suggested")]
-        self.assertEqual(len(placed), 11)
+        self.assertEqual(len(placed), 19)
         for p in placed:
             self.assertIn("Safety first", p["evidence"]["objective"])
             self.assertTrue(p["evidence"]["roads_used"])

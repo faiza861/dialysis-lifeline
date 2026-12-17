@@ -40,14 +40,14 @@ class PlannerCase(unittest.TestCase):
 class Dashboard(PlannerCase):
     def test_demo_summary_matches_the_guide(self):
         s = self.planner.plan()["summary"]
-        # v2.9 demo story: 11 of 12 placed, P09 unplaced (Malka Hans cut off)
-        self.assertEqual((s["total"], s["placed"], s["unplaced"], s["approved"]), (12, 11, 1, 0))
+        # v2.12 demo story: 19 of 20 placed, P09 unplaced (Malka Hans cut off)
+        self.assertEqual((s["total"], s["placed"], s["unplaced"], s["approved"]), (20, 19, 1, 0))
         self.assertEqual(self.row("P09")["status"], "unplaced")
         self.assertTrue(self.row("P09")["why"])
 
     def test_nothing_is_approved_until_staff_approve(self):
         rows = self.planner.plan()["patients"]
-        self.assertEqual(sum(r["status"] == "suggested" for r in rows), 11)
+        self.assertEqual(sum(r["status"] == "suggested" for r in rows), 19)
         self.assertFalse(any(r["status"] == "approved" for r in rows))
 
     def test_every_placed_row_has_outward_and_return_routes(self):
@@ -69,7 +69,7 @@ class Dashboard(PlannerCase):
                      ("V2", "J1"), ("V2", "C1")):
             self.planner.record_report(a, b, "blocked")
         state = self.planner.plan()
-        self.assertEqual(state["summary"]["placed"], 9)  # P02/P03 cut off, P09 already unplaced
+        self.assertEqual(state["summary"]["placed"], 17)  # P02/P03 cut off, P09 already unplaced
         for pid in ("P02", "P03"):
             self.assertEqual(self.row(pid, state)["status"], "unplaced")
             self.assertTrue(self.row(pid, state)["why"])
@@ -112,8 +112,8 @@ class Approvals(PlannerCase):
         self.planner.add_patient(new_patient())              # the plan changes underneath
         with self.assertRaises(Conflict):
             self.planner.approve_all(plan_id)
-        self.assertEqual(self.planner.approve_all(self.planner.plan()["plan_id"]), 12)  # 11 demo + the new patient; P09 stays unplaced
-        self.assertEqual(self.planner.plan()["summary"]["approved"], 12)
+        self.assertEqual(self.planner.approve_all(self.planner.plan()["plan_id"]), 20)  # 19 demo + the new patient; P09 stays unplaced
+        self.assertEqual(self.planner.plan()["summary"]["approved"], 20)
 
     def test_approving_something_that_is_not_the_current_suggestion_is_refused(self):
         r = self.row("P01")
@@ -141,7 +141,7 @@ class Approvals(PlannerCase):
         self.approve("P01")
         self.planner.delete_patient("P01")
         self.assertEqual(self.planner.storage.load_approvals(), {})
-        self.assertEqual(self.planner.plan()["summary"]["total"], 11)
+        self.assertEqual(self.planner.plan()["summary"]["total"], 19)
 
     def test_approved_plan_still_satisfies_every_safety_rule(self):
         self.planner.approve_all(self.planner.plan()["plan_id"])
@@ -153,17 +153,17 @@ class PatientsAndReports(PlannerCase):
     def test_add_persist_edit_delete(self):
         self.planner.add_patient(new_patient())
         again = self.make()
-        self.assertEqual(again.plan()["summary"]["total"], 13)
+        self.assertEqual(again.plan()["summary"]["total"], 21)
         again.update_patient("P13", new_patient(home="V1", phone="no"))
         self.assertEqual(self.row("P13")["home"], "V1")
         self.planner.delete_patient("P13")
-        self.assertEqual(self.planner.plan()["summary"]["total"], 12)
+        self.assertEqual(self.planner.plan()["summary"]["total"], 20)
 
     def test_invalid_patient_is_rejected_with_field_messages(self):
         with self.assertRaises(ValidationError) as caught:
             self.planner.add_patient(new_patient(id="P01", group="flu"))
         self.assertEqual(set(caught.exception.fields), {"id", "group"})
-        self.assertEqual(self.planner.plan()["summary"]["total"], 12)
+        self.assertEqual(self.planner.plan()["summary"]["total"], 20)
 
     def test_id_of_existing_patient_cannot_change_and_unknown_patient(self):
         with self.assertRaises(ValidationError):
@@ -175,7 +175,7 @@ class PatientsAndReports(PlannerCase):
 
     def test_patient_limit(self):
         from dialysis import config
-        for i in range(13, config.MAX_PATIENTS + 1):
+        for i in range(21, config.MAX_PATIENTS + 1):  # 20 demo patients already
             self.planner.add_patient(new_patient(id=f"P{i:02}"))
         with self.assertRaises(ValidationError):
             self.planner.add_patient(new_patient(id="P99"))
@@ -221,19 +221,19 @@ class PatientsAndReports(PlannerCase):
         self.planner.record_report("V1", "J1", "blocked")
         self.planner.reset()
         state = self.planner.plan()
-        self.assertEqual(state["summary"]["total"], 12)
+        self.assertEqual(state["summary"]["total"], 20)
         self.assertEqual(state["saved_reports"], 0)
 
 
 class ExportAndCompare(PlannerCase):
     def test_csv_has_a_row_per_patient_with_status(self):
         rows = list(csv.DictReader(io.StringIO(self.planner.csv())))
-        self.assertEqual(len(rows), 12)
-        self.assertEqual(sum("SUGGESTED" in r["status"] for r in rows), 11)
+        self.assertEqual(len(rows), 20)
+        self.assertEqual(sum("SUGGESTED" in r["status"] for r in rows), 19)
         self.assertEqual(sum("NOT PLACED" in r["status"] for r in rows), 1)
         self.planner.approve_all(self.planner.plan()["plan_id"])
         rows = list(csv.DictReader(io.StringIO(self.planner.csv())))
-        self.assertEqual(sum("APPROVED" in r["status"] for r in rows), 11)
+        self.assertEqual(sum("APPROVED" in r["status"] for r in rows), 19)
         self.assertEqual(sum("NOT PLACED" in r["status"] for r in rows), 1)
 
     def test_comparison_panel_data(self):
@@ -243,7 +243,7 @@ class ExportAndCompare(PlannerCase):
         self.assertLessEqual(modes["astar"]["expanded"], modes["ucs"]["expanded"])
         self.assertFalse(modes["greedy"]["guaranteed_cheapest"])
         sched = {r["method"]: r for r in c["scheduling"]["rows"]}
-        self.assertEqual(sched["backtracking"]["placed"], 11)
+        self.assertEqual(sched["backtracking"]["placed"], 19)
         self.assertLessEqual(sched["genetic algorithm"]["placed"], sched["backtracking"]["placed"])
         self.assertTrue(c["models"]["synthetic"])
 

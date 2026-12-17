@@ -1,4 +1,4 @@
-"""v2.10: no Sync online UI, three curated cities, Dadu example, labels."""
+"""v2.10/v2.12: no Sync online UI, four curated cities, Dadu example, labels."""
 import math
 import pathlib
 import unittest
@@ -24,8 +24,8 @@ class NoSyncOnlineUITest(unittest.TestCase):
 
 
 class CuratedCitiesTest(unittest.TestCase):
-    def test_three_curated_cities_only(self):
-        self.assertIn('CURATED_CITIES = ["sahiwal", "pakpattan", "kamalia"]', APP_JS)
+    def test_four_curated_cities_only(self):
+        self.assertIn('CURATED_CITIES = ["sahiwal", "pakpattan", "kamalia", "dadu"]', APP_JS)
         self.assertIn("curatedCities().map", APP_JS)
         self.assertNotIn("townAnchors().map", APP_JS)
 
@@ -79,7 +79,7 @@ class LabelLayoutTest(unittest.TestCase):
     def test_kept_cities_labels_inside_and_non_overlapping(self):
         from dialysis.world import demo_world
         world = demo_world()
-        for town in ("C1", "V4", "V2"):  # Sahiwal, Pakpattan, Kamalia
+        for town in ("C1", "V4", "V2", "DAD"):  # Sahiwal, Pakpattan, Kamalia, Dadu
             places = [(name, p["kind"], p.get("label") or name)
                       for name, p in world.places.items()
                       if name == town or p.get("parent") == town]

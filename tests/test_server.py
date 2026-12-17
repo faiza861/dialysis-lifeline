@@ -79,7 +79,7 @@ class Pages(ServerCase):
         for key in ("summary", "places", "roads", "patients", "plan_id", "sync", "warnings",
                     "villages", "timing", "notice"):
             self.assertIn(key, state)
-        self.assertEqual(state["summary"]["placed"], 11)
+        self.assertEqual(state["summary"]["placed"], 19)
         self.assertEqual(state["summary"]["unplaced"], 1)
         self.assertIn("FICTIONAL", state["notice"])
 
@@ -129,12 +129,12 @@ class PatientApi(ServerCase):
     def test_add_edit_delete(self):
         status, body, _ = self.call("POST", "/api/patients", patient())
         self.assertEqual(status, 200)
-        self.assertEqual(body["state"]["summary"]["total"], 13)
+        self.assertEqual(body["state"]["summary"]["total"], 21)
         status, body, _ = self.call("PUT", "/api/patients/P13", patient(home="V1"))
         self.assertEqual(status, 200)
         self.assertEqual(next(p for p in body["state"]["patients"] if p["id"] == "P13")["home"], "V1")
         status, body, _ = self.call("DELETE", "/api/patients/P13", {})
-        self.assertEqual(body["state"]["summary"]["total"], 12)
+        self.assertEqual(body["state"]["summary"]["total"], 20)
 
     def test_validation_errors_come_back_per_field(self):
         status, body, _ = self.call("POST", "/api/patients",
@@ -158,9 +158,9 @@ class ApprovalAndReports(ServerCase):
         self.assertEqual(body["state"]["summary"]["approved"], 1)
         self.assertEqual(self.call("POST", "/api/approve-all", {"plan_id": "stale"})[0], 409)
         status, body, _ = self.call("POST", "/api/approve-all", {"plan_id": body["state"]["plan_id"]})
-        self.assertEqual(body["state"]["summary"]["approved"], 11)  # P09 cannot be placed in the demo
+        self.assertEqual(body["state"]["summary"]["approved"], 19)  # P09 cannot be placed in the demo
         status, body, _ = self.call("POST", "/api/unapprove", {"patient": p["id"]})
-        self.assertEqual(body["state"]["summary"]["approved"], 10)
+        self.assertEqual(body["state"]["summary"]["approved"], 18)
 
     def test_staff_report_changes_the_plan(self):
         # flood every road out of Kot Pathana (P03's village): P03 drops out
@@ -168,7 +168,7 @@ class ApprovalAndReports(ServerCase):
             self.call("POST", "/api/reports", dict(a=a, b=b, status="blocked"))
         status, body, _ = self.call("POST", "/api/reports", dict(a="KAM2", b="KAM3", status="blocked"))
         self.assertEqual(status, 200)
-        self.assertEqual(body["state"]["summary"]["placed"], 10)  # P03 cut off + P09 demo-unplaced
+        self.assertEqual(body["state"]["summary"]["placed"], 18)  # P03 cut off + P09 demo-unplaced
 
     def test_bad_report_is_400_with_a_message(self):
         status, body, _ = self.call("POST", "/api/reports", dict(a="V2", b="C1", status="flooded"))
@@ -193,7 +193,7 @@ class ApprovalAndReports(ServerCase):
         self.assertEqual(status, 200)
         self.assertIn("attachment", resp.getheader("Content-Disposition"))
         self.assertIn("FICTIONAL", resp.getheader("Content-Disposition"))
-        self.assertEqual(len(list(csv.DictReader(io.StringIO(text)))), 12)
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(text)))), 20)
 
     def test_compare_endpoint(self):
         status, body, _ = self.call("GET", "/api/compare?patient=P01")

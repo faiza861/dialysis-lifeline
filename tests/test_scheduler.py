@@ -47,9 +47,9 @@ class DemoPlan(unittest.TestCase):
         cls.ctx = build()
         cls.result = solve_csp(cls.ctx["domains"])
 
-    def test_eleven_demo_patients_are_placed_and_proven_optimal(self):
-        # P09 cannot be placed safely in the v2.9 demo (Malka Hans cut off, see world.py)
-        self.assertEqual(len(self.result.plan), 11)
+    def test_nineteen_demo_patients_are_placed_and_proven_optimal(self):
+        # P09 cannot be placed safely in the demo (Malka Hans cut off, see world.py)
+        self.assertEqual(len(self.result.plan), 19)
         self.assertNotIn("P09", self.result.plan)
         self.assertTrue(self.result.optimal)
 
@@ -62,10 +62,10 @@ class DemoPlan(unittest.TestCase):
                 check_plan_is_safe(self, self.ctx, {pid: o})
 
     def test_total_minutes_for_the_demo_plan(self):
-        # total travel for the 11 placed demo patients in the v2.9
-        # city-focused scenario (score cost adds a referral penalty for
+        # total travel for the 19 placed demo patients in the v2.12
+        # four-city scenario (score cost adds a referral penalty for
         # P10, so sum the actual minutes here)
-        self.assertEqual(round(sum(o["minutes"] for o in self.result.plan.values())), 427)
+        self.assertEqual(round(sum(o["minutes"] for o in self.result.plan.values())), 1097)
 
     def test_return_trip_is_a_separate_search(self):
         o = self.result.plan["P01"]
@@ -116,7 +116,7 @@ class Rules(unittest.TestCase):
             self.assertTrue(ctx["reasons"][pid])
         self.assertTrue(any("no trusted open road" in r for r in ctx["reasons"]["P03"]))
         self.assertTrue(any("CKAM (local centre)" in r for r in ctx["reasons"]["P03"]))
-        self.assertEqual(len(plan), 9)                     # Kamalia cut off (2) + P09 unplaced
+        self.assertEqual(len(plan), 17)                    # Kamalia cut off (2) + P09 unplaced
 
     def test_stale_report_makes_patients_unplaceable(self):
         w = demo_world()

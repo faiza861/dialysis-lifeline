@@ -47,7 +47,7 @@ class SearchModes(unittest.TestCase):
                     if a.path:
                         self.assertAlmostEqual(a.minutes, u.minutes, places=6)
                     checks += 1
-        self.assertEqual(checks, 3 * 47 * 46 * 3)  # 3 vehicles x all place pairs x 3 hours
+        self.assertEqual(checks, 3 * 59 * 58 * 3)  # 3 vehicles x all place pairs x 3 hours
 
     def test_astar_expands_no_more_than_ucs_on_the_demo_pair(self):
         g = build()["graphs"]["car"]

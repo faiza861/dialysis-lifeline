@@ -55,7 +55,7 @@ def boxes(places, town, patients):
             continue
         idx = by_home[q["home"]] = by_home.get(q["home"], 0) + 1
         hx, hy = pos[q["home"]]
-        x, y = hx + (idx - 1) * 30, hy - 30
+        x, y = hx + 30 + (idx - 1) * 30, hy - 22
         out.append((x - 13, y - 13, x + 13, y + 13, q["id"] + " pin"))
     return out
 
@@ -63,7 +63,7 @@ def boxes(places, town, patients):
 class TwoColumnDiagram(unittest.TestCase):
     def test_labels_pins_nodes_never_overlap(self):
         world = demo_world()
-        for town in ("C1", "V4", "V2"):  # Sahiwal, Pakpattan, Kamalia
+        for town in ("C1", "V4", "V2", "DAD"):  # Sahiwal, Pakpattan, Kamalia, Dadu
             places = [dict(name=n, **world.places[n])
                       for n in world.places
                       if n == town or world.places[n].get("parent") == town]
@@ -110,12 +110,12 @@ class CityPatientSync(unittest.TestCase):
 
 
 class CuratedCentresAndRoads(unittest.TestCase):
-    def test_centres_only_three_cities_main_list(self):
+    def test_centres_only_four_cities_main_list(self):
         world = demo_world()
-        curated = {"C1", "V4", "V2"}
+        curated = {"C1", "V4", "V2", "DAD"}
         main = [cid for cid, c in world.centres.items()
                 if (world.places[cid].get("parent") or cid) in curated]
-        self.assertEqual(sorted(main), ["C1", "CKAM", "CPAK", "CSAHN", "CSAHS"])
+        self.assertEqual(sorted(main), ["C1", "CDADN", "CKAM", "CPAK", "CSAHN", "CSAHS", "DAD"])
         for needle in ("centre-city-filters", "centres-referral",
                        "Referral centres in other towns (advanced)",
                        "Power out", "Water out", "machines working",
@@ -129,11 +129,10 @@ class CuratedCentresAndRoads(unittest.TestCase):
             place = world.places[name]
             return place.get("parent") or name
 
-        for town in ("C1", "V4", "V2"):
+        for town in ("C1", "V4", "V2", "DAD"):
             roads = [r for r in world.roads
-                     if town_of(r["a"]) == town and town_of(r["b"]) == town
-                     and r["a"] != town and r["b"] != town]
-            self.assertLess(len(roads), 20, town)   # not the 103-road list
+                     if town_of(r["a"]) == town and town_of(r["b"]) == town]
+            self.assertLess(len(roads), 20, town)   # not the 122-road list
             self.assertGreater(len(roads), 5, town)
         for needle in ("roadSentence", "do not use", "ROAD_GROUPS",
                        "road-city-filters", 'id="roads-all"',
@@ -164,7 +163,7 @@ class RegionAwareTemplates(unittest.TestCase):
         road = "\n".join(r[0] for r in road_instructions(world, len(_rows(world)) - 1))
         self.assertIn("The 19 rows", road)
         patient = "\n".join(r[0] for r in patient_instructions(world))
-        self.assertIn("The 12 rows", patient)
+        self.assertIn("The 20 rows", patient)
 
 
 if __name__ == "__main__":
