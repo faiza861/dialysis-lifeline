@@ -15,7 +15,11 @@ labelled uncertainty, fail-safe refusal and accountable human approval.
 * **Your patients:** patient **codes only** (never names/phones/addresses in
   this app). Enter via the Patients page, or implement `PatientSource`
   (`dialysis/adapters.py`) against your EHR export.
-* **Your road reports:** staff one-tap reports, JSON import, or the sync feed;
+* **Your road reports:** staff one-tap reports, Excel/CSV template import
+  for non-technical data gatherers (download the template from the Roads page;
+  it is generated from your region, with a Place names sheet; gatherers fill
+  plain columns and send the file by USB/WhatsApp/e-mail, coordinator imports
+  offline), JSON import, or the sync feed;
   or implement `RoadReportSource` against an authority feed. Reports must
   carry a timestamp; stale reports are refused automatically.
 * **Your models:** replace `ml.py` behind `TravelTimeModel` / `FollowUpModel`.

@@ -126,6 +126,12 @@ those questions in order, and staff approve every plan."
   `sample/sahiwal_hierarchical_region.json`, replace towns, villages
   (`level`/`parent`), centres and road lengths with their own — no code
   change, works offline. See `docs/MAP_DATA.md`.
+- **Road data gatherers are non-technical — must they write JSON?** No.
+  They fill the Excel template (plain columns, place names as on the map,
+  status dropdown, Instructions and Place names sheets) and send the file by
+  USB/WhatsApp/e-mail; the coordinator imports Excel/CSV/JSON on the Roads
+  page, fully offline. One wrong row imports nothing and is named with the
+  problem. Newest wins, 3-hour trust unchanged.
 - **What if a road report is wrong or old?** Reports older than 3 hours,
   blocked or unknown roads are never trusted. The program cannot know
   whether a fresh report is true — staff keep reports fresh, and approvals

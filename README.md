@@ -180,7 +180,24 @@ python app.py --live --region sample/region_example.json
 ```
 `sample/region_example.json` is fictional. Use `python manage_region.py template > region.json` for your own.
 
-## Road-report feed format (for `--sync-url` and "Import file")
+## Road reports: Excel/CSV for non-technical data gatherers (or JSON)
+
+Road data gatherers do **not** need JSON. On the Roads page, download the
+**Excel template** (`sample/road_reports_template.xlsx`, also a CSV version),
+fill in plain columns — From place | To place | Road status
+(Open/Blocked/Unknown) | Water depth cm | Date | Time | Reported by
+(optional) | Notes (optional) — using place names as shown on the map
+(e.g. Malka Hans, Pakpattan demo centre) or codes (PAK2, CPAK), then send the
+file to the coordinator by USB stick, WhatsApp file or e-mail. The coordinator
+imports it with **Import Excel/CSV/JSON**; no internet is needed. Dates are
+day/month/year in Pakistan time unless a Timezone column says otherwise.
+Import is all-or-nothing: one wrong row imports nothing and the program names
+the row and problem. Newest report wins; only fresh (≤3 h) open reports are
+trusted, exactly as before. Macros are refused, formulas are never run, and
+old `.xls` files must be saved as `.xlsx` first. The template is generated
+from the current map, so its "Place names" sheet always matches your region.
+
+JSON still works (and is the `--sync-url` feed format):
 ```
 {"reports": [{"a": "V1", "b": "J1", "status": "open", "reported_at": "2026-12-09T05:00:00+05:00", "water_cm": 5}]}
 ```
