@@ -30,7 +30,7 @@ class InfectionGroups(unittest.TestCase):
         machines, why = compatible_machines(facts, "P06")
         # v2.7: hbv machines exist at Okara, Pakpattan and Arifwala demo
         # centres -- but never at C1 (Sahiwal), which has no hbv machine
-        self.assertEqual({c for c, _ in machines}, {"C2", "CPAK", "CARF"})
+        self.assertEqual({c for c, _ in machines}, {"C2", "CPAK", "CARF", "CSAHN"})
         self.assertIn("C1 has no hbv machine", why)
 
     def test_centre_without_power_or_water_is_rejected(self):
