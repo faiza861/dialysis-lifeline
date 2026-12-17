@@ -712,9 +712,15 @@ function mapPoint(event) {
 
 function setupMapControls() {
   const map = $("map");
-  $("zoom-in").addEventListener("click", () => zoomMap(0.7));
-  $("zoom-out").addEventListener("click", () => zoomMap(1 / 0.7));
-  $("zoom-reset").addEventListener("click", () => { mapView = null; applyViewBox(); hidePop(); });
+  $("zoom-in").addEventListener("click", () => mapMode === "real" ? zoomReal(1) : zoomMap(0.7));
+  $("zoom-out").addEventListener("click", () => mapMode === "real" ? zoomReal(-1) : zoomMap(1 / 0.7));
+  $("zoom-reset").addEventListener("click", () => {
+    if (mapMode === "real") { realView = null; renderRealMap(); }
+    mapView = null; applyViewBox(); hidePop();
+  });
+  $("map-mode-real").addEventListener("click", () => setMapMode("real"));
+  $("map-mode-schematic").addEventListener("click", () => setMapMode("schematic"));
+  setupRealMapControls();
   // Ctrl + scroll (or a trackpad pinch) zooms; a plain scroll still scrolls the page
   map.addEventListener("wheel", (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -780,9 +786,13 @@ document.addEventListener("pointerdown", (event) => {
   if (!$("map-pop").hidden && !event.target.closest("#map-pop") && !event.target.closest(".road-g, .place-g")) hidePop();
 });
 
+const placeLabel = (name) => {
+  const p = (state.places || []).find((q) => q.name === name);
+  return p && p.label ? `${p.label} (${name})` : name;
+};
 function roadText(r) {
   const age = r.reported_at || r.source !== "no report yet" ? `report ${r.hours_old} h old` : "no report yet";
-  return `${r.a}–${r.b}: ${r.status}, ${r.trusted ? "trusted" : "NOT trusted (" + r.trust_note + ")"}, ${age}, water ${r.water_cm} cm, ${r.km} km`;
+  return `${placeLabel(r.a)}–${placeLabel(r.b)}: ${r.status}, ${r.trusted ? "trusted" : "NOT trusted (" + r.trust_note + ")"}, ${age}, water ${r.water_cm} cm, ${r.km} km (demo planning length). Approximate corridor, not navigation.`;
 }
 
 function usedBy(a, b) {
@@ -794,7 +804,7 @@ function roadPopover(r, el) {
   el.classList.add("on");
   const users = usedBy(r.a, r.b);
   const nodes = [
-    h("h4", {}, `Road ${r.a} – ${r.b}`),
+    h("h4", {}, `Road ${placeLabel(r.a)} – ${placeLabel(r.b)}`),
     h("p", {}, h("span", { class: `badge ${r.trusted ? "trusted" : "untrusted"}` }, r.trusted ? "✓ Trusted" : "✕ Not trusted"), ` ${r.status}`),
     h("p", { class: "hint" }, `${r.km} km · water ${r.water_cm} cm · ${r.reported_at ? `reported ${r.hours_old} h ago` : r.source}`),
     r.trusted ? null : h("p", { class: "hint" }, `Reason: ${r.trust_note}.`),
@@ -805,7 +815,10 @@ function roadPopover(r, el) {
 }
 
 function placePopover(place, el) {
-  const nodes = [h("h4", {}, `${place.kind === "centre" ? "Centre" : place.kind === "junction" ? "Junction" : "Village"} ${place.name}`)];
+  const nodes = [h("h4", {}, `${place.kind === "centre" ? "Demo centre at" : place.kind === "junction" ? "Junction town" : "Town"} ${placeLabel(place.name)}`)];
+  if (place.label) nodes.push(h("p", { class: "hint" }, place.kind === "centre"
+    ? "Real town, demo centre: machines and slots are invented, not a real dialysis unit."
+    : "Real town; patients shown here are fictional and at town level only."));
   if (place.kind === "village") {
     const here = state.patients.filter((p) => p.home === place.name);
     nodes.push(here.length ? h("p", { class: "hint" }, `${plural(here.length, "patient")} live here. Choose one to show the routes:`)
@@ -820,7 +833,7 @@ function placePopover(place, el) {
       h("p", { class: "hint" }, `${plural(state.patients.filter((p) => p.centre === place.name && (p.status === "approved" || p.status === "suggested")).length, "patient")} planned here.`));
     if (can("report")) nodes.push(h("div", { class: "quick" }, h("button", { type: "button", class: "btn small", onclick: () => { hidePop(); showView("centres", true); } }, "Update centre status")));
   } else {
-    nodes.push(h("p", { class: "hint" }, "A junction: no patients live here and no treatment happens here."));
+    nodes.push(h("p", { class: "hint" }, "A junction town: routes pass through here; no treatment happens here in this demo."));
   }
   showPop(el, ...nodes);
 }
@@ -910,9 +923,194 @@ function renderMap() {
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
   applyViewBox();
+  renderRealMap();
   $("map-desc").textContent = placed
     ? `Map of ${state.places.length} places and ${state.roads.length} roads. Patient ${p.id}: outward route ${p.route.join(", ")}; return route ${p.back.join(", ")}.`
     : `Map of ${state.places.length} places and ${state.roads.length} roads. No route selected.`;
+}
+
+
+/* ------------------------------------------- real map (OSM tiles) ---- */
+/* Custom slippy-map renderer: no library, no API key. Tiles come from
+   OpenStreetMap when online (attribution shown); offline or on tile
+   failure we fall back to the schematic map and planning still works.
+   Corridor lines are approximate situational geometry, not navigation. */
+let mapMode = "real";
+let realView = null;        // {lat, lon, z}; null = fit all places
+let tileOk = false, tileFails = 0;
+
+function setMapMode(mode, note) {
+  mapMode = mode;
+  $("real-map").hidden = mode !== "real";
+  $("map").hidden = mode !== "schematic";
+  $("map-mode-real").setAttribute("aria-pressed", String(mode === "real"));
+  $("map-mode-schematic").setAttribute("aria-pressed", String(mode === "schematic"));
+  if (note) $("map-note").textContent = note;
+  hidePop(); hideTip();
+  if (mode === "real") renderRealMap();
+}
+function mercX(lon, z) { return (lon + 180) / 360 * 256 * 2 ** z; }
+function mercY(lat, z) {
+  const s = Math.sin(clamp(lat, -85, 85) * Math.PI / 180);
+  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z;
+}
+function unmercX(x, z) { return x / (256 * 2 ** z) * 360 - 180; }
+function unmercY(y, z) {
+  const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z);
+  return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+}
+function fitRealView(w, h) {
+  const pts = [...state.places, ...(state.map.context_places || [])];
+  for (let z = 13; z >= 8; z--) {
+    const xs = pts.map((p) => mercX(p.lon, z)), ys = pts.map((p) => mercY(p.lat, z));
+    if (Math.max(...xs) - Math.min(...xs) < w - 70 && Math.max(...ys) - Math.min(...ys) < h - 70) {
+      return { z, lat: unmercY((Math.min(...ys) + Math.max(...ys)) / 2, z),
+               lon: unmercX((Math.min(...xs) + Math.max(...xs)) / 2, z) };
+    }
+  }
+  return { z: 8, lat: state.map.centre.lat, lon: state.map.centre.lon };
+}
+function zoomReal(delta) {
+  const box = $("real-map");
+  if (!realView) realView = fitRealView(box.clientWidth || 540, box.clientHeight || 340);
+  realView = { ...realView, z: clamp(realView.z + delta, 8, 15) };
+  hidePop(); renderRealMap();
+}
+function corridorPath(x1, y1, x2, y2, bend) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  const cx = mx - dy / len * len * bend, cy = my + dx / len * len * bend;
+  return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
+}
+function renderRealMap() {
+  const box = $("real-map");
+  if (!state || !state.map) return;
+  if (!state.map.real) {
+    $("map-mode-real").disabled = true;
+    if (mapMode === "real") setMapMode("schematic", state.map.note);
+    return;
+  }
+  $("map-mode-real").disabled = false;
+  if (mapMode !== "real") return;
+  const w = box.clientWidth || 540, h = box.clientHeight || 340;
+  if (!realView) realView = fitRealView(w, h);
+  const { z } = realView;
+  const cx = mercX(realView.lon, z), cy = mercY(realView.lat, z);
+  const px = (p) => [mercX(p.lon, z) - cx + w / 2, mercY(p.lat, z) - cy + h / 2];
+  box.replaceChildren();
+  // tiles
+  const tx0 = Math.floor((cx - w / 2) / 256), tx1 = Math.floor((cx + w / 2) / 256);
+  const ty0 = Math.floor((cy - h / 2) / 256), ty1 = Math.floor((cy + h / 2) / 256);
+  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
+    if (ty < 0 || ty >= 2 ** z) continue;
+    const img = document.createElement("img");
+    img.className = "tile"; img.alt = ""; img.draggable = false; img.loading = "lazy";
+    img.src = state.map.tile_url.replace("{z}", z).replace("{x}", ((tx % 2 ** z) + 2 ** z) % 2 ** z).replace("{y}", ty);
+    img.style.left = `${tx * 256 - cx + w / 2}px`;
+    img.style.top = `${ty * 256 - cy + h / 2}px`;
+    img.addEventListener("load", () => { tileOk = true; });
+    img.addEventListener("error", () => {
+      tileFails++;
+      if (!tileOk && tileFails >= 4 && mapMode === "real") {
+        setMapMode("schematic",
+          "Real-map tiles could not load (offline?). Showing the schematic map instead — planning, safety rules and approvals still work fully offline. Reconnect and press Real map to retry.");
+        tileFails = 0;
+      }
+    });
+    box.append(img);
+  }
+  const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  overlay.setAttribute("class", "real-overlay");
+  overlay.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  box.append(overlay);
+  const byName = Object.fromEntries(state.places.map((p) => [p.name, p]));
+  const kindOf = (r) => r.status === "blocked" ? "blocked" : r.status === "unknown" ? "unknown" : r.trusted ? "ok" : "stale";
+  for (const r of state.roads) {
+    const [x1, y1] = px(byName[r.a]), [x2, y2] = px(byName[r.b]);
+    const g = svg("g", { class: "road-g", tabindex: 0, role: "button",
+      "aria-label": `Road corridor ${placeLabel(r.a)} to ${placeLabel(r.b)}: ${r.status}, ${r.trusted ? "trusted" : "not trusted"}. Press Enter for details.` }, overlay);
+    svg("path", { class: "hit", d: corridorPath(x1, y1, x2, y2, 0.06), fill: "none" }, g);
+    svg("path", { class: `road ${kindOf(r)}`, d: corridorPath(x1, y1, x2, y2, 0.06), fill: "none" }, g);
+    const open = () => { if (!dragMoved) roadPopover(r, g); };
+    g.addEventListener("pointerenter", () => showTip(g, roadText(r)));
+    g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("focus", () => showTip(g, roadText(r)));
+    g.addEventListener("blur", hideTip);
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  }
+  const p = state.patients.find((q) => q.id === selected);
+  const placed = p && (p.status === "approved" || p.status === "suggested");
+  if (placed) {
+    for (const [path, kind, bend] of [[p.back, "back", 0.10], [p.route, "out", 0.02]]) {
+      for (let i = 0; i + 1 < path.length; i++) {
+        const [x1, y1] = px(byName[path[i]]), [x2, y2] = px(byName[path[i + 1]]);
+        svg("path", { class: `route ${kind}`, d: corridorPath(x1, y1, x2, y2, bend), fill: "none" }, overlay);
+      }
+    }
+  }
+  for (const place of state.places) {
+    const [x, y] = px(place);
+    const c = place.kind === "centre" ? state.centres[place.name] : null;
+    const bad = c && (!c.power || !c.water);
+    const g = svg("g", { class: "place-g", tabindex: 0, role: "button",
+      "aria-label": `${place.kind} ${placeLabel(place.name)}${bad ? ", has a problem" : ""}. Press Enter for details.` }, overlay);
+    if (place.kind === "centre") svg("rect", { class: `node centre${bad ? " problem" : ""}`, x: x - 13, y: y - 13, width: 26, height: 26, rx: 6 }, g);
+    else if (place.kind === "junction") svg("polygon", { class: "node junction", points: `${x},${y - 12} ${x + 12},${y} ${x},${y + 12} ${x - 12},${y}` }, g);
+    else svg("circle", { class: "node", cx: x, cy: y, r: 11 }, g);
+    svg("text", { class: "node-label", x, y: y + 1 }, g, place.name);
+    svg("text", { class: "town-label", x, y: y - 18 }, g, place.label || place.name);
+    if (placed && (place.name === p.home || place.name === p.centre)) svg("circle", { class: "ring", cx: x, cy: y, r: 20 }, g);
+    const open = () => { if (!dragMoved) placePopover(place, g); };
+    g.addEventListener("pointerenter", () => showTip(g, `${placeLabel(place.name)} — ${place.kind}`));
+    g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("focus", () => showTip(g, `${placeLabel(place.name)} — ${place.kind}`));
+    g.addEventListener("blur", hideTip);
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  }
+  for (const place of state.map.context_places || []) {
+    const [x, y] = px(place);
+    const g = svg("g", { class: "context-g" }, overlay);
+    svg("circle", { class: "context-dot", cx: x, cy: y, r: 4 }, g);
+    svg("text", { class: "town-label context", x, y: y - 9 }, g, place.name);
+  }
+  const attr = document.createElement("div");
+  attr.className = "map-attribution";
+  attr.textContent = `Tiles ${state.map.attribution} · zoom ${z} · corridors approximate`;
+  box.append(attr);
+}
+function setupRealMapControls() {
+  const box = $("real-map");
+  let drag = null;
+  box.addEventListener("pointerdown", (event) => {
+    if (event.button !== 0 || event.target.closest(".road-g, .place-g")) return;
+    if (!realView) realView = fitRealView(box.clientWidth || 540, box.clientHeight || 340);
+    drag = { x: event.clientX, y: event.clientY, view: { ...realView } };
+    dragMoved = false;
+  });
+  box.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!dragMoved && Math.hypot(dx, dy) < 5) return;
+    if (!dragMoved) { dragMoved = true; box.setPointerCapture(event.pointerId); hidePop(); hideTip(); }
+    const z = drag.view.z;
+    realView = { z, lon: unmercX(mercX(drag.view.lon, z) - dx, z),
+                 lat: clamp(unmercY(mercY(drag.view.lat, z) - dy, z), -80, 80) };
+    renderRealMap();
+  });
+  const stop = () => { drag = null; setTimeout(() => { dragMoved = false; }, 0); };
+  box.addEventListener("pointerup", stop);
+  box.addEventListener("pointercancel", stop);
+  box.addEventListener("wheel", (event) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    zoomReal(event.deltaY < 0 ? 1 : -1);
+  }, { passive: false });
+  box.addEventListener("dblclick", (event) => {
+    if (!event.target.closest(".road-g, .place-g")) zoomReal(1);
+  });
+  window.addEventListener("resize", () => { if (mapMode === "real") renderRealMap(); });
 }
 
 /* ----------------------------------------------- selected patient ---- */
@@ -1228,7 +1426,7 @@ const TOUR = [
   { view: "overview", target: "actnow", title: "2 · Act now: who needs help first",
     text: "This list is in call order. A patient with no safe slot is never sent on an unsafe road — staff arrange referral, relocation or an ambulance. Follow-up calls come next, including patients with no phone." },
   { view: "overview", target: "map-box", title: "3 · A safe route there AND back",
-    text: "Pick any patient above the map. Blue is the outward route, orange is the return. Only trusted roads are used, and the “Why this suggestion?” box explains the machine, session and water-depth checks." },
+    text: "Real Sahiwal-area towns on an OpenStreetMap base map: zoom in for a closer look, drag to move, click a town or corridor. Green is trusted, amber too old, red blocked/unknown. Pick a patient: blue is outward, orange is return. Demo centres sit at Sahiwal and Okara; corridors are approximate, not navigation, and offline the schematic map takes over." },
   { view: "roads", target: "view-roads", title: "4 · Roads change, the plan replans",
     text: "Staff record what they hear: Open, Blocked or Unknown. Only fresh “open” reports are trusted. Mark a road Blocked here and the whole plan updates at once — approvals that stop being safe are flagged, never silently kept." },
   { view: "patients", target: "view-patients", title: "5 · Staff approve, then phone patients",
