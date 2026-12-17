@@ -224,16 +224,16 @@
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road blocked" x1="2" y1="5" x2="38" y2="5"/></svg>Blocked (&times;)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road unknown" x1="2" y1="5" x2="38" y2="5"/></svg>Unknown (?)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road stale" x1="2" y1="5" x2="38" y2="5"/></svg>Report too old (!)</li>
-          <li><span class="pin-legend act"></span>Patient home &mdash; act now</li>
-          <li><span class="pin-legend due"></span>Patient home &mdash; due today</li>
-          <li><span class="pin-legend ok"></span>Patient home &mdash; placed</li>
+          <li><span class="pin-legend act"></span>Red pin (patient code) &mdash; act now: no safe slot or urgent follow-up</li>
+          <li><span class="pin-legend due"></span>Orange pin &mdash; due today, placed</li>
+          <li><span class="pin-legend ok"></span>Green pin &mdash; placed (due tomorrow / early approved)</li>
         </ul>
         <p class="hint">One city at a time, spread out so villages do not squeeze together.
           Tap a village/area, centre, patient pin or road for details. Use + / &minus;, Ctrl + scroll,
           double-tap or pinch to zoom, drag to move, &#x2316; to reset, &#x26F6; to stretch full screen.
           Green solid = trusted, amber dashed (!) = report too old, red dashed (&times;) = blocked,
           grey dotted (?) = unknown. Roads that are not trusted are never used for any route.
-          Small arrows at the edge are referral towns &mdash; tap one to switch city.
+          Small arrows at the edge are referral towns only (not full maps). Only three city maps are shown in this demo: Sahiwal, Pakpattan and Kamalia.
           Layout positions are approximate for readability, not navigation. No internet needed.</p>
       </section>
 
@@ -325,7 +325,6 @@
       <div class="card-head">
         <h3 id="roads-h">Road status</h3>
         <div class="toolbar">
-          <button type="button" id="sync" class="btn" aria-describedby="sync-help">Sync online</button>
           <label class="btn file" for="import">Import Excel/CSV/JSON
             <input type="file" id="import" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json">
           </label>
@@ -334,7 +333,7 @@
           <button type="button" id="reset" class="btn danger">Reset demo data</button>
         </div>
       </div>
-      <p id="sync-help" class="hint"></p>
+      <p class="hint"><strong>No online sync, by design:</strong> in a flood there may be no internet, and patient data should not need a server or account. Sharing files <em>is</em> the sync &mdash; Excel/CSV/JSON by USB stick, WhatsApp file or e-mail, imported here offline.</p>
       <p class="hint">Road data gatherers do not need JSON: download the <strong>Excel template</strong>,
       fill in plain columns (From place, To place, Road status, Water depth cm, Date, Time) using
       place names as shown on the map, and send the file back by USB stick, WhatsApp file or e-mail.
@@ -475,22 +474,39 @@
     <section class="card prose" aria-labelledby="ab-map">
       <h3 id="ab-map">The offline map &mdash; and what it does not claim</h3>
       <p>The <strong>Map tab</strong> is specially made for viewing, zooming and stretching the map.
-        It shows <strong>one selected city at a time</strong> (Sahiwal by default): that city&rsquo;s
-        villages/areas spread out on a readable schematic layout, its dialysis centres, patient
-        home pins with codes (red = act now), local road status, and the selected patient&rsquo;s
-        route home &rarr; centre. Other towns are selectable, and referral towns appear only as
+        It shows <strong>one selected city at a time</strong> &mdash; only three clearly visible
+        demo city maps: <strong>Sahiwal</strong> (main city, three centres, most patients),
+        <strong>Pakpattan</strong> (Sutlej flood belt, act-now story) and <strong>Kamalia</strong>
+        (Ravi side). Each shows that city&rsquo;s villages/areas spread out on a readable schematic
+        layout, its dialysis centres, patient home pins with codes (red = act now), local road
+        status, and the selected patient&rsquo;s route home &rarr; centre. All other towns are
+        referral arrows only, and referral towns appear only as
         small arrows at the edge &mdash; no long lines squeezing villages into a corner. Because
         in a flood a ward may have no internet, the map must not need it: everything is drawn
         offline from data stored in the app. Local places are real planner nodes, so a Kamalia
         patient is placed at the Kamalia centre first, a flooded within-city segment can reroute
         or honestly refuse, and referral to another city is planned on the same graph only when
         local treatment is impossible.</p>
-      <p>Feed the data without code: patient home area/address/phone/schedule and centre
-        name/area/machines/power/water by form or plain Excel/CSV templates for non-technical
-        staff. Honest limits: centres are <strong>demo centres</strong>, not real dialysis units;
+      <h4>Feed your city data (one simple guide)</h4>
+      <ol>
+        <li><strong>Patients</strong> (Patients page): home area/village, address/landmark, phone,
+          schedule &mdash; by form or the Patient Excel/CSV template. Codes only, never names.</li>
+        <li><strong>Centres</strong> (Centres page): name, area, machines/groups, power/water
+          &mdash; by form or the Centre Excel/CSV template.</li>
+        <li><strong>Roads</strong> (Roads page): non-technical gatherers fill the plain Excel
+          template (From place, To place, Open/Blocked/Unknown, water cm, date, time) and send
+          the file back by USB, WhatsApp or e-mail.</li>
+      </ol>
+      <p><strong>Why is there no &ldquo;Sync online&rdquo; button?</strong> Because in a flood
+        crisis the ward may have no internet, and sensitive patient data should not depend on a
+        server or account. Sharing the Excel/CSV files above <em>is</em> the sync &mdash; it works
+        offline, on a USB stick, and nothing leaves the ward computer unless staff choose to send
+        a file. That is safer and more reliable in a crisis than an online button that fails
+        exactly when it is needed.</p>
+      <p>Feed the data without code, as above, using plain templates for non-technical staff. Honest limits: centres are <strong>demo centres</strong>, not real dialysis units;
         patients, addresses and phones are fictional; village names are sourced from tehsil
         union-council lists but layout positions are approximate for readability, not navigation.
-        The planner graph and trust rules &mdash; not the picture &mdash; decide safety. Any ward
+        The planner graph and trust rules &mdash; not the picture &mdash; decide safety. Real-life case study: <strong>Dadu, Sindh</strong> — selected by scored research as Pakistan's most vulnerable dialysis city (flood history, centre scarcity, travel burden); ready example + templates in <code>sample/dadu_*</code>, justification in <code>docs/VULNERABLE_CITY.md</code>. Any ward
         anywhere can use one city file per ward: <code>docs/CITY_FOCUS.md</code>,
         <code>docs/MAP_DATA.md</code> and <code>docs/HOSPITAL_ADOPTION.md</code>.</p>
     </section>
