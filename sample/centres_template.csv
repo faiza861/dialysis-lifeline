@@ -1,0 +1,10 @@
+﻿Centre code,Centre name,Area place,General machines,HBV machines,HCV machines,Power? (yes/no),Water? (yes/no)
+C1,Sahiwal,Sahiwal,1,0,1,yes,yes
+C2,Okara,Okara,2,1,0,yes,yes
+CCHI,Chichawatni demo centre,Chichawatni demo centre,1,0,1,yes,yes
+CKAM,Kamalia demo centre,Kamalia demo centre,1,0,1,yes,yes
+CARF,Arifwala demo centre,Arifwala demo centre,1,1,0,yes,yes
+CHAR,Harappa demo centre,Harappa demo centre,1,0,1,yes,yes
+CSAHN,Sahiwal North demo centre,Sahiwal North demo centre,1,1,0,yes,yes
+CSAHS,Sahiwal South demo centre,Sahiwal South demo centre,1,0,1,yes,yes
+CPAK,Pakpattan demo centre,Pakpattan demo centre,1,1,0,yes,yes

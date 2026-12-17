@@ -1,0 +1,13 @@
+﻿Patient code,Home area/village,Address/landmark,Phone number,Can phone? (yes/no),Infection group,Vehicle,Due (today/tomorrow),Doctor approved early? (yes/no),Schedule
+P01,Kassowal,"Demo house 1, Kassowal",0300-0000001,yes,general,car,today,no,Mon/Wed/Fri
+P02,Beroon Kamalia,"Demo house 2, Beroon Kamalia",0300-0000002,yes,hcv,rickshaw,tomorrow,yes,Tue/Thu/Sat
+P03,Kot Pathana,"Demo house 3, Kot Pathana",,no,general,car,today,no,Mon/Wed/Fri
+P04,Jinnah Town Harappa,"Demo house 4, Jinnah Town Harappa",0300-0000004,yes,hcv,tractor,today,no,Tue/Thu/Sat
+P05,Qaboola,"Demo house 5, Qaboola",0300-0000005,yes,general,car,tomorrow,yes,Mon/Wed/Fri
+P06,Bunga Hayat,"Demo house 6, Bunga Hayat",,no,hbv,rickshaw,today,no,Tue/Thu/Sat
+P07,Gogera,"Demo house 7, Gogera",0300-0000007,yes,general,tractor,tomorrow,yes,Mon/Wed/Fri
+P08,Tariq-bin-Ziad Colony,"Demo house 8, Tariq-bin-Ziad Colony, Sahiwal",0300-0000008,yes,general,car,today,no,Mon/Wed/Fri
+P09,Malka Hans,"Demo house 9, Malka Hans",,no,general,rickshaw,tomorrow,no,Tue/Thu/Sat
+P10,Noor Shah,"Demo house 10, Noor Shah",0300-0000010,yes,hbv,car,tomorrow,yes,Mon/Wed/Fri
+P11,Chak 86/6.R,"Demo house 11, Chak 86/6.R, Sahiwal",0300-0000011,yes,hcv,rickshaw,today,no,Tue/Thu/Sat
+P12,Gulistan,"Demo house 12, Gulistan, Sahiwal",,no,general,car,today,no,Mon/Wed/Fri

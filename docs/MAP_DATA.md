@@ -1,34 +1,29 @@
 # Map data: offline Sahiwal situational map, and how a hospital loads its own
 
-## What you see in v2.7 — two levels, still no internet
+## What you see in v2.9 — one city at a time, still no internet
 
-**Level 1, district view.** The Sahiwal-area towns at their verified
-coordinates, each with a badge: demo centre or referral-only, how many
-patients live there, and how many are on the Act now list. Administrative
-truth, stated plainly: Sahiwal district itself is the Sahiwal and
-Chichawatni tehsils; Pakpattan and Arifwala (Pakpattan district), Kamalia
-(Toba Tek Singh district) and Okara are neighbouring districts — they are
-shown because flood-time dialysis referral crosses district lines.
-
-**Level 2, local map.** Click/tap/Enter a town (or its chip above the map)
-and the map opens *inside* that town: its main villages/areas, its local
-demo centre, the local roads between them coloured/patterned by report
-status, patients living there, and the selected patient's local route.
-A breadcrumb (District view › Pakpattan local map) and a
-**← Back to district map** button return. Neighbouring towns appear as
-dashed gateway markers; clicking one opens that town's local map.
-Zoom/pan/reset, keyboard focus, phone width, dark theme and print work at
-both levels, all offline.
+Field screenshots of the v2.7 two-level map showed villages squeezed
+into a tiny cluster with long gateway lines dominating and labels
+overlapping. v2.9 therefore shows **one selected city at a time** on a
+dedicated Map tab (Sahiwal default, three demo centres; other towns
+selectable): that city's villages/areas spread out on a readable
+schematic layout (centres in the middle, villages on a wide ring;
+positions approximate and labelled, not navigation), its dialysis
+centres, patient home pins at area level with codes and act-now colour,
+local road status, and the selected patient's route home → centre.
+Referral towns are small edge arrows only. Zoom/pan/pinch/reset,
+stretch/full-screen, keyboard, phone width, dark theme and print work
+offline. Administrative truth: Sahiwal district is Sahiwal + Chichawatni
+tehsils; Pakpattan/Arifwala, Kamalia and Okara are neighbouring
+referral districts. Rationale, research and privacy: `docs/CITY_FOCUS.md`.
 
 This is **planner integration, not pictures**: every village/area and
-local road is a real graph node/edge. A Kamalia patient is placed at the
-Kamalia demo centre; a flooded within-city segment can block, reroute or
-refuse a patient from their *own* town centre (demo: P09, Malka Hans in
-Pakpattan — direct local road blocked, town road too deep for a
-rickshaw, so the planner refuses and puts her first on Act now); a town
-with no centre (Yousafwala) refers along inter-town roads to a neighbour
-(demo: P10, Noor Shah → Okara). If a local centre is full or cut off, the
-same search considers other towns' centres automatically.
+local road is a real graph node/edge, and the planner prefers a suitable
+centre in the patient's own city, referring outside only if local is
+impossible. A flooded within-city segment can block, reroute or refuse a
+patient from their *own* town centre (demo: P09, Malka Hans in
+Pakpattan); a town with no centre (Yousafwala) refers to a neighbour
+(demo: P10, Noor Shah → Okara).
 
 ### Local village/area names — sources (checked 2026-12-17)
 
@@ -62,7 +57,7 @@ local place must name a parent, the parent must exist and be a
 district-level town, and a town cannot itself have a parent. Places
 without `level` default to district, so old region files keep working.
 Roads, centres, machines and session times are listed exactly as before;
-the two-level map and the planner pick the hierarchy up automatically.
+the city map and the planner pick the hierarchy up automatically.
 A dialysis ward in any country copies the file, puts in its own towns,
 villages, centres and road lengths, and runs — no code change.
 
@@ -179,7 +174,7 @@ carries a **safety cost**, not just distance:
    (`"level": "local", "parent": "<town>"`), each with `label`, `lat`,
    `lon` (WGS84), list your roads (local and inter-town) with real `km`,
    your machines and session times. If every place has lat/lon, the
-   two-level real-geography offline map switches on automatically;
+   city-focused offline map switches on automatically;
    otherwise a schematic layout is drawn at both levels. Either way it
    works with no internet, and validation errors name the exact place
    and problem. (`sample/sahiwal_region.json` is the older flat example;

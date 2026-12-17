@@ -47,9 +47,9 @@ class DemoPlan(unittest.TestCase):
         cls.ctx = build()
         cls.result = solve_csp(cls.ctx["domains"])
 
-    def test_nine_demo_patients_are_placed_and_proven_optimal(self):
-        # P09 cannot be placed safely in the v2.7 demo (Malka Hans cut off, see world.py)
-        self.assertEqual(len(self.result.plan), 9)
+    def test_eleven_demo_patients_are_placed_and_proven_optimal(self):
+        # P09 cannot be placed safely in the v2.9 demo (Malka Hans cut off, see world.py)
+        self.assertEqual(len(self.result.plan), 11)
         self.assertNotIn("P09", self.result.plan)
         self.assertTrue(self.result.optimal)
 
@@ -62,9 +62,10 @@ class DemoPlan(unittest.TestCase):
                 check_plan_is_safe(self, self.ctx, {pid: o})
 
     def test_total_minutes_for_the_demo_plan(self):
-        # total for the 9 placed demo patients in the v2.7 local-centre
-        # scenario (shorter: most patients now travel within their own town)
-        self.assertEqual(round(-score(self.result.plan)[1]), 379)
+        # total travel for the 11 placed demo patients in the v2.9
+        # city-focused scenario (score cost adds a referral penalty for
+        # P10, so sum the actual minutes here)
+        self.assertEqual(round(sum(o["minutes"] for o in self.result.plan.values())), 427)
 
     def test_return_trip_is_a_separate_search(self):
         o = self.result.plan["P01"]
@@ -82,9 +83,10 @@ class Rules(unittest.TestCase):
 
     def test_hbv_patient_only_at_hbv_machines(self):
         ctx = build()
-        # hbv machines only: Pakpattan (local) and Okara; never a general/hcv machine
+        # hbv machines only: Pakpattan (local), Sahiwal North and Okara;
+        # never a general/hcv machine
         self.assertEqual({o["machine"] for o in ctx["domains"]["P06"]},
-                         {"CPAK-M2", "C2-M2"})
+                         {"CPAK-M2", "C2-M2", "CSAHN-M2"})
 
     def test_no_double_booking_when_patients_compete_for_one_machine(self):
         w = demo_world()
@@ -114,22 +116,24 @@ class Rules(unittest.TestCase):
             self.assertTrue(ctx["reasons"][pid])
         self.assertTrue(any("no trusted open road" in r for r in ctx["reasons"]["P03"]))
         self.assertTrue(any("CKAM (local centre)" in r for r in ctx["reasons"]["P03"]))
-        self.assertEqual(len(plan), 7)                     # Kamalia cut off (2) + P09 unplaced
+        self.assertEqual(len(plan), 9)                     # Kamalia cut off (2) + P09 unplaced
 
     def test_stale_report_makes_patients_unplaceable(self):
         w = demo_world()
-        for a, b in (("SAH1", "C1"), ("SAH1", "SAH2")):
-            set_road(w, a, b, hours_old=3.5)               # both roads out of SAH1 are old
+        for a, b in (("SAH1", "C1"), ("SAH1", "SAH2"), ("SAH1", "CSAHN"),
+                     ("SAH1", "CSAHS")):
+            set_road(w, a, b, hours_old=3.5)               # all roads out of SAH1 are old
         ctx = build(w)
         self.assertEqual(ctx["domains"]["P08"], [])
         self.assertTrue(any("old" in r or "no trusted" in r for r in ctx["reasons"]["P08"]))
 
     def test_no_return_route_means_no_option(self):
-        # both roads out of SAH1 close at 10:00, before any session could
+        # all roads out of SAH1 close at 10:00, before any session could
         # finish and the patient travel home: no option may be offered.
         w = demo_world()
-        set_road(w, "SAH1", "C1", closes_at=10.0)          # closes before any return
-        set_road(w, "SAH1", "SAH2", closes_at=10.0)
+        for a, b in (("SAH1", "C1"), ("SAH1", "SAH2"), ("SAH1", "CSAHN"),
+                     ("SAH1", "CSAHS")):
+            set_road(w, a, b, closes_at=10.0)              # closes before any return
         ctx = build(w)
         for o in ctx["domains"]["P08"]:
             self.fail(f"P08 should have no option, got {o['centre']} {o['start']}")

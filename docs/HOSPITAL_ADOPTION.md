@@ -64,15 +64,18 @@ referral/relocation/ambulance) -> doctor approval -> print/phone -> follow
 up every patient again tomorrow. Treatment is prescribed 2-3x/week for most
 patients; **follow-up** is daily during the crisis.
 
-## Two-level (hierarchical) region file — v2.7
+## City (hierarchical) region file — v2.9, one city file per ward
 
 Use `sample/sahiwal_hierarchical_region.json` as the template for a real
 ward: district-level towns, each with local villages/areas/centres
 (`"level": "local", "parent": "<town id>"`), local + inter-town roads,
 machines and session times. Any dialysis ward anywhere in the world
 copies this file, replaces names/coordinates/centres with its own, and
-gets the district → local offline map and local-centre planning with no
-code change. The loader validates the hierarchy and names the exact
+gets the one-city-at-a-time offline map and own-city-first planning with
+no code change. Feed patients (home area/address/phone/schedule) and
+centres (name/area/machines/power/water) by form or the Excel/CSV
+templates on the Patients/Centres pages; address/phone are masked for
+viewers, audited, and never exported. See `docs/CITY_FOCUS.md`. The loader validates the hierarchy and names the exact
 place/problem (missing parent, parent not a town, town with a parent).
 Old flat region files still load unchanged. Full format and data-source
 notes: `docs/MAP_DATA.md`.
