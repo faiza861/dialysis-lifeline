@@ -1,0 +1,1343 @@
+"use strict";
+/* DialysisLifeline screen. Plain JavaScript, no libraries, no network except
+   the local Python server. All text from the server is inserted with
+   textContent (via h()), never innerHTML, so data cannot run as code. */
+
+const $ = (id) => document.getElementById(id);
+const SVG_NS = "http://www.w3.org/2000/svg";
+
+let state = null;        // the last /api/state answer
+let selected = null;     // patient whose routes are drawn
+let editing = null;      // patient ID shown in the dialog (null = adding)
+let me = null;           // who is logged in: {authenticated, live, user, role, permissions}
+let view = "overview";   // which section is shown
+let planFilter = "all", planQuery = "", planSort = "attention";
+let roadFilter = "all", roadQuery = "";
+let lastOk = 0;          // when the screen last got fresh data from the program
+let offline = false;     // the last background refresh failed
+
+/** Browser storage is only a convenience (theme, user name); it may be blocked, so never rely on it. */
+const store = {
+  get(key) { try { return window.localStorage.getItem(key); } catch (e) { return null; } },
+  set(key, value) { try { window.localStorage.setItem(key, value); } catch (e) { /* ignore */ } },
+};
+
+/** May the current user do this? (The server checks again; this only hides buttons.) */
+const can = (permission) => !me || !me.live || (me.permissions || []).includes(permission);
+
+const LABEL = { approved: "Approved", suggested: "Suggested", unplaced: "Not placed",
+                approval_invalid: "Review needed" };
+const ICON = { approved: "✓", suggested: "●", unplaced: "✕", approval_invalid: "!" };
+
+/* ---------------------------------------------------------- helpers ---- */
+
+/** Build an element. Children are text or nodes; null/false are skipped. */
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs || {})) {
+    if (value === null || value === undefined || value === false) continue;
+    if (key === "class") el.className = value;
+    else if (key.startsWith("on")) el.addEventListener(key.slice(2), value);
+    else el.setAttribute(key, value === true ? "" : value);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+
+function svg(tag, attrs, parent, text) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs || {})) el.setAttribute(key, value);
+  if (text !== undefined) el.textContent = text;
+  if (parent) parent.append(el);
+  return el;
+}
+
+const pad = (n) => String(n).padStart(2, "0");
+const hourLabel = (hour) => `${hour < 24 ? "Today" : "Tomorrow"} ${pad(hour % 24)}:00`;
+const mins = (n) => `${Math.round(n)} min`;
+const arrow = (path) => path.join(" → ");
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+
+function when(iso) {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleString();
+}
+
+function badge(status) {
+  return h("span", { class: `badge ${status}` }, `${ICON[status]} ${LABEL[status]}`);
+}
+
+let toastTimer = null;
+function toast(message) {
+  $("toast").textContent = message;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { $("toast").textContent = ""; }, 6000);
+}
+
+function showError(message) {
+  const box = $("errors");
+  box.textContent = message;
+  box.hidden = !message;
+}
+
+/* -------------------------------------------------------------- API ---- */
+
+class ApiError extends Error {
+  constructor(message, fields, status) {
+    super(message);
+    this.fields = fields || {};
+    this.status = status;
+  }
+}
+
+async function api(method, url, body, background = false) {
+  let res;
+  try {
+    res = await fetch(url, {
+      method,
+      // X-Background: an automatic refresh is not user activity (it must not keep a log-in alive)
+      headers: Object.assign(body === undefined ? {} : { "Content-Type": "application/json" },
+                             background ? { "X-Background": "1" } : {}),
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  } catch (e) {
+    throw new ApiError("Cannot reach the local program. Check that app.py is still running in the terminal window.", {}, 0);
+  }
+  let data = null;
+  try { data = await res.json(); } catch (e) { /* not JSON */ }
+  if (res.status === 401 && data && data.login_required) {
+    showLogin("Your session ended. Please log in again.");
+  }
+  if (!res.ok) {
+    throw new ApiError((data && data.error) || `The program answered with an error (${res.status}).`,
+                       data && data.fields, res.status);
+  }
+  return data;
+}
+
+/** Run an API call with a busy state, show errors, and re-render on success. */
+async function act(call) {
+  document.body.setAttribute("aria-busy", "true");
+  showError("");
+  try {
+    const data = await call();
+    if (data && data.state) { state = data.state; render(); }
+    if (data && data.message) toast(data.message);
+    return data;
+  } catch (err) {
+    showError(err.message);
+    if (err.status === 409) await refresh();      // the plan on screen was out of date
+    return null;
+  } finally {
+    document.body.removeAttribute("aria-busy");
+  }
+}
+
+let refreshing = false;
+async function refresh(background = false) {
+  if (refreshing) return;
+  refreshing = true;
+  try {
+    const fresh = await api("GET", "/api/state", undefined, background);
+    state = fresh;
+    lastOk = Date.now();
+    setOffline(false);
+    if (!background) showError("");
+    if (!anyDialogOpen()) render(); else renderFresh();
+  } catch (err) {
+    if (err.status === 401) return;               // the log-in screen is already showing
+    if (state) { setOffline(true); }              // keep showing the last data, say so clearly
+    else { showError(err.message); $("mode").textContent = "Not connected"; }
+  } finally {
+    refreshing = false;
+  }
+}
+
+const anyDialogOpen = () => Boolean(document.querySelector("dialog[open]"));
+
+function setOffline(value) {
+  offline = value;
+  const box = $("offline");
+  box.hidden = !value;
+  if (value) {
+    box.textContent = `Cannot reach the planner program. The screen shows data from ${new Date(lastOk).toLocaleTimeString()} and may be out of date. Trying again every 30 seconds. Check that app.py is still running.`;
+  }
+  renderFresh();
+}
+
+/** Re-read the plan every 30 s while the page is visible, so the screen never goes quietly stale. */
+setInterval(() => {
+  if (state && !document.hidden && !$("app").hidden) refresh(true);
+}, 30000);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden && state && !$("app").hidden) refresh(true);
+});
+setInterval(() => { if (state) renderFresh(); }, 15000);
+
+function ago(ms) {
+  const m = Math.floor(ms / 60000);
+  return m < 1 ? "just now" : m === 1 ? "1 minute ago" : `${m} minutes ago`;
+}
+
+function renderFresh() {
+  const el = $("fresh-label");
+  if (!el) return;
+  el.textContent = lastOk ? `Updated ${new Date(lastOk).toLocaleTimeString()} (${ago(Date.now() - lastOk)})` : "";
+  el.classList.toggle("bad-text", offline);
+}
+
+/* ------------------------------------------- navigation and theme ---- */
+
+const VIEWS = ["overview", "patients", "centres", "roads", "insights"];
+
+function showView(name, focus) {
+  if (!VIEWS.includes(name)) name = "overview";
+  view = name;
+  document.querySelectorAll(".view").forEach((el) => { el.hidden = el.dataset.view !== name; });
+  document.querySelectorAll("#nav a").forEach((a) => {
+    if (a.dataset.view === name) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  if (location.hash !== `#${name}`) history.replaceState(null, "", `#${name}`);
+  hidePop(); hideTip();
+  if (focus) { const el = $(`view-${name}`); el.focus({ preventScroll: true }); window.scrollTo({ top: 0 }); }
+}
+window.addEventListener("hashchange", () => {
+  const name = location.hash.slice(1);
+  if (VIEWS.includes(name) && name !== view) showView(name, true);
+});
+document.querySelector(".brand").addEventListener("click", (e) => { e.preventDefault(); showView("overview", true); });
+document.querySelectorAll("#nav a").forEach((a) => a.addEventListener("click", (e) => {
+  e.preventDefault(); showView(a.dataset.view, true);
+}));
+
+function renderNav() {
+  const n = state ? state.patients.filter(NEEDS).length : 0;
+  const link = document.querySelector('#nav a[data-view="patients"]');
+  let dot = link.querySelector(".nav-badge");
+  if (n && !dot) { dot = h("span", { class: "nav-badge" }); link.append(dot); }
+  if (dot) { if (n) { dot.textContent = n; dot.setAttribute("aria-label", `${n} need attention`); } else dot.remove(); }
+  document.title = `${n ? `(${n}) ` : ""}DialysisLifeline`;
+}
+
+const THEMES = ["auto", "light", "dark"];
+function applyTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme");
+  else document.documentElement.setAttribute("data-theme", t);
+  const b = $("theme");
+  b.setAttribute("aria-label", `Colour theme: ${t === "auto" ? "automatic" : t}. Press to change.`);
+  b.title = `Theme: ${t}`;
+}
+applyTheme(THEMES.includes(store.get("theme")) ? store.get("theme") : "auto");
+$("theme").addEventListener("click", () => {
+  const cur = THEMES.includes(store.get("theme")) ? store.get("theme") : "auto";
+  const next = THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length];
+  store.set("theme", next); applyTheme(next); toast(`Theme: ${next}`);
+});
+
+/* -------------------------------------------------- confirm dialog ---- */
+
+/** Ask before doing something serious. Resolves true/false. `typed` = word the user must type. */
+function ask({ title, message, items, confirmText = "Confirm", typed, danger = false }) {
+  return new Promise((resolve) => {
+    const dlg = $("confirm-dialog");
+    $("cf-title").textContent = title;
+    $("cf-msg").textContent = message || "";
+    const list = $("cf-items");
+    list.hidden = !(items && items.length);
+    list.replaceChildren(...(items || []).map((t) => h("li", {}, t)));
+    $("cf-typed").hidden = !typed;
+    $("cf-input").value = "";
+    if (typed) $("cf-label").textContent = `Type ${typed} to continue`;
+    const ok = $("cf-ok");
+    ok.textContent = confirmText;
+    ok.className = `btn ${danger ? "danger" : "primary"}`;
+    ok.disabled = Boolean(typed);
+    let result = false;
+    const onInput = () => { ok.disabled = $("cf-input").value.trim() !== typed; };
+    const onSubmit = (e) => { e.preventDefault(); if (!ok.disabled) { result = true; dlg.close(); } };
+    const onCancel = () => dlg.close();
+    const onClose = () => {
+      $("cf-input").removeEventListener("input", onInput);
+      $("confirm-form").removeEventListener("submit", onSubmit);
+      $("cf-cancel").removeEventListener("click", onCancel);
+      dlg.removeEventListener("close", onClose);
+      resolve(result);
+    };
+    $("cf-input").addEventListener("input", onInput);
+    $("confirm-form").addEventListener("submit", onSubmit);
+    $("cf-cancel").addEventListener("click", onCancel);
+    dlg.addEventListener("close", onClose);
+    dlg.showModal();
+    (typed ? $("cf-input") : $("cf-cancel")).focus();     // the safe choice has focus by default
+  });
+}
+
+/* ------------------------------------------------------- help ---- */
+
+function openHelp() {
+  const sec = (title, ...kids) => h("section", {}, h("h3", {}, title), ...kids);
+  $("help-body").replaceChildren(
+    sec("What this program does",
+      h("p", {}, "It suggests which dialysis centre, machine and session time each patient should use during a flood, and checks that the road to the centre and the road home are both usable. Staff approve every plan and tell patients by phone.")),
+    sec("Daily workflow", h("p", {}, "The Overview page shows the same 4 steps with live counts: check roads, review the plan, approve, then print/export and phone patients."), h("ol", {},
+      h("li", {}, "Roads: record what you hear about each road (Open, Blocked or Unknown). Only fresh “open” reports are used."),
+      h("li", {}, "Centres: record any power, water or machine problem."),
+      h("li", {}, "Patients: add or edit patient codes, then read the suggestions."),
+      h("li", {}, "Check “Needs attention” and decide on referral for patients who could not be placed."),
+      h("li", {}, "Approve, then phone the patients. Print or export the plan if needed."))),
+    sec("Symbols", h("ul", {},
+      h("li", {}, "✓ Approved by staff   ● Suggested only   ✕ Not placed   ! Approval no longer safe"),
+      h("li", {}, "On the map: × blocked road, ? unknown road, ! report too old. These roads are never used."),
+      h("li", {}, "Blue line = outward route, orange line = return route."))),
+    sec("Your role", h("p", {}, state && state.live && me
+      ? `You are logged in as ${me.user} (${me.role}). Permissions: ${(me.permissions || []).join(", ") || "view only"}.`
+      : "Demo mode: no login, everything is allowed and all data is fictional.")),
+    sec("Keyboard", h("ul", {},
+      h("li", {}, "Tab / Shift+Tab move between controls; Enter or Space presses a button or opens a road or place on the map."),
+      h("li", {}, "Esc closes a dialog or map popup. Ctrl + scroll zooms the map."))),
+    sec("Limits you should know", h("p", {},
+      "The automatic check confirms the plan follows the safety rules using the road reports it has. It cannot know whether a report is true. Reports older than the limit are ignored, so keep them fresh. This tool is not clinically validated.")));
+  $("help-dialog").showModal();
+}
+$("help-btn").addEventListener("click", openHelp);
+$("help-close").addEventListener("click", () => $("help-dialog").close());
+
+/* ----------------------------------- plan check and first steps ---- */
+
+function renderCheck() {
+  const v = state.verification, box = $("check");
+  const trustedAges = state.roads.filter((r) => r.trusted && r.reported_at).map((r) => r.hours_old);
+  const oldest = trustedAges.length ? Math.max(...trustedAges) : null;
+  const refreshBtn = h("button", { type: "button", class: "btn small", onclick: () => refresh() }, "Refresh now");
+  const fresh = h("span", { class: "fresh" }, h("span", { id: "fresh-label" }), refreshBtn);
+  box.className = `check ${v.ok ? "ok" : "bad"}`;
+  box.replaceChildren(
+    h("strong", {}, v.ok ? "✓ Plan check passed" : "✕ Plan check FAILED"),
+    h("span", { class: "grow" }, v.ok && v.checked === 0 ? "No placements to check yet."
+      : v.ok
+      ? `${plural(v.checked, "placement")} re-checked independently against ${v.rules} safety rules.${oldest !== null ? ` Oldest trusted road report: ${oldest} h (limit ${state.max_report_age} h).` : ""}`
+      : "Do not approve. The independent check found problems:"),
+    fresh,
+    ...(v.ok ? [] : [h("ul", {}, v.violations.map((x) => h("li", {}, `${x.patient || "Plan"}: ${x.message}`)))]));
+  renderFresh();
+}
+
+function renderFirstRun() {
+  const box = $("firstrun");
+  const fresh = state.live && me && !store.get("firstrun-hidden");
+  const steps = [
+    ["Record the road reports you have (Roads page). Roads start as “unknown” and are not used until reported open.", state.summary.roads_trusted > 0],
+    ["Check each centre's power, water and machines (Centres page).", store.get("centres-seen") === "1"],
+    ["Add patients by code (Patients page).", state.patients.length > 0],
+    ["Read the suggestions and the “Needs attention” list.", state.patients.length > 0 && state.summary.approved + state.summary.unplaced > 0],
+    ["Approve the plan, then phone each patient.", state.summary.approved > 0],
+  ];
+  const done = steps.every((s) => s[1]);
+  box.hidden = !(fresh && !done);
+  if (box.hidden) return;
+  $("firstrun-list").replaceChildren(...steps.map(([t, ok]) => h("li", { class: ok ? "done" : "" }, h("span", {}, t))));
+}
+
+/** Guided 4-step workflow on Overview, using only existing pages/actions. */
+function renderWorkflow() {
+  const s = state.summary;
+  const untrusted = s.roads_total - s.roads_trusted;
+  const bad = state.patients.filter((p) => p.status === "unplaced" || p.status === "approval_invalid");
+  const first = $("attention-first");
+  if (!state.verification.ok) {
+    first.className = "attention-first urgent";
+    first.textContent = "What needs attention first: the independent plan check FAILED. Do not approve anything until the problem below is fixed.";
+  } else if (bad.length) {
+    first.className = "attention-first urgent";
+    first.textContent = `What needs attention first: ${bad.map((p) => p.id).join(", ")} could not be placed safely. `
+      + "Read the reason under “Needs staff attention”, then arrange referral to another unit, relocation, or an ambulance transfer. "
+      + `The other ${plural(s.placed, "patient")} ${s.placed === 1 ? "has" : "have"} a suggested slot.`;
+  } else if (s.suggested > 0) {
+    first.className = "attention-first";
+    first.textContent = `What needs attention first: review and approve ${plural(s.suggested, "suggestion")}, then phone each patient.`;
+  } else if (s.total > 0) {
+    first.className = "attention-first done";
+    first.textContent = "All placements are approved. Print or export the plan, then phone each patient.";
+  } else {
+    first.className = "attention-first";
+    first.textContent = "What needs attention first: record road reports, check centre status, then add patient codes.";
+  }
+  $("wf-roads-desc").textContent =
+    `${s.roads_trusted} of ${s.roads_total} roads are trusted (fresh “open” report, at most ${state.max_report_age} h old).`
+    + (untrusted ? ` ${plural(untrusted, "road")} ${untrusted === 1 ? "is" : "are"} blocked, unknown or too old and will not be used.` : " Every road is trusted.");
+  $("wf-review-desc").textContent = s.total === 0
+    ? "No patients yet. Add patient codes on the Patients page."
+    : `${s.placed} of ${plural(s.total, "patient")} placed safely; ${s.unplaced} not placed. `
+      + "Open a patient to see why they were placed, or why they could not be.";
+  $("wf-approve-desc").textContent = s.suggested > 0
+    ? `${plural(s.suggested, "suggestion")} waiting. Approving is a staff decision — the program never approves by itself.`
+    : s.approved > 0 ? `${plural(s.approved, "placement")} approved by staff.` : "No suggestions to approve yet.";
+  $("wf-share-desc").textContent = s.approved > 0
+    ? `${plural(s.approved, "approved placement")} ready to print/export. Then phone each patient with their centre and time.`
+    : "Approve placements first, then print/export the plan as a paper fallback.";
+  const done = [s.roads_trusted > 0, s.total > 0, s.suggested === 0 && s.approved > 0, false];
+  const current = done.findIndex((d) => !d);
+  ["roads", "review", "approve", "share"].forEach((key, i) => {
+    const el = $(`wf-step-${key}`);
+    el.classList.toggle("done", done[i]);
+    el.classList.toggle("current", i === current);
+    el.querySelector(".wf-num").textContent = done[i] ? "✓" : String(i + 1);
+  });
+  $("wf-approve").disabled = !can("approve");
+  $("wf-approve").title = can("approve") ? "" : "Your role cannot approve placements";
+}
+
+/* ----------------------------------------------------- accounts ---- */
+
+function showLogin(message) {
+  state = null;
+  $("app").hidden = true;
+  $("login").hidden = false;
+  $("who").hidden = true;
+  $("nav").hidden = true;
+  if (me && me.live) {
+    $("notice").textContent = "Decision support only. Not a medical device and not clinically validated. Staff must approve every plan.";
+    $("footer-text").textContent = "Decision-support tool for dialysis coordination. Not a medical device and not clinically validated. Staff remain responsible for every decision. Use patient codes only.";
+  }
+  document.title = "Log in · DialysisLifeline";
+  $("mode").textContent = "Not logged in";
+  const box = $("login-error");
+  box.hidden = !message;
+  box.textContent = message || "";
+  $("l-pass").value = "";
+  (($("l-user").value) ? $("l-pass") : $("l-user")).focus();
+}
+
+function showApp() {
+  $("login").hidden = true;
+  $("app").hidden = false;
+  $("nav").hidden = false;
+  showView(VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : view);
+  $("who").hidden = !(me && me.live);
+  if (me && me.live) $("who-name").textContent = `${me.user} (${me.role})`;
+  refresh();
+}
+
+async function boot() {
+  try {
+    me = await api("GET", "/api/me");
+  } catch (err) {
+    showError(err.message);
+    return;
+  }
+  if (me.live && !me.authenticated) showLogin(""); else showApp();
+}
+
+// log-in niceties: show/hide password, Caps Lock hint, remember the user name (never the password)
+try { $("l-user").value = store.get("last-user") || ""; } catch (e) { /* ignore */ }
+$("l-show").addEventListener("click", () => {
+  const input = $("l-pass"), show = input.type === "password";
+  input.type = show ? "text" : "password";
+  $("l-show").textContent = show ? "Hide" : "Show";
+  $("l-show").setAttribute("aria-pressed", String(show));
+});
+$("l-pass").addEventListener("keyup", (e) => { $("caps-warn").hidden = !(e.getModifierState && e.getModifierState("CapsLock")); });
+$("l-pass").addEventListener("blur", () => { $("caps-warn").hidden = true; });
+
+$("login-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  $("l-submit").disabled = true; $("l-submit").textContent = "Logging in…";
+  try {
+    me = await api("POST", "/api/login", { username: $("l-user").value.trim(), password: $("l-pass").value });
+    $("l-pass").value = "";
+    store.set("last-user", $("l-user").value.trim());
+    showError("");
+    showApp();
+  } catch (err) {
+    showLogin(err.message);
+  } finally {
+    $("l-submit").disabled = false; $("l-submit").textContent = "Log in";
+  }
+});
+
+$("logout").addEventListener("click", async () => {
+  try { await api("POST", "/api/logout", {}); } catch (e) { /* already logged out */ }
+  me = { authenticated: false, live: true };
+  showLogin("You are logged out.");
+});
+
+$("pw-btn").addEventListener("click", () => {
+  $("pw-error").hidden = true;
+  $("pw-cur").value = ""; $("pw-new").value = "";
+  $("pw-dialog").showModal();
+  $("pw-cur").focus();
+});
+$("pw-cancel").addEventListener("click", () => $("pw-dialog").close());
+$("pw-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  try {
+    await api("POST", "/api/password", { current: $("pw-cur").value, new: $("pw-new").value });
+    $("pw-dialog").close();
+    me = { authenticated: false, live: true };
+    showLogin("Password changed. Please log in again.");
+  } catch (err) {
+    $("pw-error").hidden = false;
+    $("pw-error").textContent = err.message;
+  }
+});
+
+/* ----------------------------------------------------------- render ---- */
+
+function render() {
+  const focusKey = document.activeElement && document.activeElement.dataset
+    ? document.activeElement.dataset.fk : null;
+
+  if (!state.patients.some((p) => p.id === selected)) {
+    const first = state.patients.find((p) => p.status === "approved" || p.status === "suggested");
+    selected = (first || state.patients[0] || {}).id || null;
+  }
+  $("notice").textContent = state.notice;
+  $("max-age").textContent = state.max_report_age;
+  renderMode();
+  renderRole();
+  renderWarnings();
+  renderEscalation();
+  renderNav();
+  renderCheck();
+  renderFirstRun();
+  renderWorkflow();
+  renderSummary();
+  renderPicker();
+  renderMap();
+  renderDetail();
+  renderAttention();
+  renderPlan();
+  renderRoads();
+  renderCentres();
+  renderSyncHelp();
+  if (!$("methods").hasAttribute("open")) { /* loaded when opened */ } else loadCompare();
+
+  if (focusKey) {                                  // keep keyboard focus after a redraw
+    const again = document.querySelector(`[data-fk="${focusKey}"]`);
+    if (again) again.focus();
+  }
+}
+
+function renderMode() {
+  const s = state.sync;
+  $("mode").textContent = (s.configured ? `Online sync set up (${s.host})` : "Offline mode")
+    + ` · ${plural(state.saved_reports, "saved report")}`;
+}
+
+/** Wording and buttons that depend on live/demo mode and on the user's role. */
+function renderRole() {
+  const live = state.live;
+  $("footer-text").textContent = live
+    ? "Decision-support tool for dialysis coordination. Not a medical device and not clinically validated. Road, water, vehicle and timing rules are planning assumptions that your clinical team must confirm for your region. Staff remain responsible for every decision. Use patient codes only."
+    : "Student prototype with fictional data. Not a medical device, not clinically validated, not for real patients. Road, water, vehicle and timing rules are invented demo assumptions that real staff would have to confirm. There is no login or encryption: it listens on this computer only.";
+  document.querySelector(".brand .tagline").textContent = live ? `${state.region_name} · dialysis planning decision support` : "Flood-time dialysis planner · student prototype";
+  $("reset").textContent = live ? "Delete all saved data" : "Reset demo data";
+  $("dlg-hint").textContent = live
+    ? "Use a patient code like P11. Never enter a name, phone number or address."
+    : "Fictional patients only. Use an ID like P11, never a real name.";
+  $("print-head").textContent = `${state.region_name} · plan printed ${new Date().toLocaleString()}`
+    + (me && me.user ? ` by ${me.user}` : "") + ` · SUGGESTIONS until approved by staff`;
+  $("add").hidden = !can("patients");
+  $("approve-all").hidden = !can("approve");
+  $("sync").hidden = !can("report");
+  document.querySelector("label.file").hidden = !can("report");
+  $("reset").hidden = !can("reset");
+  $("report-form").hidden = !can("report");
+  $("audit").hidden = !can("audit") || !(me && me.live);
+  $("sync").hidden = !can("report");
+  $("f-early").disabled = !can("early_flag");
+  $("early-note").textContent = can("early_flag") ? "" : "(only a doctor can change this)";
+}
+
+function renderCentres() {
+  if (view === "centres") store.set("centres-seen", "1");
+  const box = $("centres");
+  box.replaceChildren(...Object.entries(state.centres).map(([cid, c]) => {
+    const problems = [];
+    if (!c.power) problems.push("no power");
+    if (!c.water) problems.push("no water");
+    if (c.down.length) problems.push(`${c.down.length} machine(s) out of service`);
+    const power = h("input", { type: "checkbox", id: `c-${cid}-power`, checked: c.power });
+    const water = h("input", { type: "checkbox", id: `c-${cid}-water`, checked: c.water });
+    const machines = Object.entries(c.all_machines).map(([mid, group]) =>
+      h("label", {}, h("input", { type: "checkbox", "data-machine": mid, checked: c.down.includes(mid) }),
+        `${mid} (${group}) is out of service`));
+    const save = h("button", { type: "button", class: "btn small", hidden: !can("report"),
+      onclick: () => act(() => api("POST", "/api/centres", {
+        centre: cid, power: power.checked, water: water.checked,
+        machines_down: [...document.querySelectorAll(`#centre-${cid} [data-machine]`)].filter((i) => i.checked).map((i) => i.dataset.machine),
+      })) }, `Save status of ${cid}`);
+    const node = h("div", { class: "centre", id: `centre-${cid}` },
+      h("h3", {}, cid),
+      h("p", { class: `status ${problems.length ? "bad" : ""}` }, problems.length ? `Problem: ${problems.join(", ")}` : "Working normally"),
+      h("label", {}, power, "Has power"), h("label", {}, water, "Has water"),
+      h("fieldset", {}, h("legend", {}, "Machines"), ...machines), save);
+    node.querySelectorAll("input").forEach((i) => { i.disabled = !can("report"); });
+    return node;
+  }));
+}
+
+function renderEscalation() {
+  const box = $("escalation"), n = state.summary.unplaced;
+  box.hidden = n === 0;
+  box.textContent = n === 0 ? "" :
+    `${plural(n, "patient")} could not be placed safely. Coordinators should consider referral to another unit, relocation or an ambulance transfer for them; see "Needs staff attention".`;
+}
+
+function renderWarnings() {
+  const box = $("warnings");
+  box.replaceChildren();
+  box.hidden = state.warnings.length === 0;
+  if (state.warnings.length) {
+    box.append(h("strong", {}, "Warning: saved data problem"),
+               h("ul", {}, state.warnings.map((w) => h("li", {}, w))));
+  }
+}
+
+function tile(label, value, sub, alert) {
+  return h("div", { class: `tile${alert ? " alert" : ""}` },
+           h("dt", {}, label), h("dd", {}, value, sub ? h("small", {}, sub) : null));
+}
+
+function renderSummary() {
+  const s = state.summary, last = state.sync.last;
+  $("summary").replaceChildren(
+    tile("Placed", `${s.placed} of ${s.total}`, s.method),
+    tile("Approved by staff", `${s.approved}`, `${s.suggested} still only suggested`),
+    tile("Need staff attention", `${s.unplaced}`, s.unplaced ? "see the list below the map" : "none", s.unplaced > 0),
+    tile("Trusted roads", `${s.roads_trusted} of ${s.roads_total}`, `report age limit ${state.max_report_age} h`),
+    tile("Last sync", last ? (last.ok ? "OK" : "Failed") : "Never", last ? when(last.at) : state.planning_time),
+  );
+}
+
+function renderPicker() {
+  const pick = $("pick");
+  pick.replaceChildren(...state.patients.map((p) => {
+    const where = p.status === "approved" || p.status === "suggested"
+      ? `${p.time} at ${p.centre}` : "not placed";
+    return h("option", { value: p.id, selected: p.id === selected }, `${p.id} — ${where}`);
+  }));
+  pick.value = selected;
+  pick.disabled = state.patients.length === 0;
+}
+
+/* ------------------------------------------------------------- map ---- */
+
+const MAP = { W: 540, H: 300, M: 40 };
+let mapView = null;                 // the part of the map on screen {x, y, w, h}; null = everything
+let dragMoved = false;              // true after a drag, so the click that follows it is ignored
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+function applyViewBox() {
+  const v = mapView || { x: 0, y: 0, w: MAP.W, h: MAP.H };
+  $("map").setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
+  $("map").classList.toggle("zoomed", Boolean(mapView));
+}
+
+/** factor < 1 zooms in. (cx, cy) is the map point that stays under the cursor. */
+function zoomMap(factor, cx, cy) {
+  const v = mapView || { x: 0, y: 0, w: MAP.W, h: MAP.H };
+  const w = clamp(v.w * factor, MAP.W / 6, MAP.W), h = w * MAP.H / MAP.W;
+  const fx = cx === undefined ? 0.5 : (cx - v.x) / v.w, fy = cy === undefined ? 0.5 : (cy - v.y) / v.h;
+  const x = clamp(v.x + (v.w - w) * fx, 0, MAP.W - w), y = clamp(v.y + (v.h - h) * fy, 0, MAP.H - h);
+  mapView = w >= MAP.W - 0.5 ? null : { x, y, w, h };
+  applyViewBox();
+  hidePop();
+}
+
+function mapPoint(event) {
+  const map = $("map"), pt = map.createSVGPoint();
+  pt.x = event.clientX; pt.y = event.clientY;
+  return pt.matrixTransform(map.getScreenCTM().inverse());
+}
+
+function setupMapControls() {
+  const map = $("map");
+  $("zoom-in").addEventListener("click", () => zoomMap(0.7));
+  $("zoom-out").addEventListener("click", () => zoomMap(1 / 0.7));
+  $("zoom-reset").addEventListener("click", () => { mapView = null; applyViewBox(); hidePop(); });
+  // Ctrl + scroll (or a trackpad pinch) zooms; a plain scroll still scrolls the page
+  map.addEventListener("wheel", (event) => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const p = mapPoint(event);
+    zoomMap(event.deltaY < 0 ? 0.85 : 1 / 0.85, p.x, p.y);
+  }, { passive: false });
+
+  let drag = null;
+  map.addEventListener("pointerdown", (event) => {
+    if (!mapView || event.button !== 0) return;
+    drag = { x: event.clientX, y: event.clientY, view: { ...mapView }, scale: mapView.w / map.clientWidth };
+    dragMoved = false;
+  });
+  map.addEventListener("pointermove", (event) => {
+    if (!drag) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!dragMoved && Math.hypot(dx, dy) < 5) return;
+    if (!dragMoved) { dragMoved = true; map.classList.add("dragging"); map.setPointerCapture(event.pointerId); hidePop(); hideTip(); }
+    mapView = { ...drag.view,
+      x: clamp(drag.view.x - dx * drag.scale, 0, MAP.W - drag.view.w),
+      y: clamp(drag.view.y - dy * drag.scale, 0, MAP.H - drag.view.h) };
+    applyViewBox();
+  });
+  const stop = () => { drag = null; map.classList.remove("dragging"); setTimeout(() => { dragMoved = false; }, 0); };
+  map.addEventListener("pointerup", stop);
+  map.addEventListener("pointercancel", stop);
+}
+
+/* tooltip (hover or keyboard focus) and popover (click or Enter) */
+function anchorBox(el) {
+  const box = $("map-box").getBoundingClientRect(), r = el.getBoundingClientRect();
+  return { x: r.left - box.left, y: r.top - box.top, w: r.width, h: r.height, boxW: box.width, boxH: box.height };
+}
+function place(el, a) {
+  el.style.left = "0px"; el.style.top = "0px";
+  const w = el.offsetWidth, h = el.offsetHeight;
+  let x = a.x + a.w / 2 - w / 2, y = a.y - h - 8;
+  if (y < 4) y = a.y + a.h + 8;                      // no room above: put it below
+  el.style.left = `${clamp(x, 4, Math.max(4, a.boxW - w - 4))}px`;
+  el.style.top = `${clamp(y, 4, Math.max(4, a.boxH - h - 4))}px`;
+}
+function showTip(el, text) {
+  if (!$("map-pop").hidden) return;
+  const tip = $("map-tip");
+  tip.textContent = text;
+  tip.hidden = false;
+  place(tip, anchorBox(el));
+}
+const hideTip = () => { $("map-tip").hidden = true; };
+function hidePop() { $("map-pop").hidden = true; document.querySelectorAll(".road-g.on").forEach((g) => g.classList.remove("on")); }
+function showPop(el, ...nodes) {
+  hideTip();
+  const pop = $("map-pop");
+  pop.replaceChildren(h("button", { type: "button", class: "icon-btn close", "aria-label": "Close details", onclick: () => { hidePop(); el.focus && el.focus(); } }, "×"), ...nodes.filter(Boolean));
+  pop.hidden = false;
+  place(pop, anchorBox(el));
+  const first = pop.querySelector("button:not(.close)");
+  if (first) first.focus();
+}
+document.addEventListener("keydown", (event) => { if (event.key === "Escape") hidePop(); });
+document.addEventListener("pointerdown", (event) => {
+  if (!$("map-pop").hidden && !event.target.closest("#map-pop") && !event.target.closest(".road-g, .place-g")) hidePop();
+});
+
+function roadText(r) {
+  const age = r.reported_at || r.source !== "no report yet" ? `report ${r.hours_old} h old` : "no report yet";
+  return `${r.a}–${r.b}: ${r.status}, ${r.trusted ? "trusted" : "NOT trusted (" + r.trust_note + ")"}, ${age}, water ${r.water_cm} cm, ${r.km} km`;
+}
+
+function usedBy(a, b) {
+  const uses = (path) => path.some((n, i) => i + 1 < path.length && ((n === a && path[i + 1] === b) || (n === b && path[i + 1] === a)));
+  return state.patients.filter((p) => (p.status === "approved" || p.status === "suggested") && (uses(p.route) || uses(p.back))).map((p) => p.id);
+}
+
+function roadPopover(r, el) {
+  el.classList.add("on");
+  const users = usedBy(r.a, r.b);
+  const nodes = [
+    h("h4", {}, `Road ${r.a} – ${r.b}`),
+    h("p", {}, h("span", { class: `badge ${r.trusted ? "trusted" : "untrusted"}` }, r.trusted ? "✓ Trusted" : "✕ Not trusted"), ` ${r.status}`),
+    h("p", { class: "hint" }, `${r.km} km · water ${r.water_cm} cm · ${r.reported_at ? `reported ${r.hours_old} h ago` : r.source}`),
+    r.trusted ? null : h("p", { class: "hint" }, `Reason: ${r.trust_note}.`),
+    h("p", { class: "hint" }, users.length ? `Used by the routes of: ${users.join(", ")}` : "Not used by any current route."),
+  ];
+  if (can("report")) nodes.push(quickButtons(r));
+  showPop(el, ...nodes);
+}
+
+function placePopover(place, el) {
+  const nodes = [h("h4", {}, `${place.kind === "centre" ? "Centre" : place.kind === "junction" ? "Junction" : "Village"} ${place.name}`)];
+  if (place.kind === "village") {
+    const here = state.patients.filter((p) => p.home === place.name);
+    nodes.push(here.length ? h("p", { class: "hint" }, `${plural(here.length, "patient")} live here. Choose one to show the routes:`)
+                           : h("p", { class: "hint" }, "No patients live here."));
+    if (here.length) nodes.push(h("div", { class: "quick" }, here.map((p) =>
+      h("button", { type: "button", class: "btn small", onclick: () => { hidePop(); select(p.id); } }, `${p.id} ${ICON[p.status]}`))));
+  } else if (place.kind === "centre") {
+    const c = state.centres[place.name];
+    const issues = [!c.power && "no power", !c.water && "no water", c.down.length && `${c.down.length} machine(s) out of service`].filter(Boolean);
+    nodes.push(h("p", {}, issues.length ? h("span", { class: "bad-text" }, `Problem: ${issues.join(", ")}`) : "Working normally"),
+      h("p", { class: "hint" }, `Machines in use: ${Object.entries(c.machines).map(([m, g]) => `${m} (${g})`).join(", ") || "none"}`),
+      h("p", { class: "hint" }, `${plural(state.patients.filter((p) => p.centre === place.name && (p.status === "approved" || p.status === "suggested")).length, "patient")} planned here.`));
+    if (can("report")) nodes.push(h("div", { class: "quick" }, h("button", { type: "button", class: "btn small", onclick: () => { hidePop(); showView("centres", true); } }, "Update centre status")));
+  } else {
+    nodes.push(h("p", { class: "hint" }, "A junction: no patients live here and no treatment happens here."));
+  }
+  showPop(el, ...nodes);
+}
+
+function renderMap() {
+  const map = $("map");
+  hidePop(); hideTip();
+  map.replaceChildren();
+  const { W, H, M } = MAP;
+  const xs = state.places.map((p) => p.x), ys = state.places.map((p) => p.y);
+  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+  const scale = Math.min((W - 2 * M) / (maxX - minX || 1), (H - 2 * M) / (maxY - minY || 1));
+  const ox = (W - (maxX - minX) * scale) / 2, oy = (H - (maxY - minY) * scale) / 2;
+  const pos = {};
+  for (const p of state.places) pos[p.name] = [ox + (p.x - minX) * scale, H - oy - (p.y - minY) * scale];
+
+  // 1. every road, styled by how far it can be trusted
+  for (const r of state.roads) {
+    const [x1, y1] = pos[r.a], [x2, y2] = pos[r.b];
+    let kind = "ok", symbol = null;
+    if (r.status === "blocked") { kind = "blocked"; symbol = "×"; }
+    else if (r.status === "unknown") { kind = "unknown"; symbol = "?"; }
+    else if (!r.trusted) { kind = "stale"; symbol = "!"; }
+    const g = svg("g", { class: "road-g", tabindex: 0, role: "button",
+      "aria-label": `Road ${r.a} to ${r.b}: ${r.status}, ${r.trusted ? "trusted" : "not trusted"}. Press Enter for details.` }, map);
+    svg("line", { class: "hit", x1, y1, x2, y2 }, g);
+    svg("line", { class: `road ${kind}`, x1, y1, x2, y2 }, g);
+    if (symbol) {
+      svg("circle", { class: `mark ${kind}`, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, r: 9 }, g);
+      svg("text", { class: `mark-text ${kind}`, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, g, symbol);
+    }
+    const open = () => { if (!dragMoved) roadPopover(r, g); };
+    g.addEventListener("pointerenter", () => showTip(g, roadText(r)));
+    g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("focus", () => showTip(g, roadText(r)));
+    g.addEventListener("blur", hideTip);
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  }
+
+  // 2. the selected patient's outward and return routes
+  const p = state.patients.find((q) => q.id === selected);
+  const placed = p && (p.status === "approved" || p.status === "suggested");
+  const drawRoute = (path, kind) => {
+    for (let i = 0; i + 1 < path.length; i++) {
+      const [x1, y1] = pos[path[i]], [x2, y2] = pos[path[i + 1]];
+      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
+      // shift to the left of the direction of travel, so "there" and "back"
+      // on the same road run side by side instead of on top of each other
+      const nx = (y2 - y1) / len * 4.5, ny = -(x2 - x1) / len * 4.5;
+      svg("line", { class: `route ${kind}`, x1: x1 + nx, y1: y1 + ny, x2: x2 + nx, y2: y2 + ny }, map);
+      const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+      svg("polygon", { class: `arrow ${kind}`, points: "-6,-5.5 6,0 -6,5.5",
+        transform: `translate(${(x1 + x2) / 2 + nx} ${(y1 + y2) / 2 + ny}) rotate(${angle})`,
+        stroke: "#fff", "stroke-width": 1 }, map);
+    }
+  };
+  if (placed) { drawRoute(p.back, "back"); drawRoute(p.route, "out"); }
+
+  // 3. places on top
+  for (const place of state.places) {
+    const [x, y] = pos[place.name];
+    const c = place.kind === "centre" ? state.centres[place.name] : null;
+    const bad = c && (!c.power || !c.water);
+    const g = svg("g", { class: "place-g", tabindex: 0, role: "button",
+      "aria-label": `${place.kind} ${place.name}${bad ? ", has a problem" : ""}. Press Enter for details.` }, map);
+    if (place.kind === "centre") {
+      svg("rect", { class: `node centre${bad ? " problem" : ""}`, x: x - 15, y: y - 15, width: 30, height: 30, rx: 6 }, g);
+    } else if (place.kind === "junction") {
+      svg("polygon", { class: "node junction", points: `${x},${y - 15} ${x + 15},${y} ${x},${y + 15} ${x - 15},${y}` }, g);
+    } else {
+      svg("circle", { class: "node", cx: x, cy: y, r: 14 }, g);
+    }
+    svg("text", { class: "node-label", x, y }, g, place.name);
+    if (placed && (place.name === p.home || place.name === p.centre)) {
+      svg("circle", { class: "ring", cx: x, cy: y, r: 22 }, g);
+    }
+    const tip = place.kind === "centre"
+      ? `${place.name}: power ${c.power ? "yes" : "NO"}, water ${c.water ? "yes" : "NO"}, machines ${Object.entries(c.machines).map(([m, grp]) => `${m} (${grp})`).join(", ")}`
+      : `${place.kind === "village" ? "Village" : "Junction"} ${place.name}`;
+    const open = () => { if (!dragMoved) placePopover(place, g); };
+    g.addEventListener("pointerenter", () => showTip(g, tip));
+    g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("focus", () => showTip(g, tip));
+    g.addEventListener("blur", hideTip);
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  }
+  applyViewBox();
+  $("map-desc").textContent = placed
+    ? `Map of ${state.places.length} places and ${state.roads.length} roads. Patient ${p.id}: outward route ${p.route.join(", ")}; return route ${p.back.join(", ")}.`
+    : `Map of ${state.places.length} places and ${state.roads.length} roads. No route selected.`;
+}
+
+/* ----------------------------------------------- selected patient ---- */
+
+function renderDetail() {
+  const box = $("detail");
+  const p = state.patients.find((q) => q.id === selected);
+  if (!p) { box.replaceChildren(h("p", { class: "hint" }, "No patients yet. Use Add patient.")); return; }
+  const lead = state.timing.pickup_lead_hours, session = state.timing.session_hours;
+  const head = h("dl", { class: "kv" },
+    h("dt", {}, "Patient"), h("dd", {}, `${p.id} (${p.group}, ${p.vehicle}, lives in ${p.home})`),
+    h("dt", {}, "Status"), h("dd", {}, badge(p.status)),
+    h("dt", {}, "Follow-up call"), h("dd", {}, `${p.call} (demo model trained on synthetic data — a reminder prompt only, staff decide)`));
+  if (p.status === "approved" || p.status === "suggested") {
+    box.replaceChildren(head, h("dl", { class: "kv" },
+      h("dt", {}, "Centre"), h("dd", {}, `${p.centre}, machine ${p.machine}`),
+      h("dt", {}, "Session"), h("dd", {}, `${p.time} to ${hourLabel(p.start + session)} (${session} h)`)),
+      h("div", { class: "route-line" }, h("span", { class: "swatch out" }),
+        h("span", {}, h("strong", {}, "Outward "), `${arrow(p.route)} · ${mins(p.out_minutes)} · leave ${hourLabel(p.start - lead)}`)),
+      h("div", { class: "route-line" }, h("span", { class: "swatch back" }),
+        h("span", {}, h("strong", {}, "Return "), `${arrow(p.back)} · ${mins(p.back_minutes)} · leave ${hourLabel(p.start + session)}`)),
+      h("div", { class: "why-box" },
+        h("p", {}, h("strong", {}, "Why this suggestion? "),
+          `Machine ${p.machine} matches the ${p.group} infection group, the session fits the due day, `
+          + "and both the outward and return routes use only trusted roads that are shallow enough "
+          + `for a ${p.vehicle}. Round trip about ${mins(p.minutes)}.`),
+        h("p", { class: "hint" }, "This is a suggestion from the planner. Staff approve it, then phone the patient.")),
+      approvalButton(p));
+  } else {
+    box.replaceChildren(head, h("p", {}, "This patient could not be placed safely:"),
+      h("ul", {}, p.why.map((w) => h("li", {}, w))),
+      h("div", { class: "why-box" },
+        h("p", {}, h("strong", {}, "What staff should do: "),
+          "do not send this patient on an untrusted or too-deep road. Arrange referral to another unit, "
+          + "relocation closer to a centre, or an ambulance transfer, and keep checking for fresh road reports.")));
+  }
+}
+
+function approvalButton(p) {
+  if (!can("approve")) return null;
+  if (p.status === "suggested") {
+    return h("button", { type: "button", class: "btn primary", "data-fk": `approve-${p.id}`, onclick: () => approve(p) }, `Approve ${p.id}`);
+  }
+  if (p.status === "approved") {
+    return h("button", { type: "button", class: "btn", "data-fk": `approve-${p.id}`, onclick: () => unapprove(p.id) }, `Withdraw approval for ${p.id}`);
+  }
+  return null;
+}
+
+function renderAttention() {
+  const bad = state.patients.filter((p) => p.status === "unplaced" || p.status === "approval_invalid");
+  $("attention").replaceChildren(bad.length === 0
+    ? h("p", { class: "empty" }, "Every patient has a suggested or approved slot.")
+    : h("ul", { class: "attn" }, bad.map((p) => h("li", {},
+        h("strong", {}, `${p.id} `), badge(p.status), ` — contact staff`,
+        h("ul", {}, p.why.map((w) => h("li", {}, w))),
+        h("p", { class: "hint" }, "Next step: referral to another unit, relocation, or ambulance transfer — do not use an untrusted road."),
+        h("button", { type: "button", class: "btn small", onclick: () => select(p.id) }, "Show details")))));
+}
+
+/* ------------------------------------------------------ plan table ---- */
+
+function cell(label, ...kids) { return h("td", { "data-label": label }, ...kids); }
+
+const NEEDS = (p) => p.status === "unplaced" || p.status === "approval_invalid";
+const URGENCY = { approval_invalid: 0, unplaced: 1, suggested: 2, approved: 3 };
+
+function chip(label, count, active, onclick) {
+  return h("button", { type: "button", class: "chip", "aria-pressed": String(active), onclick },
+    label, h("span", { class: "n" }, `(${count})`));
+}
+
+function visiblePatients() {
+  const q = planQuery.trim().toLowerCase();
+  let rows = state.patients.filter((p) =>
+    planFilter === "all" || (planFilter === "attention" ? NEEDS(p) : p.status === planFilter));
+  if (q) {
+    rows = rows.filter((p) => [p.id, p.home, p.group, p.vehicle, p.centre || "", p.machine || "", p.status, LABEL[p.status]]
+      .join(" ").toLowerCase().includes(q));
+  }
+  const by = {
+    id: (a, b) => a.id.localeCompare(b.id),
+    time: (a, b) => (a.start ?? 999) - (b.start ?? 999) || a.id.localeCompare(b.id),
+    trip: (a, b) => (b.minutes ?? -1) - (a.minutes ?? -1) || a.id.localeCompare(b.id),
+    attention: (a, b) => URGENCY[a.status] - URGENCY[b.status] || a.id.localeCompare(b.id),
+  }[planSort];
+  return rows.sort(by);
+}
+
+function renderPlan() {
+  const all = state.patients;
+  const counts = { all: all.length, attention: all.filter(NEEDS).length,
+    suggested: all.filter((p) => p.status === "suggested").length, approved: all.filter((p) => p.status === "approved").length };
+  $("plan-filters").replaceChildren(
+    chip("All", counts.all, planFilter === "all", () => { planFilter = "all"; renderPlan(); }),
+    chip("Needs attention", counts.attention, planFilter === "attention", () => { planFilter = "attention"; renderPlan(); }),
+    chip("Suggested", counts.suggested, planFilter === "suggested", () => { planFilter = "suggested"; renderPlan(); }),
+    chip("Approved", counts.approved, planFilter === "approved", () => { planFilter = "approved"; renderPlan(); }));
+
+  const shown = visiblePatients();
+  $("plan-count").textContent = all.length === 0 ? "" : `Showing ${shown.length} of ${plural(all.length, "patient")}.`;
+  const rows = shown.map((p) => {
+    const ok = p.status === "approved" || p.status === "suggested";
+    return h("tr", { class: `${ok ? "" : "bad"} ${p.id === selected ? "sel" : ""}` },
+      cell("Patient", h("strong", {}, p.id), h("small", {}, `${p.group} · ${p.vehicle} · ${p.home}`)),
+      cell("Status", badge(p.status)),
+      cell("Centre / machine", ok ? `${p.centre} / ${p.machine}` : h("span", {}, "—")),
+      cell("Session", ok ? p.time : "Contact staff"),
+      cell("Round trip", ok ? [mins(p.minutes), h("small", {}, `out ${mins(p.out_minutes)} + back ${mins(p.back_minutes)}`)] : "—"),
+      cell("Follow-up call", state.live ? `${p.call} (demo model)` : p.call),
+      cell("Actions", h("div", { class: "actions" },
+        h("button", { type: "button", class: "btn small", "data-fk": `show-${p.id}`, "aria-label": `Show details and routes for ${p.id}`, onclick: () => select(p.id, true) }, "Routes"),
+        ok && can("approve") ? approvalButtonSmall(p) : null,
+        can("patients") ? h("button", { type: "button", class: "btn small", "data-fk": `edit-${p.id}`, "aria-label": `Edit patient ${p.id}`, onclick: () => openDialog(p) }, "Edit") : null)));
+  });
+  if (all.length === 0) {
+    rows.push(h("tr", {}, h("td", { class: "none", colspan: 7 }, can("patients")
+      ? "No patients yet. Press “Add patient” to enter the first patient code." : "No patients have been entered yet.")));
+  } else if (shown.length === 0) {
+    rows.push(h("tr", {}, h("td", { class: "none", colspan: 7 }, "No patients match. ",
+      h("button", { type: "button", class: "btn small", onclick: clearPlanFilters }, "Clear search and filters"))));
+  }
+  $("plan").replaceChildren(...rows);
+
+  const n = state.summary.suggested, ok = state.verification.ok;
+  const btn = $("approve-all");
+  btn.textContent = `Approve all suggestions (${n})`;
+  btn.disabled = n === 0 || !ok;
+  btn.title = ok ? "" : "Disabled: the independent plan check found a problem";
+}
+
+function clearPlanFilters() {
+  planFilter = "all"; planQuery = ""; $("plan-search").value = "";
+  renderPlan();
+}
+
+function approvalButtonSmall(p) {
+  const approved = p.status === "approved";
+  return h("button", { type: "button", class: "btn small", "data-fk": `approve-${p.id}`,
+    "aria-label": `${approved ? "Withdraw approval for" : "Approve"} ${p.id}`,
+    onclick: () => (approved ? unapprove(p.id) : approve(p)) }, approved ? "Withdraw" : "Approve");
+}
+
+function select(id, goto) {
+  selected = id;
+  render();
+  if (goto) { showView("overview", true); $("map-box").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if ($("methods").hasAttribute("open")) loadCompare();
+}
+
+const approve = (p) => act(() => api("POST", "/api/approve",
+  { patient: p.id, centre: p.centre, machine: p.machine, start: p.start }));
+const unapprove = async (id) => {
+  const ok = await ask({ title: `Withdraw approval for ${id}?`,
+    message: "The patient goes back to a plain suggestion until staff approve it again. Tell the patient if they were already informed.",
+    confirmText: "Withdraw approval" });
+  if (ok) act(() => api("POST", "/api/unapprove", { patient: id }));
+};
+
+/* ---------------------------------------------------- road reports ---- */
+
+const ROAD_FILTERS = [
+  ["all", "All", () => true],
+  ["trusted", "Trusted", (r) => r.trusted],
+  ["untrusted", "Not trusted", (r) => !r.trusted],
+  ["blocked", "Blocked", (r) => r.status === "blocked"],
+  ["unknown", "Unknown", (r) => r.status === "unknown"],
+  ["old", "Report too old", (r) => r.status === "open" && !r.trusted],
+];
+
+/** One-tap road report buttons. Marking a road OPEN asks first: patients will be sent along it. */
+function quickButtons(r) {
+  const send = async (status) => {
+    if (status === "open") {
+      const ok = await ask({ title: `Mark road ${r.a} – ${r.b} as open?`,
+        message: "Only do this if someone has seen that the road can be used right now. Patients may be sent along it.",
+        confirmText: "Yes, it is open" });
+      if (!ok) return;
+    }
+    act(() => api("POST", "/api/reports", { a: r.a, b: r.b, status }));
+  };
+  return h("div", { class: "quick" }, ["open", "blocked", "unknown"].map((status) =>
+    h("button", { type: "button", class: "btn small", "data-fk": `q-${r.a}-${r.b}-${status}`,
+      "aria-label": `Report road ${r.a} to ${r.b} as ${status}`, onclick: () => send(status) }, status[0].toUpperCase() + status.slice(1))));
+}
+
+function renderRoads() {
+  const q = roadQuery.trim().toLowerCase();
+  $("road-filters").replaceChildren(...ROAD_FILTERS.map(([key, label, test]) =>
+    chip(label, state.roads.filter(test).length, roadFilter === key, () => { roadFilter = key; renderRoads(); })));
+  const test = ROAD_FILTERS.find((f) => f[0] === roadFilter)[2];
+  const shown = state.roads.filter((r) => test(r) && (!q || `${r.a} ${r.b} ${r.status}`.toLowerCase().includes(q)));
+  $("road-count").textContent = `Showing ${shown.length} of ${plural(state.roads.length, "road")}.`;
+
+  const rows = shown.map((r) => h("tr", {},
+    cell("Road", h("strong", {}, `${r.a} – ${r.b}`), h("small", {}, `${r.km} km`)),
+    cell("Status", r.status),
+    cell("Trusted?", h("span", { class: `badge ${r.trusted ? "trusted" : "untrusted"}` }, r.trusted ? "✓ Yes" : "✕ No"), r.trusted ? null : h("small", {}, r.trust_note)),
+    cell("Report age", `${r.hours_old} h`, h("small", {}, r.reported_at ? when(r.reported_at) : r.source)),
+    cell("Water", `${r.water_cm} cm`),
+    cell("Closes", r.closes || "no closing time"),
+    cell("Source", r.source),
+    cell("Quick report", can("report") ? quickButtons(r) : "—")));
+  if (shown.length === 0) rows.push(h("tr", {}, h("td", { class: "none", colspan: 8 }, "No roads match.")));
+  $("roads").replaceChildren(...rows);
+
+  const sel = $("r-road"), keep = sel.value;
+  sel.replaceChildren(...state.roads.map((r) => h("option", { value: `${r.a}|${r.b}` }, `${r.a} – ${r.b}`)));
+  if (keep) sel.value = keep;
+  const w = state.limits.water_cm;
+  $("water-note").textContent = `Water limits used: ${Object.entries(w).map(([v, cm]) => `${v} ${cm} cm`).join(", ")}${state.live ? " (set in config.py: confirm them for your region)" : " (invented demo values)"}. A road deeper than a vehicle's limit is not used for that vehicle, even if it is open.`;
+}
+
+function renderSyncHelp() {
+  const s = state.sync, btn = $("sync");
+  btn.disabled = !s.configured;
+  const parts = [s.configured
+    ? `Sync downloads newer road reports from ${s.host} over https. If it fails, the data saved on this computer is kept.`
+    : "Online sync is off. Everything else works offline. To turn it on, start the program with --sync-url https://... (see the README)."];
+  if (s.last) parts.push(`Last attempt ${when(s.last.at)}: ${s.last.message}`);
+  $("sync-help").textContent = parts.join(" ");
+}
+
+$("report-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const [a, b] = $("r-road").value.split("|");
+  const body = { a, b, status: $("r-status").value };
+  if ($("r-water").value !== "") body.water_cm = Number($("r-water").value);
+  act(() => api("POST", "/api/reports", body));
+});
+
+$("sync").addEventListener("click", async () => {
+  const data = await act(() => api("POST", "/api/sync", {}));
+  if (data && !data.ok) showError(data.message);
+});
+
+$("import").addEventListener("change", async (event) => {
+  const file = event.target.files[0];
+  event.target.value = "";
+  if (!file) return;
+  let parsed;
+  try { parsed = JSON.parse(await file.text()); }
+  catch (e) { showError("That file is not valid JSON, so nothing was imported."); return; }
+  const reports = Array.isArray(parsed) ? parsed : parsed && parsed.reports;
+  act(() => api("POST", "/api/reports/import", { reports }));
+});
+
+$("reset").addEventListener("click", async () => {
+  if (state.live) {
+    const ok = await ask({ title: "Delete ALL saved data?",
+      message: "This permanently deletes all patients, road reports, approvals and centre status. A backup copy is kept on the server.",
+      typed: "RESET", confirmText: "Delete everything", danger: true });
+    if (ok) act(() => api("POST", "/api/reset", { confirm: "RESET" }));
+  } else {
+    const ok = await ask({ title: "Restore the demo data?",
+      message: "This deletes all saved patients, road reports and approvals and restores the fictional demo data.",
+      confirmText: "Restore demo data", danger: true });
+    if (ok) act(() => api("POST", "/api/reset", {}));
+  }
+});
+
+$("print").addEventListener("click", () => window.print());
+$("wf-print").addEventListener("click", () => window.print());
+$("wf-roads").addEventListener("click", () => { showView("roads", true); });
+$("wf-review").addEventListener("click", () => { showView("patients", true); });
+$("wf-approve").addEventListener("click", () => {
+  showView("patients", false);
+  const btn = $("approve-all");
+  btn.scrollIntoView({ behavior: "smooth", block: "center" });
+  if (!btn.disabled) btn.focus({ preventScroll: true });
+});
+
+$("approve-all").addEventListener("click", async () => {
+  const todo = state.patients.filter((p) => p.status === "suggested");
+  const ok = await ask({ title: `Approve ${plural(todo.length, "suggestion")}?`,
+    message: "You approve exactly the placements below. Check them before you confirm; then tell each patient.",
+    items: todo.map((p) => `${p.id}: ${p.centre} / ${p.machine}, ${p.time}, round trip ${mins(p.minutes)}`),
+    confirmText: `Approve ${todo.length}` });
+  if (ok) act(() => api("POST", "/api/approve-all", { plan_id: state.plan_id }));
+});
+
+$("plan-search").addEventListener("input", (e) => { planQuery = e.target.value; renderPlan(); });
+$("plan-sort").addEventListener("change", (e) => { planSort = e.target.value; renderPlan(); });
+$("road-search").addEventListener("input", (e) => { roadQuery = e.target.value; renderRoads(); });
+setupMapControls();
+
+$("pick").addEventListener("change", (event) => select(event.target.value));
+
+/* --------------------------------------------------- patient dialog ---- */
+
+const FIELD_INPUT = { id: "f-id", home: "f-home", group: "f-group", vehicle: "f-vehicle",
+                      due_day: "f-due", phone: "f-phone", early_ok: "f-early" };
+
+function clearFormErrors() {
+  $("form-error").hidden = true;
+  $("form-error").textContent = "";
+  for (const [field, inputId] of Object.entries(FIELD_INPUT)) {
+    $(`err-${field}`).textContent = "";
+    $(inputId).removeAttribute("aria-invalid");
+  }
+}
+
+function openDialog(patient) {
+  editing = patient ? patient.id : null;
+  clearFormErrors();
+  $("dlg-title").textContent = patient ? `Edit patient ${patient.id}` : "Add patient";
+  $("f-home").replaceChildren(...state.villages.map((v) => h("option", { value: v }, v)));
+  $("f-id").value = patient ? patient.id : nextId();
+  $("f-id").readOnly = Boolean(patient);
+  $("f-home").value = patient ? patient.home : state.villages[0];
+  $("f-group").value = patient ? patient.group : "general";
+  $("f-vehicle").value = patient ? patient.vehicle : "car";
+  $("f-due").value = patient ? String(patient.due_day) : "0";
+  $("f-phone").value = patient ? patient.phone : "yes";
+  $("f-early").checked = patient ? patient.early_ok : false;
+  const del = $("f-delete");
+  del.hidden = !patient;
+  del.textContent = "Delete patient";
+  $("patient-dialog").showModal();
+  (patient ? $("f-home") : $("f-id")).focus();
+}
+
+function nextId() {
+  const used = new Set(state.patients.map((p) => p.id));
+  for (let i = 1; i < 10000; i++) { const id = `P${pad(i)}`; if (!used.has(id)) return id; }
+  return "P01";
+}
+
+function showFormErrors(err) {
+  $("form-error").hidden = false;
+  $("form-error").textContent = err.message;
+  let first = null;
+  for (const [field, message] of Object.entries(err.fields)) {
+    const inputId = FIELD_INPUT[field];
+    if (!inputId) { $("form-error").textContent += ` ${message}`; continue; }
+    $(`err-${field}`).textContent = message;
+    $(inputId).setAttribute("aria-invalid", "true");
+    first = first || $(inputId);
+  }
+  if (first) first.focus();
+}
+
+$("add").addEventListener("click", () => openDialog(null));
+$("f-cancel").addEventListener("click", () => $("patient-dialog").close());
+
+$("patient-form").addEventListener("submit", async (event) => {
+  event.preventDefault();
+  clearFormErrors();
+  const body = {
+    id: $("f-id").value.trim().toUpperCase(), home: $("f-home").value,
+    group: $("f-group").value, vehicle: $("f-vehicle").value,
+    due_day: Number($("f-due").value), phone: $("f-phone").value,
+    early_ok: $("f-early").checked,
+  };
+  document.body.setAttribute("aria-busy", "true");
+  try {
+    const data = editing ? await api("PUT", `/api/patients/${editing}`, body)
+                         : await api("POST", "/api/patients", body);
+    state = data.state;
+    selected = body.id;
+    $("patient-dialog").close();
+    render();
+    toast(data.message);
+  } catch (err) {
+    showFormErrors(err);
+  } finally {
+    document.body.removeAttribute("aria-busy");
+  }
+});
+
+$("f-delete").addEventListener("click", async (event) => {
+  const id = editing;
+  const ok = await ask({ title: `Delete patient ${id}?`,
+    message: "The patient and any approval for them are removed from the plan. This cannot be undone.",
+    confirmText: "Delete patient", danger: true });
+  if (!ok) return;
+  $("patient-dialog").close();
+  await act(() => api("DELETE", `/api/patients/${id}`, {}));
+});
+
+/* ------------------------------------------------ methods comparison ---- */
+
+function table(headers, rows) {
+  return h("div", { class: "table-wrap" }, h("table", {},
+    h("thead", {}, h("tr", {}, headers.map((t) => h("th", { scope: "col" }, t)))),
+    h("tbody", {}, rows.map((r) => h("tr", {}, r.map((c) => h("td", {}, c)))))));
+}
+
+let compareToken = 0;
+async function loadCompare() {
+  const body = $("methods-body"), token = ++compareToken;
+  try {
+    const data = await api("GET", `/api/compare?patient=${encodeURIComponent(selected || "")}`);
+    if (token !== compareToken) return;           // a newer request replaced this one
+    const names = { astar: "A*", ucs: "Uniform cost", greedy: "Greedy best-first" };
+    const r = data.routing.rows, a = r.find((x) => x.method === "astar"), g = r.find((x) => x.method === "greedy");
+    const verdict = a.minutes === null ? "No trusted route exists for this trip."
+      : g.minutes > a.minutes + 0.05 ? "Here greedy found a LONGER route: it ignores the cost already paid."
+      : "Here all three agree. That does not mean greedy is optimal in general.";
+    const s = data.scheduling, m = data.models;
+    body.replaceChildren(h("div", { class: "cmp" },
+      h("h3", {}, "Route search"),
+      h("p", { class: "note" }, "In plain words: A* and uniform-cost guarantee the fastest trusted route; greedy is quicker to decide but can choose a longer road."),
+      h("p", { class: "note" }, data.routing.label),
+      table(["Method", "Route", "Minutes", "Nodes opened", "Cheapest guaranteed?"],
+        r.map((x) => [names[x.method], x.path ? arrow(x.path) : "no route", x.minutes === null ? "—" : x.minutes, x.expanded, x.guaranteed_cheapest ? "yes" : "no"])),
+      h("p", { class: "note" }, verdict),
+      h("h3", {}, "Scheduling"),
+      h("p", { class: "note" }, "In plain words: CSP backtracking checks assignments exactly against every safety rule; the genetic algorithm tries many plans fast, without guaranteeing the best."),
+      table(["Method", "Placed", "Total travel (min)", "Time (s)", "Note"],
+        s.rows.map((x) => [x.method, `${x.placed} of ${s.patients}`, x.total_minutes, x.seconds, x.note])),
+      h("p", { class: "note" }, `${s.note} Backtracking is exact but its work grows very quickly with more patients; the genetic algorithm is faster but not guaranteed optimal.`),
+      h("h3", {}, "Machine-learning models (synthetic demo data only)"),
+      h("p", { class: "note" }, "In plain words: the SVC only prompts a follow-up call and the Random Forest only estimates travel time. Neither decides who is treated."),
+      table(["Model", "Scores on held-out synthetic rows"], [
+        ["SVC follow-up call (Yes/No)", `accuracy ${m.classifier.accuracy.toFixed(2)}, precision ${m.classifier.precision.toFixed(2)}, recall ${m.classifier.recall.toFixed(2)} (${m.classifier.test_rows} test rows; confusion matrix rows actual No/Yes: ${JSON.stringify(m.classifier.matrix)})`],
+        ["Random Forest travel time", `MAE ${m.regressor.MAE.toFixed(2)} min, RMSE ${m.regressor.RMSE.toFixed(2)} min, R² ${m.regressor.R2.toFixed(2)} (${m.regressor.test_rows} test rows)`]]),
+      h("p", { class: "note" }, "The training labels and minutes come from invented formulas, so these scores only show that each model re-learned its formula. They say nothing about real patients, real roads or real accuracy.")));
+  } catch (err) {
+    if (token === compareToken) body.textContent = err.message;
+  }
+}
+
+$("methods").addEventListener("toggle", () => {
+  if ($("methods").hasAttribute("open")) { $("methods-body").textContent = "Loading comparison…"; loadCompare(); }
+});
+
+/* ------------------------------------------- V2 simulated results ---- */
+
+const f1 = (x) => (x == null ? "n/a" : x.toFixed(1));
+const ci = (m) => `${f1(m.mean)} ± ${f1(m.ci_high - m.mean)}`;
+const LABELS = { A: "A  trust open reports", B: "B  max report age at planning", D: "D  max report age at departure",
+  C20: "C  reliability-aware (strict)", C30: "C  reliability-aware (middle)", Cmax: "C  reliability-aware (max coverage)",
+  O: "Oracle (knows the truth, benchmark only)" };
+
+async function loadResults() {
+  const body = $("results-body");
+  try {
+    const d = await api("GET", "/api/results");
+    const e3 = d.e3_policies, info = d.run_info || {};
+    const parts = [h("p", { class: "hint" },
+      `Run ${d.run}: ${e3.seeds.length} test scenarios (seeds ${e3.seeds[0]}–${e3.seeds[e3.seeds.length - 1]}). Values are mean ± 95% confidence interval across scenarios.`)];
+    parts.push(table(["Policy", "Placed % of eligible", "Failed trips % of placed", "Safe placements %", "Mean trip min"],
+      Object.entries(e3.summary).map(([n, m]) => [LABELS[n] || n, ci(m.coverage), ci(m.failed_rate), ci(m.success_coverage), ci(m.mean_minutes)])));
+    parts.push(h("h3", {}, "Paired differences in safe placements % (same scenarios)"));
+    parts.push(table(["Comparison", "Mean difference", "95% CI"],
+      Object.entries(e3.paired).map(([k, v]) => [k, f1(v.success_coverage.mean), `${f1(v.success_coverage.ci_low)} to ${f1(v.success_coverage.ci_high)}`])));
+    if (d.e2_search) {
+      const t = d.e2_search.table;
+      parts.push(h("h3", {}, "Route search comparison (A*, uniform cost, greedy)"));
+      parts.push(table(["Method", "Mean route cost", "Nodes opened", "Time ms"],
+        Object.entries(t).map(([k, v]) => [k, f1(v.mean_cost), f1(v.mean_expanded), v.mean_ms.toFixed(3)])));
+      parts.push(h("p", { class: "hint" }, `A* cost differed from uniform cost in ${d.e2_search.astar_cost_mismatches} of ${d.e2_search.pairs} pairs; greedy was worse in ${d.e2_search.greedy_suboptimal_pairs}.`));
+    }
+    parts.push(h("p", { class: "hint" }, `Code hash ${info.code_hash || "unknown"}. Policy D places nobody because reports are older than its limit at departure; this is a structural result, not a bug. Details and limits are in the README.`));
+    body.replaceChildren(...parts);
+  } catch (err) {
+    body.textContent = err.message;
+  }
+}
+$("results").addEventListener("toggle", () => {
+  if ($("results").hasAttribute("open")) { $("results-body").textContent = "Loading…"; loadResults(); }
+});
+
+/* ------------------------------------------------------- audit log ---- */
+
+async function loadAudit() {
+  const body = $("audit-body");
+  try {
+    const d = await api("GET", "/api/audit");
+    body.replaceChildren(
+      h("p", { class: d.intact ? "" : "bad-text" }, (d.intact ? "Chain intact: " : "PROBLEM: ") + d.message),
+      h("div", { class: "table-wrap" }, h("table", { class: "audit" },
+        h("thead", {}, h("tr", {}, ["Time", "User", "Role", "Action", "Target", "Detail", "From"].map((t) => h("th", { scope: "col" }, t)))),
+        h("tbody", {}, d.records.map((r) => h("tr", {}, [when(r.time), r.user, r.role, r.action, r.target, r.detail, r.ip].map((c) => h("td", {}, c))))))));
+  } catch (err) {
+    body.textContent = err.message;
+  }
+}
+$("audit").addEventListener("toggle", () => {
+  if ($("audit").hasAttribute("open")) { $("audit-body").textContent = "Loading…"; loadAudit(); }
+});
+
+boot();

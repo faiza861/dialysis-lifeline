@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DialysisLifeline</title>
+<meta name="description" content="Flood-time dialysis planning decision support for medical staff.">
+<meta name="theme-color" content="#0d4a5b">
+<link rel="icon" type="image/svg+xml" href="/static/logo.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="manifest" href="/static/manifest.webmanifest">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to the content</a>
+
+<header class="top">
+  <a class="brand" href="#overview" aria-label="DialysisLifeline, go to overview">
+    <img src="/static/logo.svg" width="42" height="42" alt="">
+    <span>
+      <span class="brand-name">DialysisLifeline</span>
+      <span class="tagline">Flood-time dialysis planner &middot; student prototype</span>
+    </span>
+  </a>
+
+  <nav id="nav" class="nav" aria-label="Main sections">
+    <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>Overview</span></a>
+    <a href="#patients" data-view="patients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14.2c2.2.2 3.7 1.7 4 4.3"/></svg><span>Patients</span></a>
+    <a href="#centres" data-view="centres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12z"/><path d="M12 10v6M9 13h6"/></svg><span>Centres</span></a>
+    <a href="#roads" data-view="roads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 10v4M12 17v3"/></svg><span>Roads</span></a>
+    <a href="#insights" data-view="insights"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Insights</span></a>
+  </nav>
+
+  <div class="top-right">
+    <p id="mode" class="pill" role="status">Loading&hellip;</p>
+    <button type="button" id="theme" class="icon-btn" aria-label="Colour theme: automatic" title="Colour theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.3M12 19.2v2.3M2.5 12h2.3M19.2 12h2.3M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></svg>
+    </button>
+    <button type="button" id="help-btn" class="icon-btn" aria-label="Help and guide" title="Help and guide">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M9.3 9.3a2.8 2.8 0 1 1 4.1 2.5c-.9.5-1.4 1-1.4 2.1M12 17.3v.2"/></svg>
+    </button>
+    <p id="who" class="who" hidden>
+      <span id="who-name"></span>
+      <button type="button" id="pw-btn" class="linkish">Change password</button>
+      <button type="button" id="logout" class="linkish">Log out</button>
+    </p>
+  </div>
+</header>
+
+<p id="notice" class="notice">Fictional data. Suggestions only: medical staff must approve every plan.</p>
+
+<div id="offline" class="banner error" role="status" hidden></div>
+<div id="errors" class="banner error" role="alert" hidden></div>
+<div id="warnings" class="banner warn" hidden></div>
+<div id="escalation" class="banner warn" role="status" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<section id="login" class="login-wrap" aria-labelledby="login-h" hidden>
+  <div class="login-card">
+    <img src="/static/logo.svg" width="64" height="64" alt="">
+    <h2 id="login-h">Staff log-in</h2>
+    <p class="hint">Use the account your administrator created. Too many wrong passwords lock the account for 15 minutes.</p>
+    <div id="login-error" class="banner error" role="alert" hidden></div>
+    <form id="login-form" autocomplete="on">
+      <div class="field"><label for="l-user">User name</label>
+        <input id="l-user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required></div>
+      <div class="field"><label for="l-pass">Password</label>
+        <div class="pw-row">
+          <input id="l-pass" name="password" type="password" autocomplete="current-password" required aria-describedby="caps-warn">
+          <button type="button" id="l-show" class="btn small" aria-pressed="false">Show</button>
+        </div>
+        <p id="caps-warn" class="err" hidden>Caps Lock is on.</p>
+      </div>
+      <button type="submit" class="btn primary block" id="l-submit">Log in</button>
+    </form>
+    <p class="hint">Decision support only. Not a medical device. All plans must be approved by medical staff.</p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <p class="print-only" id="print-head"></p>
+
+  <!-- =================== OVERVIEW =================== -->
+  <div class="view" id="view-overview" data-view="overview" tabindex="-1" aria-labelledby="ov-h">
+    <h2 id="ov-h" class="view-title">Overview</h2>
+    <p class="view-sub">Who can safely reach dialysis today, who cannot, and what staff should do next.</p>
+
+    <section id="firstrun" class="card steps-card" aria-labelledby="fr-h" hidden>
+      <h3 id="fr-h">Getting started</h3>
+      <ol id="firstrun-list" class="steps"></ol>
+    </section>
+
+    <section id="workflow" class="card workflow" aria-labelledby="wf-h">
+      <div class="card-head">
+        <h3 id="wf-h">Today&rsquo;s workflow</h3>
+        <p class="hint wf-sub">Follow these 4 steps in order. The program suggests; staff decide and approve.</p>
+      </div>
+      <p id="attention-first" class="attention-first" role="status">Loading the plan&hellip;</p>
+      <ol class="wf-steps">
+        <li id="wf-step-roads" class="wf-step">
+          <span class="wf-num" aria-hidden="true">1</span>
+          <div class="wf-body">
+            <strong>Check road reports</strong>
+            <p id="wf-roads-desc" class="hint">Only fresh &ldquo;open&rdquo; reports are trusted.</p>
+            <button type="button" id="wf-roads" class="btn small">Open Roads</button>
+          </div>
+        </li>
+        <li id="wf-step-review" class="wf-step">
+          <span class="wf-num" aria-hidden="true">2</span>
+          <div class="wf-body">
+            <strong>Review the suggested plan</strong>
+            <p id="wf-review-desc" class="hint">Check who is placed, and who could not be placed safely.</p>
+            <button type="button" id="wf-review" class="btn small">Open Patients</button>
+          </div>
+        </li>
+        <li id="wf-step-approve" class="wf-step">
+          <span class="wf-num" aria-hidden="true">3</span>
+          <div class="wf-body">
+            <strong>Approve placements</strong>
+            <p id="wf-approve-desc" class="hint">Nothing is final until staff approve it.</p>
+            <button type="button" id="wf-approve" class="btn small primary">Go to approval</button>
+          </div>
+        </li>
+        <li id="wf-step-share" class="wf-step">
+          <span class="wf-num" aria-hidden="true">4</span>
+          <div class="wf-body">
+            <strong>Print / export, then phone patients</strong>
+            <p id="wf-share-desc" class="hint">Paper is the fallback if the computer fails.</p>
+            <span class="wf-actions">
+              <button type="button" id="wf-print" class="btn small">Print plan</button>
+              <a id="wf-csv" class="btn small" href="/api/plan.csv" download>Export CSV</a>
+            </span>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <div id="check" class="check" role="status"></div>
+
+    <section aria-labelledby="summary-h">
+      <h3 id="summary-h" class="vh">Summary</h3>
+      <dl id="summary" class="tiles"></dl>
+    </section>
+
+    <div class="grid2">
+      <section class="card" aria-labelledby="map-h">
+        <div class="card-head">
+          <h3 id="map-h">Road map</h3>
+          <div class="field inline">
+            <label for="pick">Show routes for</label>
+            <select id="pick"></select>
+          </div>
+        </div>
+        <div class="map-box" id="map-box">
+          <svg id="map" class="map" role="group" aria-labelledby="map-desc" viewBox="0 0 540 300"></svg>
+          <div class="map-tools" role="group" aria-label="Map zoom">
+            <button type="button" class="icon-btn" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" class="icon-btn" id="zoom-out" aria-label="Zoom out">&minus;</button>
+            <button type="button" class="icon-btn" id="zoom-reset" aria-label="Reset map view" title="Reset view">&#x2316;</button>
+          </div>
+          <div id="map-tip" class="map-tip" role="tooltip" hidden></div>
+          <div id="map-pop" class="map-pop" hidden></div>
+        </div>
+        <p id="map-desc" class="vh"></p>
+        <ul class="legend" aria-label="Map legend">
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route out" x1="2" y1="5" x2="38" y2="5"/></svg>Outward route</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route back" x1="2" y1="5" x2="38" y2="5"/></svg>Return route</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road ok" x1="2" y1="5" x2="38" y2="5"/></svg>Trusted open road</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road blocked" x1="2" y1="5" x2="38" y2="5"/></svg>Blocked (&times;)</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road unknown" x1="2" y1="5" x2="38" y2="5"/></svg>Unknown (?)</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road stale" x1="2" y1="5" x2="38" y2="5"/></svg>Report too old (!)</li>
+        </ul>
+        <p class="hint">Hover, tap or press Enter on a road or place for details. Ctrl + scroll or the + / &minus; buttons zoom, drag to move. Roads that are not trusted are never used for any route.</p>
+      </section>
+
+      <div class="stack">
+        <section class="card" aria-labelledby="sel-h">
+          <h3 id="sel-h">Selected patient</h3>
+          <div id="detail"></div>
+        </section>
+        <section class="card" aria-labelledby="att-h">
+          <h3 id="att-h">Needs staff attention</h3>
+          <div id="attention"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================== PATIENTS =================== -->
+  <div class="view" id="view-patients" data-view="patients" tabindex="-1" aria-labelledby="pt-h" hidden>
+    <h2 id="pt-h" class="view-title">Patients and plan</h2>
+    <section class="card" aria-labelledby="plan-heading">
+      <div class="card-head">
+        <h3 id="plan-heading">Patient plan</h3>
+        <div class="toolbar">
+          <button type="button" id="add" class="btn">Add patient</button>
+          <button type="button" id="print" class="btn">Print plan</button>
+          <button type="button" id="approve-all" class="btn primary">Approve all suggestions</button>
+          <a id="csv" class="btn" href="/api/plan.csv" download>Export CSV</a>
+        </div>
+      </div>
+      <p class="hint">Everything below is a <strong>suggestion</strong> until staff press Approve. The follow-up call flag comes from a model trained on synthetic data; it never decides who is treated.</p>
+
+      <div class="filters">
+        <div class="field inline grow">
+          <label for="plan-search">Search patients</label>
+          <input id="plan-search" type="search" placeholder="Code, village, centre or vehicle" autocomplete="off">
+        </div>
+        <div class="field inline">
+          <label for="plan-sort">Sort by</label>
+          <select id="plan-sort">
+            <option value="attention">Needs attention first</option>
+            <option value="id">Patient code</option>
+            <option value="time">Session time</option>
+            <option value="trip">Round-trip time</option>
+          </select>
+        </div>
+      </div>
+      <div id="plan-filters" class="chips" role="group" aria-label="Filter patients by status"></div>
+      <p id="plan-count" class="hint" role="status"></p>
+
+      <div class="table-wrap">
+        <table id="plan-table" class="stackable">
+          <caption class="vh">Suggested dialysis plan, one row per patient</caption>
+          <thead><tr>
+            <th scope="col">Patient</th><th scope="col">Status</th><th scope="col">Centre / machine</th>
+            <th scope="col">Session</th><th scope="col">Round trip</th><th scope="col">Follow-up call</th>
+            <th scope="col">Actions</th>
+          </tr></thead>
+          <tbody id="plan"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- =================== CENTRES =================== -->
+  <div class="view" id="view-centres" data-view="centres" tabindex="-1" aria-labelledby="ce-h" hidden>
+    <h2 id="ce-h" class="view-title">Dialysis centres</h2>
+    <section class="card" aria-labelledby="centres-h">
+      <h3 id="centres-h">Centre status</h3>
+      <p class="hint">Record a power cut, no water, or machines out of service. Patients are re-planned at once, and any approval that is no longer safe is flagged for review.</p>
+      <div id="centres" class="centres"></div>
+    </section>
+  </div>
+
+  <!-- =================== ROADS =================== -->
+  <div class="view" id="view-roads" data-view="roads" tabindex="-1" aria-labelledby="ro-h" hidden>
+    <h2 id="ro-h" class="view-title">Road reports</h2>
+    <section class="card" aria-labelledby="roads-h">
+      <div class="card-head">
+        <h3 id="roads-h">Road status</h3>
+        <div class="toolbar">
+          <button type="button" id="sync" class="btn" aria-describedby="sync-help">Sync online</button>
+          <label class="btn file" for="import">Import file
+            <input type="file" id="import" accept=".json,application/json">
+          </label>
+          <button type="button" id="reset" class="btn danger">Reset demo data</button>
+        </div>
+      </div>
+      <p id="sync-help" class="hint"></p>
+      <p class="hint">A report is trusted only if the road is <strong>open</strong> and the report is at most <span id="max-age">3</span> hours old. Blocked, unknown and old roads are never used.</p>
+
+      <div class="filters">
+        <div class="field inline grow">
+          <label for="road-search">Search roads</label>
+          <input id="road-search" type="search" placeholder="Place name, e.g. V1 or C2" autocomplete="off">
+        </div>
+      </div>
+      <div id="road-filters" class="chips" role="group" aria-label="Filter roads by status"></div>
+      <p id="road-count" class="hint" role="status"></p>
+
+      <div class="table-wrap">
+        <table id="roads-table" class="stackable">
+          <caption class="vh">Road reports</caption>
+          <thead><tr>
+            <th scope="col">Road</th><th scope="col">Status</th><th scope="col">Trusted?</th>
+            <th scope="col">Report age</th><th scope="col">Water</th><th scope="col">Closes</th>
+            <th scope="col">Source</th><th scope="col">Quick report</th>
+          </tr></thead>
+          <tbody id="roads"></tbody>
+        </table>
+      </div>
+      <p id="water-note" class="hint"></p>
+
+      <form id="report-form" class="form-row" aria-labelledby="report-h">
+        <h3 id="report-h">Record a detailed road report</h3>
+        <div class="field"><label for="r-road">Road</label><select id="r-road" required></select></div>
+        <div class="field"><label for="r-status">Status</label>
+          <select id="r-status" required>
+            <option value="open">open</option><option value="blocked">blocked</option><option value="unknown">unknown</option>
+          </select></div>
+        <div class="field"><label for="r-water">Water depth in cm (optional)</label>
+          <input id="r-water" type="number" min="0" max="500" step="1" inputmode="numeric"></div>
+        <button type="submit" class="btn primary">Save report (time-stamped now)</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- =================== INSIGHTS =================== -->
+  <div class="view" id="view-insights" data-view="insights" tabindex="-1" aria-labelledby="in-h" hidden>
+    <h2 id="in-h" class="view-title">Insights</h2>
+    <details id="methods" class="card">
+      <summary><h3>AI methods and comparison</h3></summary>
+      <p class="hint">All numbers are computed live on the current data. Machine-learning scores use <strong>synthetic</strong> data and say nothing about real patients or roads.</p>
+      <ul class="ai-plain">
+        <li><strong>A*</strong> finds the fastest trusted route, guided by straight-line distance &mdash; and is guaranteed cheapest.</li>
+        <li><strong>Uniform-cost search</strong> also guarantees the cheapest route, but opens more roads to prove it.</li>
+        <li><strong>Greedy search</strong> rushes toward the goal; it can be faster, but may pick a longer route.</li>
+        <li><strong>CSP backtracking</strong> assigns patients to machines/slots exactly, respecting every safety rule; the <strong>genetic algorithm</strong> tries many plans quickly but cannot guarantee the best one.</li>
+        <li><strong>SVC</strong> suggests who may need a follow-up call and <strong>Random Forest</strong> estimates travel time &mdash; both trained on synthetic demo data, so staff always decide.</li>
+      </ul>
+      <div id="methods-body" aria-live="polite">Open this section to load the comparison.</div>
+    </details>
+    <details id="audit" class="card" hidden>
+      <summary><h3>Audit log (admin)</h3></summary>
+      <p class="hint">Who did what and when. Each entry is chained to the one before it, so edits or deletions are detected. This detects tampering; it does not prevent it.</p>
+      <div id="audit-body" aria-live="polite">Open this section to load the log.</div>
+    </details>
+    <details id="results" class="card">
+      <summary><h3>Policy results (simulated, V2)</h3></summary>
+      <p class="hint"><strong>Simulated, synthetic data only.</strong> These numbers come from seeded flood simulations, not from real roads or patients. They compare road-trust policies against a hidden simulated truth.</p>
+      <div id="results-body" aria-live="polite">Open this section to load the saved results.</div>
+    </details>
+  </div>
+</main>
+
+<footer>
+  <p id="footer-text">Student prototype with fictional data. Not a medical device, not clinically validated, not for real patients. Road, water, vehicle and timing rules are invented demo assumptions that real staff would have to confirm. There is no login or encryption: it listens on this computer only.</p>
+</footer>
+
+<!-- ============ dialogs ============ -->
+<dialog id="patient-dialog" aria-labelledby="dlg-title">
+  <form id="patient-form" method="dialog" novalidate>
+    <h2 id="dlg-title">Add patient</h2>
+    <p class="hint" id="dlg-hint">Fictional patients only. Use an ID like P11, never a real name.</p>
+    <div id="form-error" class="banner error" role="alert" hidden></div>
+
+    <div class="field"><label for="f-id">Patient code</label>
+      <input id="f-id" name="id" required maxlength="5" autocomplete="off" aria-describedby="err-id">
+      <p class="err" id="err-id"></p></div>
+    <div class="field"><label for="f-home">Home village</label>
+      <select id="f-home" name="home" required aria-describedby="err-home"></select>
+      <p class="err" id="err-home"></p></div>
+    <div class="field"><label for="f-group">Infection group</label>
+      <select id="f-group" name="group" required aria-describedby="err-group">
+        <option value="general">general</option><option value="hbv">hbv</option><option value="hcv">hcv</option>
+      </select><p class="err" id="err-group"></p></div>
+    <div class="field"><label for="f-vehicle">Vehicle</label>
+      <select id="f-vehicle" name="vehicle" required aria-describedby="err-vehicle">
+        <option value="car">car</option><option value="rickshaw">rickshaw</option><option value="tractor">tractor</option>
+      </select><p class="err" id="err-vehicle"></p></div>
+    <div class="field"><label for="f-due">Session due</label>
+      <select id="f-due" name="due_day" required aria-describedby="err-due_day">
+        <option value="0">today</option><option value="1">tomorrow</option>
+      </select><p class="err" id="err-due_day"></p></div>
+    <div class="field"><label for="f-phone">Can staff reach the patient by phone?</label>
+      <select id="f-phone" name="phone" required aria-describedby="err-phone">
+        <option value="yes">yes</option><option value="no">no</option>
+      </select><p class="err" id="err-phone"></p></div>
+    <div class="field check"><input id="f-early" name="early_ok" type="checkbox" aria-describedby="err-early_ok">
+      <label for="f-early">A doctor has approved a session earlier than the due day <span id="early-note" class="hint"></span></label>
+      <p class="err" id="err-early_ok"></p></div>
+
+    <div class="dialog-actions">
+      <button type="submit" class="btn primary" id="f-save">Save patient</button>
+      <button type="button" class="btn" id="f-cancel">Cancel</button>
+      <button type="button" class="btn danger" id="f-delete" hidden>Delete patient</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="confirm-dialog" aria-labelledby="cf-title" aria-describedby="cf-msg">
+  <form id="confirm-form" method="dialog">
+    <h2 id="cf-title">Please confirm</h2>
+    <p id="cf-msg"></p>
+    <ul id="cf-items" class="cf-items" hidden></ul>
+    <div class="field" id="cf-typed" hidden>
+      <label for="cf-input" id="cf-label"></label>
+      <input id="cf-input" autocomplete="off" autocapitalize="characters" spellcheck="false">
+    </div>
+    <div class="dialog-actions">
+      <button type="submit" class="btn primary" id="cf-ok">Confirm</button>
+      <button type="button" class="btn" id="cf-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="pw-dialog" aria-labelledby="pw-title">
+  <form id="pw-form" method="dialog" novalidate>
+    <h2 id="pw-title">Change password</h2>
+    <div id="pw-error" class="banner error" role="alert" hidden></div>
+    <div class="field"><label for="pw-cur">Current password</label>
+      <input id="pw-cur" type="password" autocomplete="current-password" required></div>
+    <div class="field"><label for="pw-new">New password (at least 10 characters)</label>
+      <input id="pw-new" type="password" autocomplete="new-password" required></div>
+    <div class="dialog-actions">
+      <button type="submit" class="btn primary">Change password</button>
+      <button type="button" class="btn" id="pw-cancel">Cancel</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="help-dialog" class="wide" aria-labelledby="help-title">
+  <div class="dlg-head"><h2 id="help-title">How to use DialysisLifeline</h2>
+    <button type="button" class="icon-btn" id="help-close" aria-label="Close help">&times;</button></div>
+  <div id="help-body"></div>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
