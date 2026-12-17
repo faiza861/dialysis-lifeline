@@ -66,17 +66,16 @@ If PowerShell blocks the activate script, run once:
 python -m unittest discover -s tests -t .      # all tests
 python app.py                                  # dashboard at http://127.0.0.1:8000
 python app.py --port 8001                      # if 8000 is busy
-python app.py --sync-url https://example.invalid/feed.json   # your own https feed
 python app.py --live --region sample/region_example.json     # live mode (create accounts first)
 python make_feed.py                            # fresh fictional feed, then use "Import file"
 python run_experiments.py                      # V2 experiments (about 1 minute)
 python run_experiments.py --quick              # tiny check on throw-away seeds
 ```
-Saved patients, reports and approvals go to `data/`. If sync fails, saved data is kept.
+Saved patients, reports and approvals go to `data/`. There is **no online sync button, by design**: in a flood there may be no internet and patient data should not need a server/account — sharing Excel/CSV/JSON files by USB/WhatsApp/e-mail *is* the sync, imported offline.
 Experiment results go to a **new time-stamped folder** in `results/`; the dashboard
 section "Policy results (simulated, V2)" shows the newest one.
 
-## The screen (v2.9 city-focused)
+## The screen (v2.10 curated cities)
 
 Overview is a flood-morning board. Most dialysis patients are prescribed
 treatment 2–3 times a week, not every day — so in a flood, staff follow up
@@ -193,7 +192,7 @@ trusted, exactly as before. Macros are refused, formulas are never run, and
 old `.xls` files must be saved as `.xlsx` first. The template is generated
 from the current map, so its "Place names" sheet always matches your region.
 
-JSON still works (and is the `--sync-url` feed format):
+JSON still works for road reports:
 ```
 {"reports": [{"a": "V1", "b": "J1", "status": "open", "reported_at": "2026-12-09T05:00:00+05:00", "water_cm": 5}]}
 ```

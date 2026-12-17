@@ -65,7 +65,18 @@ INSTRUCTIONS = [
 
 def _rows(world):
     rows = [COLUMNS]
-    for a, b, status, water in EXAMPLE_ROWS:
+    labels = {place.get("label") or name for name, place in world.places.items()}
+    if all(a in labels and b in labels for a, b, _s, _w in EXAMPLE_ROWS):
+        examples = EXAMPLE_ROWS
+    else:
+        # A hospital's own region (e.g. Dadu): examples from ITS roads,
+        # never demo place names that would fail import.
+        examples = []
+        for road in list(world.roads)[:12]:
+            a = world.places[road["a"]].get("label") or road["a"]
+            b = world.places[road["b"]].get("label") or road["b"]
+            examples.append([a, b, "Open", 5])
+    for a, b, status, water in examples:
         rows.append([a, b, status, water, EXAMPLE_DATE, EXAMPLE_TIME, "", "", ""])
     return rows
 

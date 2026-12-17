@@ -295,7 +295,7 @@ td.none { text-align: center; color: var(--muted); padding: 1.6rem .6rem; }
 .node.problem { stroke: var(--bad-ink); stroke-width: 3.5; }
 .node-label { font-size: 10px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
 .centre-cross { font-size: 15px; font-weight: 800; text-anchor: middle; fill: var(--bad-ink); pointer-events: none; }
-.town-label { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--ink);
+.town-label { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--map-land); stroke-width: 4px; stroke-linejoin: round;
   paint-order: stroke; stroke: var(--map-land); stroke-width: 4px; pointer-events: none; }
 .town-label.context { font-size: 11px; font-weight: 600; fill: var(--muted); }
 .context-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 1.5; }
