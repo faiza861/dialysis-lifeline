@@ -27,6 +27,7 @@
 
   <nav id="nav" class="nav" aria-label="Main sections">
     <a href="#overview" data-view="overview"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.5"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.5"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.5"/></svg><span>Overview</span></a>
+    <a href="#map" data-view="map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></a>
     <a href="#patients" data-view="patients"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.6-3.6 3.2-5.5 6.5-5.5s5.9 1.9 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17.5 14.2c2.2.2 3.7 1.7 4 4.3"/></svg><span>Patients</span></a>
     <a href="#centres" data-view="centres"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-5 8 5v12z"/><path d="M12 10v6M9 13h6"/></svg><span>Centres</span></a>
     <a href="#roads" data-view="roads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3 4 21M17 3l3 18M12 4v3M12 10v4M12 17v3"/></svg><span>Roads</span></a>
@@ -171,29 +172,46 @@
       <div id="credibility-body"></div>
     </section>
 
+    <section class="card map-preview" aria-labelledby="preview-h">
+      <div class="card-head">
+        <h3 id="preview-h">City map preview</h3>
+        <button type="button" id="open-map" class="btn primary">Open full city map</button>
+      </div>
+      <p class="hint" id="map-preview-text">One city at a time: its villages/areas, dialysis
+        centres and patient homes, spread out and readable. The Map tab is specially made
+        for viewing, zooming and stretching the map &mdash; fully offline.</p>
+    </section>
+  </div>
+
+  <!-- =================== MAP =================== -->
+  <div class="view" id="view-map" data-view="map" tabindex="-1" aria-labelledby="map-page-h" hidden>
+    <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
+    <h2 id="map-page-h" class="view-title">City map &mdash; one city, its centres and patient homes</h2>
+    <p class="view-sub">Choose a city. Only that city is shown: villages/areas, dialysis centres,
+      patient home pins (area level), road status and the selected patient&rsquo;s route home &rarr; centre.
+      Referral towns are small arrows at the edge &mdash; no long lines across the map.</p>
     <div class="grid2">
       <section class="card" aria-labelledby="map-h">
         <div class="card-head">
-          <h3 id="map-h">Situational map &mdash; Sahiwal area, Punjab (works offline)</h3>
+          <h3 id="map-h">Sahiwal city map (works offline)</h3>
           <div class="field inline">
             <label for="pick">Show routes for</label>
             <select id="pick"></select>
           </div>
         </div>
-        <nav class="map-crumb" aria-label="Map level">
-          <button type="button" class="btn small" id="map-back" hidden>&larr; Back to district map</button>
-          <span id="map-crumb-text"><strong>District view</strong> &mdash; tap a town to open its local map</span>
+        <nav class="map-crumb" aria-label="City selector">
+          <span id="map-crumb-text"><strong>City:</strong> choose one city &mdash; only that city is shown</span>
         </nav>
-        <div class="map-towns" id="map-towns" role="group" aria-label="Open a town local map"></div>
-        <p class="hint" id="map-note">Real towns at their real locations, drawn offline from data in this
-          app &mdash; no internet needed. Demo centres in each main town &mdash; not real dialysis
-          units. Patients are fictional. Coloured lines are approximate road corridors, not navigation.</p>
+        <div class="map-towns" id="map-towns" role="group" aria-label="Choose a city"></div>
+        <p class="hint" id="map-note">Spread-out city layout for readability (approximate positions,
+          labelled demo). Patient pins are at home-area level, never an exact house. No internet needed.</p>
         <div class="map-box" id="map-box">
           <svg id="map" class="map" role="group" aria-labelledby="map-desc" viewBox="0 0 720 440"></svg>
           <div class="map-tools" role="group" aria-label="Map zoom">
             <button type="button" class="icon-btn" id="zoom-in" aria-label="Zoom in">+</button>
             <button type="button" class="icon-btn" id="zoom-out" aria-label="Zoom out">&minus;</button>
             <button type="button" class="icon-btn" id="zoom-reset" aria-label="Reset map view" title="Reset view">&#x2316;</button>
+            <button type="button" class="icon-btn" id="map-full" aria-label="Stretch map full screen" title="Stretch / full screen">&#x26F6;</button>
           </div>
           <div id="map-tip" class="map-tip" role="tooltip" hidden></div>
           <div id="map-pop" class="map-pop" hidden></div>
@@ -206,14 +224,17 @@
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road blocked" x1="2" y1="5" x2="38" y2="5"/></svg>Blocked (&times;)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road unknown" x1="2" y1="5" x2="38" y2="5"/></svg>Unknown (?)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road stale" x1="2" y1="5" x2="38" y2="5"/></svg>Report too old (!)</li>
+          <li><span class="pin-legend act"></span>Patient home &mdash; act now</li>
+          <li><span class="pin-legend due"></span>Patient home &mdash; due today</li>
+          <li><span class="pin-legend ok"></span>Patient home &mdash; placed</li>
         </ul>
-        <p class="hint">District view: tap a town (or its button above) to open its <strong>local map</strong>
-          &mdash; main villages, demo centre and local roads. Local view: tap a village, centre or road
-          for details; &larr; Back returns to the district. Use + / &minus;, Ctrl + scroll,
-          double-tap or pinch to zoom in for a closer look, drag to move, &#x2316; to reset.
+        <p class="hint">One city at a time, spread out so villages do not squeeze together.
+          Tap a village/area, centre, patient pin or road for details. Use + / &minus;, Ctrl + scroll,
+          double-tap or pinch to zoom, drag to move, &#x2316; to reset, &#x26F6; to stretch full screen.
           Green solid = trusted, amber dashed (!) = report too old, red dashed (&times;) = blocked,
           grey dotted (?) = unknown. Roads that are not trusted are never used for any route.
-          This map needs no internet: it is drawn from town coordinates stored in the app.</p>
+          Small arrows at the edge are referral towns &mdash; tap one to switch city.
+          Layout positions are approximate for readability, not navigation. No internet needed.</p>
       </section>
 
       <div class="stack">
@@ -234,12 +255,17 @@
         <h3 id="plan-heading">Patient plan</h3>
         <div class="toolbar">
           <button type="button" id="add" class="btn">Add patient</button>
+          <label class="btn file" for="import-patients">Import patients Excel/CSV
+            <input type="file" id="import-patients" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+          </label>
+          <a class="btn" href="/api/patients-template.xlsx" download>Patient Excel template</a>
+          <a class="btn" href="/api/patients-template.csv" download>Patient CSV template</a>
           <button type="button" id="print" class="btn">Print plan</button>
           <button type="button" id="approve-all" class="btn primary">Approve all suggestions</button>
           <a id="csv" class="btn" href="/api/plan.csv" download>Export CSV</a>
         </div>
       </div>
-      <p class="hint">Everything below is a <strong>suggestion</strong> until staff press Approve. The follow-up call flag comes from a model trained on synthetic data; it never decides who is treated.</p>
+      <p class="hint">Feed the city registry here: Add patient, or import the Excel/CSV template filled by non-technical staff (home area/village, address/landmark, phone, schedule). Address/phone are shown only to authorised roles and masked for viewers. Everything below is a <strong>suggestion</strong> until staff press Approve. The follow-up call flag comes from a model trained on synthetic data; it never decides who is treated.</p>
 
       <div class="filters">
         <div class="field inline grow">
@@ -278,8 +304,15 @@
     <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
     <h2 id="ce-h" class="view-title">Dialysis centres</h2>
     <section class="card" aria-labelledby="centres-h">
-      <h3 id="centres-h">Centre status</h3>
-      <p class="hint">Record a power cut, no water, or machines out of service. Patients are re-planned at once, and any approval that is no longer safe is flagged for review.</p>
+      <div class="card-head"><h3 id="centres-h">Centre data and status</h3>
+        <div class="toolbar">
+          <label class="btn file" for="import-centres">Import centres Excel/CSV
+            <input type="file" id="import-centres" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv">
+          </label>
+          <a class="btn" href="/api/centres-template.xlsx" download>Centre Excel template</a>
+          <a class="btn" href="/api/centres-template.csv" download>Centre CSV template</a>
+        </div></div>
+      <p class="hint">Feed each centre&rsquo;s name, area and machines/groups here or by Excel/CSV, and record a power cut, no water, or machines out of service. Patients are re-planned at once, and any approval that is no longer safe is flagged for review. The planner prefers a suitable centre in the patient&rsquo;s own city; referral outside only if local is impossible.</p>
       <div id="centres" class="centres"></div>
     </section>
   </div>
@@ -399,7 +432,7 @@
           Blocked, unknown and stale roads are never used &mdash; the planner refuses rather than guesses.</li>
         <li><strong>Safe options:</strong> for each patient, every centre/machine/session that fits the infection
           group, due day, centre power/water, vehicle water limit and a safe route there <em>and</em> back.</li>
-        <li><strong>Best plan:</strong> most patients placed first, then least total travel.</li>
+        <li><strong>Best plan:</strong> most patients placed first, then a suitable centre in the patient&rsquo;s <strong>own city</strong>, then least travel. Referral outside the city only if local is impossible, with the reason shown.</li>
         <li><strong>Independent check:</strong> separate code re-verifies every placement against 10 safety rules.</li>
         <li><strong>Human decision:</strong> staff review reasons, approve, print/export, and phone patients.
           The Act now list orders who to call or help first.</li>
@@ -431,31 +464,35 @@
         <li>Live mode: staff log-in with roles (viewer / coordinator / doctor / admin), scrypt-hashed
           passwords, lockout after wrong passwords, idle session timeout, tamper-evident audit log of
           logins, record views, changes, approvals and exports. CSV export needs coordinator role or above.</li>
-        <li>Patient codes only &mdash; never names, phone numbers or addresses. Demo mode is fictional,
+        <li>Patient codes only &mdash; never names. Home address/landmark, phone and schedule are
+          crisis registry fields: shown only to authorised roles, <strong>masked for viewers</strong>,
+          never in the exported plan CSV, map pins at area level only, and record views/imports are
+          audited (values themselves are never written to the audit log). Demo mode is fictional,
           no-login, clearly labelled, and must never hold real patient data.</li>
       </ul>
     </section>
 
     <section class="card prose" aria-labelledby="ab-map">
       <h3 id="ab-map">The offline map &mdash; and what it does not claim</h3>
-      <p>The situational map has <strong>two levels, both offline</strong>. First the district view:
-        real towns around Sahiwal, Punjab at their real locations (Sahiwal district&rsquo;s Sahiwal and
-        Chichawatni tehsils, plus neighbouring referral towns Pakpattan, Arifwala, Kamalia and Okara),
-        each with its centre, patient and Act-now counts. Tap a town &mdash; Pakpattan, say &mdash; and its
-        <strong>local map</strong> opens: its main villages, demo centre, junctions and local roads,
-        coloured and patterned by trust (green trusted, amber report too old, red blocked/unknown),
-        with the selected patient&rsquo;s route there and back. Because in a flood a ward may have no
-        internet, the map must not need it: everything is drawn from data stored in the app. Local
-        places are real planner nodes, so a Kamalia patient can be placed at the Kamalia centre, a
-        flooded within-city segment can reroute or honestly refuse, and referral to another town is
-        planned on the same graph.</p>
-      <p>Honest limits: centres are <strong>demo centres placed at real towns</strong>, not real
-        dialysis units; patients are fictional; village names are sourced from tehsil union-council
-        lists but local positions are an approximate demo layout; corridor lines are approximate, not
-        turn-by-turn navigation; river lines are approximate context. The planner graph and trust
-        rules &mdash; not the picture &mdash; decide safety. Any hospital anywhere can copy the
-        hierarchical region file, replace names/coordinates/centres, and get the same two-level map
-        with no code change: <code>docs/MAP_DATA.md</code> and <code>docs/HOSPITAL_ADOPTION.md</code>.</p>
+      <p>The <strong>Map tab</strong> is specially made for viewing, zooming and stretching the map.
+        It shows <strong>one selected city at a time</strong> (Sahiwal by default): that city&rsquo;s
+        villages/areas spread out on a readable schematic layout, its dialysis centres, patient
+        home pins with codes (red = act now), local road status, and the selected patient&rsquo;s
+        route home &rarr; centre. Other towns are selectable, and referral towns appear only as
+        small arrows at the edge &mdash; no long lines squeezing villages into a corner. Because
+        in a flood a ward may have no internet, the map must not need it: everything is drawn
+        offline from data stored in the app. Local places are real planner nodes, so a Kamalia
+        patient is placed at the Kamalia centre first, a flooded within-city segment can reroute
+        or honestly refuse, and referral to another city is planned on the same graph only when
+        local treatment is impossible.</p>
+      <p>Feed the data without code: patient home area/address/phone/schedule and centre
+        name/area/machines/power/water by form or plain Excel/CSV templates for non-technical
+        staff. Honest limits: centres are <strong>demo centres</strong>, not real dialysis units;
+        patients, addresses and phones are fictional; village names are sourced from tehsil
+        union-council lists but layout positions are approximate for readability, not navigation.
+        The planner graph and trust rules &mdash; not the picture &mdash; decide safety. Any ward
+        anywhere can use one city file per ward: <code>docs/CITY_FOCUS.md</code>,
+        <code>docs/MAP_DATA.md</code> and <code>docs/HOSPITAL_ADOPTION.md</code>.</p>
     </section>
 
     <section class="card prose" aria-labelledby="ab-limits">
@@ -471,7 +508,7 @@
       <h3 id="ab-adopt">How a hospital could adopt it</h3>
       <p>Keep the planner core (rules &rarr; route search &rarr; scheduling &rarr; independent verification) and
         plug in your own edges: a region file for your places, roads, centres, machines and session times;
-        patient codes from your list; road reports from your staff (non-technical gatherers
+        patient registry (code, home area/address, phone, schedule) and centre data fed by form or Excel/CSV; road reports from your staff (non-technical gatherers
         fill a plain Excel template with place names and send the file in &mdash; no JSON, no internet)
         or an authority feed; your own travel-time
         or follow-up models behind the documented adapter interfaces. Before any real use: clinical review
@@ -508,9 +545,21 @@
     <div class="field"><label for="f-id">Patient code</label>
       <input id="f-id" name="id" required maxlength="5" autocomplete="off" aria-describedby="err-id">
       <p class="err" id="err-id"></p></div>
-    <div class="field"><label for="f-home">Home village</label>
+    <div class="field"><label for="f-home">Home area / village</label>
       <select id="f-home" name="home" required aria-describedby="err-home"></select>
       <p class="err" id="err-home"></p></div>
+    <div class="field"><label for="f-address">Home address / landmark (authorised roles only)</label>
+      <input id="f-address" name="address" maxlength="160" autocomplete="off" aria-describedby="err-address">
+      <p class="err" id="err-address"></p></div>
+    <div class="field"><label for="f-landmark">Landmark (optional)</label>
+      <input id="f-landmark" name="landmark" maxlength="100" autocomplete="off" aria-describedby="err-landmark">
+      <p class="err" id="err-landmark"></p></div>
+    <div class="field"><label for="f-phone-number">Phone number (authorised roles only)</label>
+      <input id="f-phone-number" name="phone_number" maxlength="24" autocomplete="off" aria-describedby="err-phone_number">
+      <p class="err" id="err-phone_number"></p></div>
+    <div class="field"><label for="f-schedule">Dialysis schedule (e.g. Mon/Wed/Fri)</label>
+      <input id="f-schedule" name="schedule" maxlength="80" autocomplete="off" aria-describedby="err-schedule">
+      <p class="err" id="err-schedule"></p></div>
     <div class="field"><label for="f-group">Infection group</label>
       <select id="f-group" name="group" required aria-describedby="err-group">
         <option value="general">general</option><option value="hbv">hbv</option><option value="hcv">hcv</option>
