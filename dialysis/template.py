@@ -259,6 +259,23 @@ CENTRE_INSTRUCTIONS = [
 
 def _patient_rows(world):
     rows = [PATIENT_COLUMNS]
+    if not world.patients:
+        # Region with no patients yet (e.g. Dadu example): show clearly
+        # fictional example rows at real places so staff see how to fill it.
+        homes = [place for code, place in world.places.items()
+                 if code not in world.centres][:8]
+        groups = ["general", "hcv", "general", "hbv"]
+        vehicles = ["car", "rickshaw", "tractor", "car"]
+        for i, place in enumerate(homes, 1):
+            label = place.get("label", "")
+            rows.append([f"P{i:02d}", label, f"Demo house {i}, {label}",
+                         f"0300-00000{i:02d}" if i % 3 else "",
+                         "yes" if i % 3 else "no", groups[(i - 1) % 4],
+                         vehicles[(i - 1) % 4],
+                         "today" if i % 2 else "tomorrow",
+                         "yes" if i % 4 == 0 else "no",
+                         "Mon/Wed/Fri" if i % 2 else "Tue/Thu/Sat"])
+        return rows
     for p in world.patients:
         home = world.places.get(p["home"], {}).get("label", p["home"])
         rows.append([p["id"], home, p.get("address", ""), p.get("phone_number", ""),

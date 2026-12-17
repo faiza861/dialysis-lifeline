@@ -1,1 +1,9 @@
 ﻿Patient code,Home area/village,Address/landmark,Phone number,Can phone? (yes/no),Infection group,Vehicle,Due (today/tomorrow),Doctor approved early? (yes/no),Schedule
+P01,Johi,"Demo house 1, Johi",0300-0000001,yes,general,car,today,no,Mon/Wed/Fri
+P02,Mehar,"Demo house 2, Mehar",0300-0000002,yes,hcv,rickshaw,tomorrow,no,Tue/Thu/Sat
+P03,Khairpur Nathan Shah,"Demo house 3, Khairpur Nathan Shah",,no,general,tractor,today,no,Mon/Wed/Fri
+P04,Phulji Station,"Demo house 4, Phulji Station",0300-0000004,yes,hbv,car,tomorrow,yes,Tue/Thu/Sat
+P05,Sita Road,"Demo house 5, Sita Road",0300-0000005,yes,general,car,today,no,Mon/Wed/Fri
+P06,Kakar,"Demo house 6, Kakar",,no,hcv,rickshaw,tomorrow,no,Tue/Thu/Sat
+P07,Radhan,"Demo house 7, Radhan",0300-0000007,yes,general,tractor,today,no,Mon/Wed/Fri
+P08,Wahi Pandhi,"Demo house 8, Wahi Pandhi",0300-0000008,yes,hbv,car,tomorrow,yes,Tue/Thu/Sat

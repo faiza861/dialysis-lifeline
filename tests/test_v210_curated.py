@@ -38,6 +38,16 @@ class CuratedCitiesTest(unittest.TestCase):
         self.assertIn("Johi", labels)
         self.assertEqual(len(world.centres), 2)
 
+    def test_dadu_patients_template_has_example_rows(self):
+        from dialysis.region import load_region
+        from dialysis.template import patient_template_csv
+        world, _sessions = load_region(
+            str(ROOT / "sample" / "dadu_city_region_EXAMPLE.json"))
+        text = patient_template_csv(world).decode("utf-8-sig")
+        self.assertIn("P01,Johi", text)
+        self.assertIn("Demo house", text)
+        self.assertGreaterEqual(len(text.strip().splitlines()), 9)
+
 
 def city_layout(places):
     """Replica of static/app.js cityLayout (v2.10 radii)."""
