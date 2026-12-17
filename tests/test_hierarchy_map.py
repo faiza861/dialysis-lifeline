@@ -137,15 +137,15 @@ class HierarchicalRegionFile(unittest.TestCase):
 
 
 class FrontendHierarchy(unittest.TestCase):
-    def test_frontend_has_two_level_offline_map(self):
+    def test_frontend_has_city_focused_offline_map(self):
         js = (ROOT / "static" / "app.js").read_text()
         html = (ROOT / "static" / "index.html").read_text()
         css = (ROOT / "static" / "style.css").read_text()
-        for needle in ("openLocalMap", "closeLocalMap", "map-back",
-                       "Back to district map", "District view",
-                       "local map", "townStats", "act now",
-                       "Show route on local map", "Bunga Hayat",
-                       "Malka Hans"):
+        for needle in ("openLocalMap", "view-map", "map-full",
+                       "Open full city map", "one city at a time",
+                       "city map", "townStats", "act now",
+                       "Show route on city map", "patient-pin",
+                       "referral", "Bunga Hayat", "Malka Hans"):
             self.assertIn(needle, js + html + css, needle)
         # still zero internet: no tiles and no external hosts anywhere in
         # the frontend (the SVG namespace string is not a network request)

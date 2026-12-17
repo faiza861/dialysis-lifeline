@@ -53,7 +53,7 @@ class ServerCase(unittest.TestCase):
 
 
 def patient(**changes):
-    p = dict(id="P11", home="V4", group="general", due_day=0, early_ok=False,
+    p = dict(id="P13", home="V4", group="general", due_day=0, early_ok=False,
              vehicle="car", phone="yes")
     p.update(changes)
     return p
@@ -79,7 +79,7 @@ class Pages(ServerCase):
         for key in ("summary", "places", "roads", "patients", "plan_id", "sync", "warnings",
                     "villages", "timing", "notice"):
             self.assertIn(key, state)
-        self.assertEqual(state["summary"]["placed"], 9)
+        self.assertEqual(state["summary"]["placed"], 11)
         self.assertEqual(state["summary"]["unplaced"], 1)
         self.assertIn("FICTIONAL", state["notice"])
 
@@ -129,12 +129,12 @@ class PatientApi(ServerCase):
     def test_add_edit_delete(self):
         status, body, _ = self.call("POST", "/api/patients", patient())
         self.assertEqual(status, 200)
-        self.assertEqual(body["state"]["summary"]["total"], 11)
-        status, body, _ = self.call("PUT", "/api/patients/P11", patient(home="V1"))
+        self.assertEqual(body["state"]["summary"]["total"], 13)
+        status, body, _ = self.call("PUT", "/api/patients/P13", patient(home="V1"))
         self.assertEqual(status, 200)
-        self.assertEqual(next(p for p in body["state"]["patients"] if p["id"] == "P11")["home"], "V1")
-        status, body, _ = self.call("DELETE", "/api/patients/P11", {})
-        self.assertEqual(body["state"]["summary"]["total"], 10)
+        self.assertEqual(next(p for p in body["state"]["patients"] if p["id"] == "P13")["home"], "V1")
+        status, body, _ = self.call("DELETE", "/api/patients/P13", {})
+        self.assertEqual(body["state"]["summary"]["total"], 12)
 
     def test_validation_errors_come_back_per_field(self):
         status, body, _ = self.call("POST", "/api/patients",
@@ -158,9 +158,9 @@ class ApprovalAndReports(ServerCase):
         self.assertEqual(body["state"]["summary"]["approved"], 1)
         self.assertEqual(self.call("POST", "/api/approve-all", {"plan_id": "stale"})[0], 409)
         status, body, _ = self.call("POST", "/api/approve-all", {"plan_id": body["state"]["plan_id"]})
-        self.assertEqual(body["state"]["summary"]["approved"], 9)  # P09 cannot be placed in the demo
+        self.assertEqual(body["state"]["summary"]["approved"], 11)  # P09 cannot be placed in the demo
         status, body, _ = self.call("POST", "/api/unapprove", {"patient": p["id"]})
-        self.assertEqual(body["state"]["summary"]["approved"], 8)
+        self.assertEqual(body["state"]["summary"]["approved"], 10)
 
     def test_staff_report_changes_the_plan(self):
         # flood every road out of Kot Pathana (P03's village): P03 drops out
@@ -168,7 +168,7 @@ class ApprovalAndReports(ServerCase):
             self.call("POST", "/api/reports", dict(a=a, b=b, status="blocked"))
         status, body, _ = self.call("POST", "/api/reports", dict(a="KAM2", b="KAM3", status="blocked"))
         self.assertEqual(status, 200)
-        self.assertEqual(body["state"]["summary"]["placed"], 8)  # P03 cut off + P09 demo-unplaced
+        self.assertEqual(body["state"]["summary"]["placed"], 10)  # P03 cut off + P09 demo-unplaced
 
     def test_bad_report_is_400_with_a_message(self):
         status, body, _ = self.call("POST", "/api/reports", dict(a="V2", b="C1", status="flooded"))
@@ -193,7 +193,7 @@ class ApprovalAndReports(ServerCase):
         self.assertEqual(status, 200)
         self.assertIn("attachment", resp.getheader("Content-Disposition"))
         self.assertIn("FICTIONAL", resp.getheader("Content-Disposition"))
-        self.assertEqual(len(list(csv.DictReader(io.StringIO(text)))), 10)
+        self.assertEqual(len(list(csv.DictReader(io.StringIO(text)))), 12)
 
     def test_compare_endpoint(self):
         status, body, _ = self.call("GET", "/api/compare?patient=P01")

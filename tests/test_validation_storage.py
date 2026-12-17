@@ -15,8 +15,9 @@ VILLAGES = demo_world().villages()
 
 
 def good(**changes):
-    p = dict(id="P11", home="V1", group="general", due_day=0, early_ok=False,
-             vehicle="car", phone="yes")
+    p = dict(id="P13", home="V1", group="general", due_day=0, early_ok=False,
+             vehicle="car", phone="yes", address="", landmark="",
+             phone_number="", schedule="")
     p.update(changes)
     return p
 
@@ -32,7 +33,7 @@ def errors_for(raw, **kw):
 
 class PatientValidation(unittest.TestCase):
     def test_valid_patient_is_accepted_and_id_normalised(self):
-        self.assertEqual(validate_patient(good(id=" p11 "), VILLAGES)["id"], "P11")
+        self.assertEqual(validate_patient(good(id=" p13 "), VILLAGES)["id"], "P13")
 
     def test_each_bad_field_gets_its_own_message(self):
         bad = good(id="Ali Khan", home="J1", group="flu", due_day=2,
@@ -75,7 +76,7 @@ class PatientValidation(unittest.TestCase):
             validate_patient_list("nope", VILLAGES)
 
     def test_demo_patients_are_all_valid(self):
-        self.assertEqual(len(validate_patient_list(demo_patients(), VILLAGES)), 10)
+        self.assertEqual(len(validate_patient_list(demo_patients(), VILLAGES)), 12)
 
 
 class StorageTests(unittest.TestCase):
@@ -88,7 +89,7 @@ class StorageTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_defaults_when_nothing_saved(self):
-        self.assertEqual(len(self.store.load_patients()), 10)
+        self.assertEqual(len(self.store.load_patients()), 12)
         self.assertEqual(self.store.load_reports(), {})
         self.assertEqual(self.store.load_approvals(), {})
 
@@ -107,14 +108,14 @@ class StorageTests(unittest.TestCase):
     def test_corrupt_file_is_kept_aside_with_a_warning_and_defaults_load(self):
         self.dir.mkdir()
         (self.dir / "patients.json").write_text("{ not json", encoding="utf-8")
-        self.assertEqual(len(self.store.load_patients()), 10)
+        self.assertEqual(len(self.store.load_patients()), 12)
         self.assertTrue(self.store.warnings)
         self.assertEqual(len(list(self.dir.glob("patients.json.corrupt-*"))), 1)
         self.assertFalse((self.dir / "patients.json").exists())
 
     def test_invalid_patient_in_saved_file_quarantines_the_file(self):
         self.store.save_patients([good(group="flu")])
-        self.assertEqual(len(self.store.load_patients()), 10)
+        self.assertEqual(len(self.store.load_patients()), 12)
         self.assertTrue(self.store.warnings)
 
     def test_bad_approvals_and_reports_files_are_handled(self):
@@ -128,7 +129,7 @@ class StorageTests(unittest.TestCase):
     def test_reset_removes_saved_data(self):
         self.store.save_patients([good()])
         self.store.reset()
-        self.assertEqual(len(self.store.load_patients()), 10)
+        self.assertEqual(len(self.store.load_patients()), 12)
 
 
 def sample_rows():
