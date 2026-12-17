@@ -22,6 +22,10 @@
     POST   /api/login, /api/logout, /api/password
     GET    /api/audit              admin only: the audit log and whether its chain is intact
     POST   /api/centres            update a centre's power / water / machines out of service
+    POST   /api/patients/import    import patient registry Excel/CSV (all-or-nothing)
+    POST   /api/centres/import     import centre data Excel/CSV (all-or-nothing)
+    POST   /api/centres/profile    feed centre name/area/machines
+    GET    /api/patients-template.xlsx|.csv, /api/centres-template.xlsx|.csv
 
 Login is required when the server is started with accounts (live mode). Without
 accounts (demo mode, fictional data, this computer only) nobody has to log in.
@@ -106,6 +110,9 @@ def load_results(results_dir):
 NEEDS = {("POST", "/api/patients"): "patients", ("POST", "/api/reports"): "report",
          ("POST", "/api/reports/import"): "report", ("POST", "/api/sync"): "report",
          ("POST", "/api/centres"): "report", ("POST", "/api/approve"): "approve",
+         ("POST", "/api/patients/import"): "patients",
+         ("POST", "/api/centres/import"): "report",
+         ("POST", "/api/centres/profile"): "report",
          ("POST", "/api/approve-all"): "approve", ("POST", "/api/unapprove"): "approve",
          ("POST", "/api/reset"): "reset"}
 PUBLIC_API = {"/api/login", "/api/me"}
@@ -234,7 +241,7 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 else:
                     self.route_change(method, url.path, self.read_json(
                         config.MAX_IMPORT_REQUEST_BYTES
-                        if url.path == "/api/reports/import" else None), who)
+                        if url.path.endswith("/import") else None), who)
             except AuthError as error:
                 self.send_json(400, dict(error=str(error)))
             except HttpError as error:
@@ -271,6 +278,13 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
             if not allowed(who["role"], permission):
                 raise HttpError(403, "Your role is not allowed to do this.")
 
+        def masked(self, who):
+            """Live viewers never receive home address/landmark/phone number."""
+            return security is not None and who and who["role"] == "viewer"
+
+        def state_for(self, who):
+            return planner.plan(mask_private=self.masked(who))
+
         def route_get(self, url, who):
             if url.path == "/healthz":
                 return self.send_json(200, dict(ok=True))
@@ -289,8 +303,10 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
             elif url.path == "/api/state":
                 self.require(who, "view")
                 if self.headers.get("X-Background") != "1":
-                    self.audit(who, "plan_view")   # who opened patient records (not auto-refresh)
-                self.send_json(200, planner.plan())
+                    self.audit(who, "plan_view",
+                               detail="address masked (viewer)" if self.masked(who)
+                               else "authorised role; address fields included")
+                self.send_json(200, self.state_for(who))
             elif url.path == "/api/compare":
                 self.require(who, "view")
                 pid = (parse_qs(url.query).get("patient") or [None])[0]
@@ -302,14 +318,30 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                     raise HttpError(404, "No saved simulation results yet. Run: python run_experiments.py")
                 self.send_json(200, data)
             elif url.path in ("/api/road-reports-template.xlsx",
-                              "/api/road-reports-template.csv"):
-                self.require(who, "view")   # blank template for data gatherers; no patient data
+                              "/api/road-reports-template.csv",
+                              "/api/patients-template.xlsx",
+                              "/api/patients-template.csv",
+                              "/api/centres-template.xlsx",
+                              "/api/centres-template.csv"):
+                # Patient template contains current registry rows: authorised
+                # roles only (never viewer). Road/centre templates: no patient data.
+                if "patients-template" in url.path:
+                    self.require(who, "patients")
+                    self.audit(who, "patients_template_download")
+                else:
+                    self.require(who, "view")
                 kind = url.path.rsplit(".", 1)[1]
-                self.send(200, planner.road_template(kind),
+                if "patients-template" in url.path:
+                    data, fname = planner.patient_template(kind), "patients_template"
+                elif "centres-template" in url.path:
+                    data, fname = planner.centre_template(kind), "centres_template"
+                else:
+                    data, fname = planner.road_template(kind), "road_reports_template"
+                self.send(200, data,
                           "application/vnd.openxmlformats-officedocument."
                           "spreadsheetml.sheet" if kind == "xlsx" else "text/csv",
                           [("Content-Disposition",
-                            f'attachment; filename="road_reports_template.{kind}"')])
+                            f'attachment; filename="{fname}.{kind}"')])
             elif url.path == "/api/plan.csv":
                 self.require(who, "export")   # least privilege: viewers cannot take records out
                 self.audit(who, "export_csv")
@@ -332,7 +364,7 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
 
         def route_change(self, method, path, body, who):
             def done(message):
-                self.send_json(200, dict(message=message, state=planner.plan()))
+                self.send_json(200, dict(message=message, state=self.state_for(who)))
 
             # ---- accounts ----
             if method == "POST" and path == "/api/login":
@@ -392,7 +424,7 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 result = planner.sync()
                 self.audit(who, "sync", detail="ok" if result["ok"] else "failed")
                 return self.send_json(200, dict(message=result["message"], ok=result["ok"],
-                                                state=planner.plan()))
+                                                state=self.state_for(who)))
             if path == "/api/centres":
                 self.need(body, "centre", "power", "water")
                 planner.set_centre_status(body["centre"], body["power"], body["water"],
@@ -401,6 +433,29 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                            f"power={body['power']} water={body['water']} "
                            f"down={body.get('machines_down', [])}")
                 return done(f"Status of {body['centre']} saved.")
+            if path in ("/api/patients/import", "/api/centres/import"):
+                if not (isinstance(body, dict) and "content_base64" in body):
+                    raise HttpError(400, "Please choose an Excel (.xlsx) or CSV file.")
+                try:
+                    data = base64.b64decode(body["content_base64"], validate=True)
+                except (binascii.Error, ValueError, TypeError):
+                    raise HttpError(400, "That file could not be read.") from None
+                filename = str(body.get("filename") or "")
+                if path == "/api/patients/import":
+                    count = planner.import_patients_file(filename, data)
+                    self.audit(who, "patients_import",
+                               detail=f"{count} patients (values not logged)")
+                    return done(f"{count} patients imported. Existing codes were updated.")
+                count = planner.import_centres_file(filename, data)
+                self.audit(who, "centres_import", detail=f"{count} centres")
+                return done(f"{count} centres imported.")
+            if path == "/api/centres/profile":
+                self.need(body, "centre", "name", "area", "machines")
+                planner.set_centre_profile(body["centre"], body["name"],
+                                           body["area"], body["machines"])
+                self.audit(who, "centre_profile", body["centre"],
+                           f"{len(body['machines'])} machines")
+                return done(f"Centre {body['centre']} data saved.")
             if path == "/api/approve":
                 self.need(body, "patient", "centre", "machine", "start")
                 planner.approve(body["patient"], body["centre"], body["machine"], body["start"])

@@ -21,8 +21,11 @@ from . import config, geo, ml
 from .export import plan_to_csv
 from .knowledge import build_facts, report_problem
 from .reports import apply_reports, merge_reports, road_keys_of, utc_now
-from .spreadsheet import SpreadsheetError, parse_spreadsheet
-from .template import template_csv, template_xlsx
+from .spreadsheet import (SpreadsheetError, parse_registry_spreadsheet,
+                          parse_spreadsheet)
+from .template import (centre_template_csv, centre_template_xlsx,
+                       patient_template_csv, patient_template_xlsx,
+                       template_csv, template_xlsx)
 from .scheduler import (build_domains, first_come, schedule, score, slot_key,
                         solve_csp, solve_ga)
 from .search import build_graph, search
@@ -71,17 +74,40 @@ class Planner:
     def build_world(self, now):
         world = self.template()
         world.patients = self.storage.load_patients()
+        self._apply_centre_profiles(world)
         self._apply_centre_status(world)
         apply_reports(world, self.storage.load_reports(), now)
         return world
 
+    def _apply_centre_profiles(self, world):
+        """Staff-fed centre name/area/machines (form or Excel, v2.9)."""
+        for cid, centre in world.centres.items():
+            centre.setdefault("name", world.places.get(cid, {}).get("label", cid))
+            centre.setdefault("area", centre["name"])
+        for cid, prof in self.storage.load_centre_profiles().items():
+            if cid not in world.centres:
+                continue
+            centre = world.centres[cid]
+            if prof.get("name"):
+                centre["name"] = prof["name"]
+                world.places[cid]["label"] = prof["name"]
+            if prof.get("area"):
+                centre["area"] = prof["area"]
+            centre["machines"] = dict(prof["machines"])
+
     def _apply_centre_status(self, world):
         """Staff-entered power / water / out-of-service machines."""
+        for centre in world.centres.values():
+            centre["all_machines"] = dict(centre["machines"])
+            centre.setdefault("down", [])
         for cid, st in self.storage.load_centre_status().items():
+            if cid not in world.centres:
+                continue
             centre = world.centres[cid]
             centre["power"], centre["water"] = st["power"], st["water"]
-            centre["down"] = list(st["machines_down"])
-            for mid in st["machines_down"]:
+            centre["down"] = [m for m in st["machines_down"]
+                              if m in centre["all_machines"]]
+            for mid in centre["down"]:
                 centre["machines"].pop(mid, None)
 
     # ------------------------------------------------------------- plan ----
@@ -127,14 +153,24 @@ class Planner:
     def _row(self, world, facts, models, p, plan, fixed, invalid, domains, reasons, approvals):
         pid = p["id"]
         detail = self._follow_up_detail(world, facts, models, p)
+        home_place = world.places.get(p["home"], {})
         row = dict(id=pid, home=p["home"], group=p["group"], vehicle=p["vehicle"],
                    phone=p["phone"], due_day=p["due_day"], early_ok=p["early_ok"],
+                   home_label=home_place.get("label", p["home"]),
+                   city=home_place.get("parent") or p["home"],
+                   address=p.get("address", ""), landmark=p.get("landmark", ""),
+                   phone_number=p.get("phone_number", ""),
+                   schedule=p.get("schedule", ""),
                    call=detail["flag"], call_detail=detail)
         o = plan.get(pid)
         if o:
             row.update(
                 status="approved" if pid in fixed else "suggested",
                 centre=o["centre"], machine=o["machine"], start=o["start"],
+                centre_name=world.centres[o["centre"]].get("name", o["centre"]),
+                centre_area=world.centres[o["centre"]].get("area", ""),
+                local_centre=bool(o.get("local")),
+                referral=not bool(o.get("local")),
                 day="Today" if o["start"] < 24 else "Tomorrow",
                 clock=f"{o['start'] % 24:02d}:00", time=slot_label(o["start"]),
                 route=o["route"], back=o["back"], minutes=round(o["minutes"], 1),
@@ -170,7 +206,12 @@ class Planner:
         return dict(
             objective=("Safety first: only trusted (fresh, open) roads shallow enough for "
                        f"a {p['vehicle']}, there and back; among safe options the planner "
-                       "places the most patients, then least total travel."),
+                       "places the most patients, then prefers a centre in the patient's "
+                       "own city, then least travel. "
+                       + ("This centre is in the patient's own city."
+                          if option.get("local") else
+                          "REFERRAL outside the patient's city: no local centre had a "
+                          "safe, suitable, free slot.")),
             roads_used=sorted(set(used)),
             oldest_report_hours=max(ages) if ages else None,
             report_age_limit_hours=config.MAX_REPORT_AGE_HOURS,
@@ -195,12 +236,22 @@ class Planner:
             vehicle=p["vehicle"], road_risk="high" if risky else "low",
             phone=p["phone"], distance="far" if nearest > 8 else "near"))
 
-    def plan(self):
-        """Everything the dashboard shows, as JSON-friendly data."""
+    def plan(self, mask_private=False):
+        """Everything the dashboard shows, as JSON-friendly data.
+
+        mask_private (live viewer role): home address/landmark/phone number
+        are replaced before leaving the server. Demo data is fictional and
+        shown so the registry workflow can be demonstrated.
+        """
         with self.lock:
             now = self.now()
             c = self._compute(now)
             rows, world = c["rows"], c["world"]
+            if mask_private:
+                rows = [dict(r, address="••• hidden for viewer" if r.get("address") else "",
+                             landmark="•••" if r.get("landmark") else "",
+                             phone_number="•••" if r.get("phone_number") else "")
+                        for r in rows]
             count = lambda status: sum(r["status"] == status for r in rows)
             placed = count("approved") + count("suggested")
             meta = self.storage.load_meta()
@@ -221,7 +272,9 @@ class Planner:
                 map=geo.map_block([dict(name=n, **p) for n, p in world.places.items()]),
                 centres={cid: dict(power=v["power"], water=v["water"],
                                    machines=v["machines"], down=v.get("down", []),
-                                   all_machines=self.template().centres[cid]["machines"])
+                                   name=v.get("name", cid), area=v.get("area", ""),
+                                   city=world.places.get(cid, {}).get("parent") or cid,
+                                   all_machines=v.get("all_machines", v["machines"]))
                          for cid, v in world.centres.items()},
                 roads=roads, patients=rows, plan_id=self._plan_id(rows),
                 sync=dict(configured=bool(self.sync_url), host=self._sync_host(),
@@ -245,8 +298,10 @@ class Planner:
                 method=c["method"],
                 deterministic=("Same data in, same plan out: fixed seeds, sorted options "
                                "and explicit tie-breaking."),
-                objective=("Most patients placed safely first, then least total travel; "
-                           "unsafe options are never in the domain."),
+                objective=("Most patients placed safely first, then a centre in the "
+                           "patient's own city, then least travel; referral outside "
+                           "the city only if local is impossible. Unsafe options are "
+                           "never in the domain."),
                 verification=state["verification"],
                 data_freshness=dict(
                     trusted_roads=sum(r["trusted"] for r in roads), total_roads=len(roads),
@@ -312,10 +367,34 @@ class Planner:
         """One saved patient (a copy), or None."""
         return next((dict(p) for p in self.storage.load_patients() if p["id"] == pid), None)
 
+    def _effective_world(self):
+        world = self.template()
+        self._apply_centre_profiles(world)
+        return world
+
+    def set_centre_profile(self, cid, name, area, machines):
+        """Feed centre data: name, area, machines/groups (v2.9)."""
+        with self.lock:
+            if cid not in self.template().centres:
+                raise NotFound(f"There is no centre {cid}.")
+            if not isinstance(name, str) or len(name.strip()) > 120:
+                raise ValueError("Centre name must be text of at most 120 characters.")
+            if not isinstance(area, str) or len(area.strip()) > 120:
+                raise ValueError("Centre area must be text of at most 120 characters.")
+            if (not isinstance(machines, dict) or not machines or len(machines) > 60
+                    or not all(isinstance(m, str) and 1 <= len(m) <= 32
+                               and g in config.GROUPS for m, g in machines.items())):
+                raise ValueError("Machines must map machine codes to general, hbv or hcv.")
+            profiles = self.storage.load_centre_profiles()
+            profiles[cid] = dict(name=name.strip(), area=area.strip(),
+                                 machines=dict(machines))
+            self.storage.save_centre_profiles(profiles)
+            return profiles[cid]
+
     def set_centre_status(self, cid, power, water, machines_down):
         """Staff report a power cut, no water, or machines out of service."""
         with self.lock:
-            centres = self.template().centres
+            centres = self._effective_world().centres
             if cid not in centres:
                 raise NotFound(f"There is no centre {cid}.")
             if not isinstance(power, bool) or not isinstance(water, bool):
@@ -391,6 +470,63 @@ class Planner:
         """The blank/example template for data gatherers, for THIS map."""
         world = self.template()
         return template_xlsx(world) if kind == "xlsx" else template_csv(world)
+
+    def patient_template(self, kind):
+        world = self._effective_world()
+        world.patients = self.storage.load_patients()
+        return patient_template_xlsx(world) if kind == "xlsx" \
+            else patient_template_csv(world)
+
+    def centre_template(self, kind):
+        world = self._effective_world()
+        return centre_template_xlsx(world) if kind == "xlsx" \
+            else centre_template_csv(world)
+
+    def import_patients_file(self, filename, data):
+        """Excel/CSV patient registry import. All-or-nothing; returns count.
+
+        Existing codes are updated (approval cleared), new codes added.
+        Address/phone values are stored, never written to the audit log.
+        """
+        with self.lock:
+            incoming = parse_registry_spreadsheet(
+                filename, data, self.template(), "patients")
+            patients = self.storage.load_patients()
+            by_id = {p["id"]: p for p in patients}
+            if len(set(by_id) | {p["id"] for p in incoming}) > config.MAX_PATIENTS:
+                raise SpreadsheetError(
+                    f"That would exceed {config.MAX_PATIENTS} patients; nothing imported.")
+            clean = [validate_patient(p, self.template().villages(),
+                                      set(), editing=p["id"]) for p in incoming]
+            for p in clean:
+                if p["id"] in by_id:
+                    patients[patients.index(by_id[p["id"]])] = p
+                    self._drop_approval(p["id"])
+                else:
+                    patients.append(p)
+            self.storage.save_patients(patients)
+            return len(clean)
+
+    def import_centres_file(self, filename, data):
+        """Excel/CSV centre data import. All-or-nothing; returns count."""
+        with self.lock:
+            profiles, status = parse_registry_spreadsheet(
+                filename, data, self.template(), "centres")
+            saved_profiles = self.storage.load_centre_profiles()
+            saved_profiles.update(profiles)
+            self.storage.save_centre_profiles(saved_profiles)
+            saved_status = self.storage.load_centre_status()
+            for cid, st in status.items():
+                old = saved_status.get(cid, {})
+                down = [m for m in old.get("machines_down", [])
+                        if m in profiles[cid]["machines"]]
+                if st["power"] and st["water"] and not down:
+                    saved_status.pop(cid, None)
+                else:
+                    saved_status[cid] = dict(power=st["power"], water=st["water"],
+                                             machines_down=down)
+            self.storage.save_centre_status(saved_status)
+            return len(profiles)
 
     def sync(self):
         with self.lock:
@@ -475,8 +611,9 @@ class Planner:
                 t0 = time.perf_counter()
                 plan, note = run()
                 seconds = time.perf_counter() - t0
-                placed, neg = score(plan)
-                scheduling.append(dict(method=name, placed=placed, total_minutes=round(-neg, 1),
+                placed, _neg = score(plan)
+                total = sum(o["minutes"] for o in plan.values())
+                scheduling.append(dict(method=name, placed=placed, total_minutes=round(total, 1),
                                        seconds=round(seconds, 3), note=note))
             return dict(
                 routing=dict(label=label, rows=routing),
