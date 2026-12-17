@@ -191,10 +191,12 @@ function renderFresh() {
 
 /* ------------------------------------------- navigation and theme ---- */
 
-const VIEWS = ["overview", "patients", "centres", "roads", "insights"];
+const VIEWS = ["overview", "patients", "centres", "roads", "insights", "about"];
+const viewStack = [];
 
-function showView(name, focus) {
+function showView(name, focus, isBack = false) {
   if (!VIEWS.includes(name)) name = "overview";
+  if (!isBack && view && view !== name) viewStack.push(view);
   view = name;
   document.querySelectorAll(".view").forEach((el) => { el.hidden = el.dataset.view !== name; });
   document.querySelectorAll("#nav a").forEach((a) => {
@@ -211,6 +213,10 @@ window.addEventListener("hashchange", () => {
 document.querySelector(".brand").addEventListener("click", (e) => { e.preventDefault(); showView("overview", true); });
 document.querySelectorAll("#nav a").forEach((a) => a.addEventListener("click", (e) => {
   e.preventDefault(); showView(a.dataset.view, true);
+}));
+/* Back button on every non-overview page: previous page, else Overview. */
+document.querySelectorAll("[data-back]").forEach((b) => b.addEventListener("click", () => {
+  showView(viewStack.pop() || "overview", true, true);
 }));
 
 function renderNav() {
@@ -325,6 +331,24 @@ function renderCheck() {
     fresh,
     ...(v.ok ? [] : [h("ul", {}, v.violations.map((x) => h("li", {}, `${x.patient || "Plan"}: ${x.message}`)))]));
   renderFresh();
+}
+
+function renderCredibility() {
+  const c = state.credibility, box = $("credibility-body");
+  if (!c || !box) return;
+  const f = c.data_freshness, v = c.verification;
+  box.replaceChildren(h("ul", { class: "cred-list" },
+    h("li", {}, h("strong", {}, "Independent check: "),
+      v.ok ? `passed — ${plural(v.checked, "placement")} re-checked against ${v.rules} safety rules.`
+           : "FAILED — do not approve until fixed."),
+    h("li", {}, h("strong", {}, "Road evidence: "),
+      `${f.trusted_roads} of ${f.total_roads} roads trusted; oldest trusted report `
+      + `${f.oldest_trusted_report_hours === null ? "—" : f.oldest_trusted_report_hours + " h"} `
+      + `(limit ${f.report_age_limit_hours} h); ${f.stale_or_unknown_refused} stale/unknown/blocked refused, not guessed.`),
+    h("li", {}, h("strong", {}, "Objective: "), c.objective),
+    h("li", {}, h("strong", {}, "Method: "), `${c.method}. ${c.deterministic}`),
+    h("li", {}, h("strong", {}, "Predictions: "), c.predictions),
+    h("li", {}, h("strong", {}, "Guarantee: "), c.guarantee)));
 }
 
 function renderFirstRun() {
@@ -527,6 +551,7 @@ function render() {
   renderEscalation();
   renderNav();
   renderCheck();
+  renderCredibility();
   renderFirstRun();
   renderWorkflow();
   renderSummary();
@@ -566,6 +591,8 @@ function renderRole() {
   $("print-head").textContent = `${state.region_name} · plan printed ${new Date().toLocaleString()}`
     + (me && me.user ? ` by ${me.user}` : "") + ` · SUGGESTIONS until approved by staff`;
   $("add").hidden = !can("patients");
+  $("csv").hidden = !can("export");       // least privilege: viewers cannot export records
+  $("wf-csv").hidden = !can("export");
   $("approve-all").hidden = !can("approve");
   $("sync").hidden = !can("report");
   document.querySelector("label.file").hidden = !can("report");
@@ -900,7 +927,9 @@ function renderDetail() {
     h("dt", {}, "Due"), h("dd", {}, dueLabel(p) + (p.due_day === 1 && p.early_ok ? " (doctor approved an early session)" : "")),
     h("dt", {}, "Phone"), h("dd", {}, p.phone === "yes" ? "staff can reach the patient" : "NO phone contact — use family / neighbour / community worker"),
     h("dt", {}, "Status"), h("dd", {}, badge(p.status)),
-    h("dt", {}, "Follow-up call"), h("dd", {}, `${p.call} (demo model trained on synthetic data — a reminder prompt only, staff decide)`));
+    h("dt", {}, "Follow-up call"), h("dd", {}, `${p.call}`
+      + (p.call_detail ? ` — model confidence: ${p.call_detail.confidence} (margin ${p.call_detail.margin}). ` : " ")
+      + "Advisory only: synthetic-data demo model, a reminder prompt that never overrides safety rules. Staff decide."));
   if (p.status === "approved" || p.status === "suggested") {
     box.replaceChildren(head, h("dl", { class: "kv" },
       h("dt", {}, "Centre"), h("dd", {}, `${p.centre}, machine ${p.machine}`),
@@ -914,7 +943,11 @@ function renderDetail() {
           `Machine ${p.machine} matches the ${p.group} infection group, the session fits the due day, `
           + "and both the outward and return routes use only trusted roads that are shallow enough "
           + `for a ${p.vehicle}. Round trip about ${mins(p.minutes)}.`),
-        h("p", { class: "hint" }, "This is a suggestion from the planner. Staff approve it, then phone the patient.")),
+        h("p", { class: "hint" }, "This is a suggestion from the planner. Staff approve it, then phone the patient."),
+        p.evidence ? h("p", { class: "hint" }, h("strong", {}, "Evidence: "), p.evidence.objective
+          + ` Roads used: ${p.evidence.roads_used.join(", ")}. Oldest report on this route: `
+          + `${p.evidence.oldest_report_hours} h (limit ${p.evidence.report_age_limit_hours} h).`
+          + (p.evidence.rejected.length ? ` Rejected alternatives: ${p.evidence.rejected.join("; ")}.` : "")) : null),
       approvalButton(p));
   } else {
     box.replaceChildren(head, h("p", {}, "This patient could not be placed safely:"),
@@ -1163,6 +1196,19 @@ $("reset").addEventListener("click", async () => {
   }
 });
 
+/* Export warning: the CSV contains the patient plan. Confirm before it leaves the app. */
+for (const id of ["csv", "wf-csv"]) {
+  $(id).addEventListener("click", async (e) => {
+    e.preventDefault();
+    const ok = await ask({ title: "Export the patient plan as CSV?",
+      message: (state && state.live
+        ? "This file contains patient codes, centres and session times. Store it only in an approved, encrypted location, never share it by personal email or messaging, and delete it when done. The export is recorded in the audit log."
+        : "Demo export: fictional patients only. In live mode this file would contain the real patient plan and must be stored securely."),
+      confirmText: "Export CSV" });
+    if (ok) window.location.href = "/api/plan.csv";
+  });
+}
+$("about-demo").addEventListener("click", () => showTourStep(0));
 $("print").addEventListener("click", () => window.print());
 $("wf-print").addEventListener("click", () => window.print());
 $("wf-due").addEventListener("click", () => { showView("patients", true); });
@@ -1189,6 +1235,8 @@ const TOUR = [
     text: "Everything is only a suggestion until staff approve. Approve all lists every placement for checking, then print or export the plan as a paper fallback and phone each patient." },
   { view: "insights", target: "methods", title: "6 · Where the AI is (honestly)",
     text: "A* finds the fastest trusted route, CSP backtracking assigns machines and slots exactly under every safety rule, and small SVC / Random Forest models only prompt follow-up calls and estimate travel time. They are trained on synthetic data and never decide who is treated." },
+  { view: "about", target: "view-about", title: "7 · Project overview, limits and hospital adoption",
+    text: "The About page explains the whole project in plain words: the problem, how it works, what each AI part decides and never decides, safety and security, honest limits, and how a hospital could adopt it. No planner is 100% guaranteed — credibility is evidence, independent checking, labelled uncertainty, fail-safe refusal and staff approval." },
 ];
 let tourStep = -1;
 function showTourStep(i) {
