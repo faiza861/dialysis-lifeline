@@ -293,7 +293,7 @@ td.none { text-align: center; color: var(--muted); padding: 1.6rem .6rem; }
 .node.centre { fill: var(--centre-fill); }
 .node.junction { fill: var(--surface); }
 .node.problem { stroke: var(--bad-ink); stroke-width: 3.5; }
-.node-label { font-size: 10px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.node-label { font-size: 9px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
 .centre-cross { font-size: 15px; font-weight: 800; text-anchor: middle; fill: var(--bad-ink); pointer-events: none; }
 .town-label { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--ink); paint-order: stroke; stroke: var(--map-land); stroke-width: 4px; stroke-linejoin: round;
   paint-order: stroke; stroke: var(--map-land); stroke-width: 4px; pointer-events: none; }
@@ -534,3 +534,52 @@ table.audit td, table.audit th { font-size: .85rem; }
 .machine-counts input { width: 4.5rem; }
 .map-preview .card-head { align-items: center; }
 @media print { .map-tools, #open-map { display: none !important; } }
+
+/* v2.11 clarity: two-column diagram, tell-patient card, plain roads/centres */
+.col-head { font-size: 13px; font-weight: 800; fill: var(--muted); letter-spacing: .02em; }
+.road { stroke-width: 4.5; }
+.road-g.faded { opacity: .28; }
+.road-word { font-size: 10.5px; font-weight: 800; dominant-baseline: central; pointer-events: none; }
+.road-word.blocked { fill: #fff; }
+.road-word.unknown, .road-word.stale { fill: #fff; }
+.road-word-bg.blocked { fill: var(--blocked); }
+.road-word-bg.unknown { fill: var(--unknown); }
+.road-word-bg.stale { fill: var(--stale); }
+.centre-warn { font-size: 11.5px; font-weight: 800; fill: var(--bad-ink);
+  paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; pointer-events: none; }
+.referral-line { font-size: 11px; font-weight: 600; fill: var(--muted); pointer-events: none; }
+.check-line { display: flex; gap: .5rem; align-items: center; min-height: 44px;
+  font-size: .92rem; color: var(--muted); cursor: pointer; }
+.check-line input { width: 1.15rem; height: 1.15rem; flex: none; }
+.tell-card { border: 2px solid var(--brand-2); border-radius: var(--radius);
+  background: var(--info-bg); color: var(--info-ink); padding: .8rem 1rem; margin-bottom: .9rem; }
+.tell-card.act { border-color: var(--bad-ink); background: var(--bad-bg); color: var(--bad-ink); }
+.tell-card h4 { margin: 0 0 .4rem; font-size: 1.05rem; }
+.tell-list { margin: 0; padding-left: 1.3rem; display: grid; gap: .3rem; }
+.tell-card .hint { color: inherit; opacity: .85; margin: .5rem 0 0; }
+.centre-city { margin-top: 1rem; }
+.centre-city-h { font-size: 1.05rem; margin-bottom: .5rem; }
+.centre .status.good { color: var(--ok-ink); font-weight: 700; }
+.centre-edit { margin-top: .4rem; }
+.centre-edit summary { cursor: pointer; font-weight: 650; min-height: 44px;
+  display: flex; align-items: center; }
+.referral-centres { margin-top: 1.2rem; border-top: 1px dashed var(--line); padding-top: .6rem; }
+.referral-centres summary { cursor: pointer; font-weight: 650; min-height: 44px;
+  display: flex; align-items: center; }
+.road-howto { background: var(--surface-2); border: 1px solid var(--line);
+  border-radius: var(--radius); padding: .7rem 1rem; margin-bottom: .8rem; }
+.road-howto p { margin: .25rem 0; }
+.road-group { margin-top: 1rem; }
+.road-group h4 { margin: 0 0 .45rem; font-size: 1rem; }
+.road-group.blocked h4 { color: var(--bad-ink); }
+.road-group.unknown h4 { color: var(--warn-ink); }
+.road-group.clear h4 { color: var(--ok-ink); }
+.road-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+.road-row { display: flex; flex-wrap: wrap; gap: .4rem .8rem; align-items: center;
+  justify-content: space-between; border: 1px solid var(--line); border-left-width: 6px;
+  border-radius: 10px; padding: .5rem .8rem; background: var(--surface); }
+.road-row.ok { border-left-color: var(--trusted); }
+.road-row.blocked { border-left-color: var(--blocked); background: var(--bad-bg); }
+.road-row.unknown, .road-row.stale { border-left-color: var(--stale); background: var(--warn-bg); }
+.road-sentence { font-weight: 600; }
+@media print { .tell-card { border-color: #000; background: #fff; color: #000; } }

@@ -186,16 +186,17 @@
   <!-- =================== MAP =================== -->
   <div class="view" id="view-map" data-view="map" tabindex="-1" aria-labelledby="map-page-h" hidden>
     <button type="button" class="btn small back-btn" data-back aria-label="Back to previous page">&larr; Back</button>
-    <h2 id="map-page-h" class="view-title">City map &mdash; one city, its centres and patient homes</h2>
-    <p class="view-sub">Choose a city. Only that city is shown: villages/areas, dialysis centres,
-      patient home pins (area level), road status and the selected patient&rsquo;s route home &rarr; centre.
-      Referral towns are small arrows at the edge &mdash; no long lines across the map.</p>
+    <h2 id="map-page-h" class="view-title">City diagram &mdash; villages left, centres right</h2>
+    <p class="view-sub">Choose a city, then a patient. Read left to right: the patient&rsquo;s
+      village on the left, the dialysis centre on the right, and the road between them.
+      The blue line is the selected patient&rsquo;s route; the card beside the diagram says
+      exactly what to tell the patient.</p>
     <div class="grid2">
       <section class="card" aria-labelledby="map-h">
         <div class="card-head">
           <h3 id="map-h">Sahiwal city map (works offline)</h3>
           <div class="field inline">
-            <label for="pick">Show routes for</label>
+            <label for="pick">Patient (this city only)</label>
             <select id="pick"></select>
           </div>
         </div>
@@ -203,6 +204,9 @@
           <span id="map-crumb-text"><strong>City:</strong> choose one city &mdash; only that city is shown</span>
         </nav>
         <div class="map-towns" id="map-towns" role="group" aria-label="Choose a city"></div>
+        <p class="hint" id="pick-note"></p>
+        <label class="check-line"><input type="checkbox" id="map-all-roads">
+          Show all roads (advanced &mdash; normally only direct village-to-centre roads)</label>
         <p class="hint" id="map-note">Spread-out city layout for readability (approximate positions,
           labelled demo). Patient pins are at home-area level, never an exact house. No internet needed.</p>
         <div class="map-box" id="map-box">
@@ -217,24 +221,18 @@
           <div id="map-pop" class="map-pop" hidden></div>
         </div>
         <p id="map-desc" class="vh"></p>
-        <ul class="legend" aria-label="Map legend">
-          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route out" x1="2" y1="5" x2="38" y2="5"/></svg>Outward route</li>
-          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route back" x1="2" y1="5" x2="38" y2="5"/></svg>Return route</li>
-          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road ok" x1="2" y1="5" x2="38" y2="5"/></svg>Trusted open road (green)</li>
-          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road blocked" x1="2" y1="5" x2="38" y2="5"/></svg>Blocked (&times;)</li>
-          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road unknown" x1="2" y1="5" x2="38" y2="5"/></svg>Unknown (?)</li>
-          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road stale" x1="2" y1="5" x2="38" y2="5"/></svg>Report too old (!)</li>
-          <li><span class="pin-legend act"></span>Red pin (patient code) &mdash; act now: no safe slot or urgent follow-up</li>
-          <li><span class="pin-legend due"></span>Orange pin &mdash; due today, placed</li>
-          <li><span class="pin-legend ok"></span>Green pin &mdash; placed (due tomorrow / early approved)</li>
+        <ul class="legend" aria-label="Diagram legend">
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road ok" x1="2" y1="5" x2="38" y2="5"/></svg>Green = CLEAR road</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road blocked" x1="2" y1="5" x2="38" y2="5"/></svg>Red = BLOCKED, do not use</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route out" x1="2" y1="5" x2="38" y2="5"/></svg>Blue = selected patient going</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route back" x1="2" y1="5" x2="38" y2="5"/></svg>Orange = coming back</li>
+          <li><span class="pin-legend act"></span>Red pin = act now</li>
+          <li><span class="pin-legend due"></span>Orange pin = due today</li>
+          <li><span class="pin-legend ok"></span>Green pin = placed</li>
         </ul>
-        <p class="hint">One city at a time, spread out so villages do not squeeze together.
-          Tap a village/area, centre, patient pin or road for details. Use + / &minus;, Ctrl + scroll,
-          double-tap or pinch to zoom, drag to move, &#x2316; to reset, &#x26F6; to stretch full screen.
-          Green solid = trusted, amber dashed (!) = report too old, red dashed (&times;) = blocked,
-          grey dotted (?) = unknown. Roads that are not trusted are never used for any route.
-          Small arrows at the edge are referral towns only (not full maps). Only three city maps are shown in this demo: Sahiwal, Pakpattan and Kamalia.
-          Layout positions are approximate for readability, not navigation. No internet needed.</p>
+        <p class="hint">Tap a village, centre, patient pin or road for details.
+          Amber/grey roads are unknown or the report is too old &mdash; never used.
+          Simple diagram, not to scale, not navigation. Works with no internet.</p>
       </section>
 
       <div class="stack">
@@ -312,8 +310,13 @@
           <a class="btn" href="/api/centres-template.xlsx" download>Centre Excel template</a>
           <a class="btn" href="/api/centres-template.csv" download>Centre CSV template</a>
         </div></div>
-      <p class="hint">Feed each centre&rsquo;s name, area and machines/groups here or by Excel/CSV, and record a power cut, no water, or machines out of service. Patients are re-planned at once, and any approval that is no longer safe is flagged for review. The planner prefers a suitable centre in the patient&rsquo;s own city; referral outside only if local is impossible.</p>
-      <div id="centres" class="centres"></div>
+      <p class="hint">Only the three demo cities are shown: <strong>Sahiwal (3 centres),
+        Pakpattan (1) and Kamalia (1)</strong>. Each card says in plain words whether the
+        centre is working. Record a power cut, no water or a broken machine under
+        &ldquo;Edit centre data / status&rdquo; &mdash; patients are re-planned at once.</p>
+      <div id="centre-city-filters" class="chips" role="group" aria-label="Filter centres by city"></div>
+      <div id="centres"></div>
+      <details id="centres-referral" class="referral-centres"></details>
     </section>
   </div>
 
@@ -333,34 +336,26 @@
           <button type="button" id="reset" class="btn danger">Reset demo data</button>
         </div>
       </div>
-      <p class="hint"><strong>No online sync, by design:</strong> in a flood there may be no internet, and patient data should not need a server or account. Sharing files <em>is</em> the sync &mdash; Excel/CSV/JSON by USB stick, WhatsApp file or e-mail, imported here offline.</p>
-      <p class="hint">Road data gatherers do not need JSON: download the <strong>Excel template</strong>,
-      fill in plain columns (From place, To place, Road status, Water depth cm, Date, Time) using
-      place names as shown on the map, and send the file back by USB stick, WhatsApp file or e-mail.
-      Import it here &mdash; it works fully offline. If one row is wrong, nothing is imported and
-      the row and problem are named.</p>
-      <p class="hint">A report is trusted only if the road is <strong>open</strong> and the report is at most <span id="max-age">3</span> hours old. Blocked, unknown and old roads are never used.</p>
+      <div class="road-howto">
+        <p><strong>1.</strong> Pick your city below &mdash; only its roads are shown, in plain words.</p>
+        <p><strong>2.</strong> Green <strong>CLEAR</strong> = reported open within <span id="max-age">3</span> hours, can be used.
+          Red <strong>BLOCKED</strong> and amber <strong>UNKNOWN / TOO OLD</strong> = do not use.</p>
+        <p><strong>3.</strong> Heard fresh news? Press Clear / Blocked / Unknown on that road,
+          or import the Excel file from your road gatherers. <strong>No online sync, by design</strong> &mdash; sharing files by USB/WhatsApp/e-mail <em>is</em> the sync, no internet needed.</p>
+      </div>
 
       <div class="filters">
         <div class="field inline grow">
           <label for="road-search">Search roads</label>
-          <input id="road-search" type="search" placeholder="Place name, e.g. V1 or C2" autocomplete="off">
+          <input id="road-search" type="search" placeholder="Place name, e.g. Gulistan or Malka Hans" autocomplete="off">
         </div>
       </div>
-      <div id="road-filters" class="chips" role="group" aria-label="Filter roads by status"></div>
+      <div id="road-city-filters" class="chips" role="group" aria-label="Choose a city"></div>
+      <label class="check-line"><input type="checkbox" id="roads-all">
+        Show all towns&rsquo; roads (advanced)</label>
       <p id="road-count" class="hint" role="status"></p>
 
-      <div class="table-wrap">
-        <table id="roads-table" class="stackable">
-          <caption class="vh">Road reports</caption>
-          <thead><tr>
-            <th scope="col">Road</th><th scope="col">Status</th><th scope="col">Trusted?</th>
-            <th scope="col">Report age</th><th scope="col">Water</th><th scope="col">Closes</th>
-            <th scope="col">Source</th><th scope="col">Quick report</th>
-          </tr></thead>
-          <tbody id="roads"></tbody>
-        </table>
-      </div>
+      <div id="roads"></div>
       <p id="water-note" class="hint"></p>
 
       <form id="report-form" class="form-row" aria-labelledby="report-h">
@@ -368,7 +363,7 @@
         <div class="field"><label for="r-road">Road</label><select id="r-road" required></select></div>
         <div class="field"><label for="r-status">Status</label>
           <select id="r-status" required>
-            <option value="open">open</option><option value="blocked">blocked</option><option value="unknown">unknown</option>
+            <option value="open">Clear (open)</option><option value="blocked">Blocked</option><option value="unknown">Unknown</option>
           </select></div>
         <div class="field"><label for="r-water">Water depth in cm (optional)</label>
           <input id="r-water" type="number" min="0" max="500" step="1" inputmode="numeric"></div>
