@@ -39,28 +39,42 @@ EXAMPLE_ROWS = [
 EXAMPLE_DATE = date(2026, 12, 17)
 EXAMPLE_TIME = time(20, 40)
 
-INSTRUCTIONS = [
-    ["Road reports - how to fill this sheet (no computer knowledge needed)"],
-    [""],
-    ["1. One row = one road you checked. Write the place names exactly as on the map"],
-    ["   (see the 'Place names' sheet), for example:  Malka Hans  ->  Pakpattan demo centre"],
-    ["2. Road status: choose Open, Blocked or Unknown from the dropdown."],
-    ["3. Water depth cm: how deep the water is on the road, in centimetres (e.g. 25)."],
-    ["   Leave it blank if you do not know."],
-    ["4. Date like 17/12/2026 (day/month/year) and Time like 8:40 PM - the time you"],
-    ["   SAW the road, in Pakistan time. IMPORTANT: update the example date/time to"],
-    ["   today/now, because a report is only trusted for 3 hours."],
-    ["5. Reported by / Notes are optional. Timezone: leave blank for Pakistan time."],
-    ["6. Save the file and send it to the coordinator (USB stick, WhatsApp file or"],
-    ["   e-mail). The coordinator opens Roads > Import Excel/CSV/JSON. No internet"],
-    ["   is needed at any step."],
-    ["7. If one row is wrong, nothing is imported and the program names the row and"],
-    ["   the problem, so it can be fixed and sent again. Old .xls files: please"],
-    ["   Save As Excel Workbook (.xlsx) first."],
-    [""],
-    ["The 19 rows already filled in are EXAMPLES matching the demo map."],
-    ["Replace them with your own reports, or edit them and update the date/time."],
-]
+def _labels(world, kind):
+    return [place.get("label") or name for name, place in world.places.items()
+            if place.get("kind") == kind]
+
+
+def _codes(world, kind):
+    return [name for name, place in world.places.items()
+            if place.get("kind") == kind]
+
+
+def road_instructions(world, example_count):
+    """Instructions with examples from THIS region (Dadu gets Dadu names)."""
+    rows = _rows(world)
+    first = rows[1] if len(rows) > 1 else ["Village", "Centre"]
+    return [
+        ["Road reports - how to fill this sheet (no computer knowledge needed)"],
+        [""],
+        ["1. One row = one road you checked. Write the place names exactly as on the map"],
+        [f"   (see the 'Place names' sheet), for example:  {first[0]}  ->  {first[1]}"],
+        ["2. Road status: choose Open, Blocked or Unknown from the dropdown."],
+        ["3. Water depth cm: how deep the water is on the road, in centimetres (e.g. 25)."],
+        ["   Leave it blank if you do not know."],
+        ["4. Date like 17/12/2026 (day/month/year) and Time like 8:40 PM - the time you"],
+        ["   SAW the road, in Pakistan time. IMPORTANT: update the example date/time to"],
+        ["   today/now, because a report is only trusted for 3 hours."],
+        ["5. Reported by / Notes are optional. Timezone: leave blank for Pakistan time."],
+        ["6. Save the file and send it to the coordinator (USB stick, WhatsApp file or"],
+        ["   e-mail). The coordinator opens Roads > Import Excel/CSV/JSON. No internet"],
+        ["   is needed at any step."],
+        ["7. If one row is wrong, nothing is imported and the program names the row and"],
+        ["   the problem, so it can be fixed and sent again. Old .xls files: please"],
+        ["   Save As Excel Workbook (.xlsx) first."],
+        [""],
+        [f"The {example_count} rows already filled in are EXAMPLES for this map."],
+        ["Replace them with your own reports, or edit them and update the date/time."],
+    ]
 
 
 def _rows(world):
@@ -174,7 +188,7 @@ def template_xlsx(world):
     sheets = [("Road reports", _sheet_xml(_rows(world),
                                           [24, 26, 34, 16, 14, 12, 20, 24, 18],
                                           dropdown=True)),
-              ("Instructions", _sheet_xml(INSTRUCTIONS, [95], header=False, freeze=False)),
+              ("Instructions", _sheet_xml(road_instructions(world, len(_rows(world)) - 1), [95], header=False, freeze=False)),
               ("Place names", _sheet_xml(_place_rows(world), [34, 16, 14, 24]))]
     return _workbook(sheets)
 
@@ -223,38 +237,57 @@ def _workbook(sheets):
 
 
 # ------------------------------------------- patient / centre templates ----
-PATIENT_INSTRUCTIONS = [
-    ["Patients - how to fill this sheet (city registry, no computer knowledge needed)"],
-    [""],
-    ["1. One row = one patient. Patient code like P11 - NEVER a real name."],
-    ["2. Home area/village: write the name exactly as on the map (see 'Place names'),"],
-    ["   e.g. Gulistan, Chak 86/6.R, Malka Hans - or a code like SAH4."],
-    ["3. Address/landmark and phone number help staff reach the patient in a flood."],
-    ["   They are sensitive: only authorised staff see them, viewers see them masked,"],
-    ["   and they are never put in the exported plan CSV. Demo rows are fictional."],
-    ["4. Infection group: general, hbv or hcv. Vehicle: car, rickshaw or tractor."],
-    ["5. Due: today or tomorrow. Doctor approved early: yes only if a doctor approved."],
-    ["6. Schedule: e.g. Mon/Wed/Fri. Most patients dialyse 2-3 times a week;"],
-    ["   staff still follow up every patient every day in a crisis."],
-    ["7. Save and send to the coordinator (USB/WhatsApp/e-mail). Coordinator opens"],
-    ["   Patients > Import patients Excel/CSV. Works fully offline."],
-    ["8. If one row is wrong, nothing is imported and the row/problem is named."],
-    ["   Existing patient codes are updated; new codes are added."],
-]
-CENTRE_INSTRUCTIONS = [
-    ["Centres - how to fill this sheet (one row = one dialysis centre)"],
-    [""],
-    ["1. Centre code must be a centre already on the map (see 'Place names'),"],
-    ["   e.g. C1, CSAHN, CSAHS, CPAK. A brand-new centre location must first be"],
-    ["   added to the region file with its roads, then fed here."],
-    ["2. Centre name and Area place: plain words staff recognise, e.g."],
-    ["   'Sahiwal North demo centre' / 'Chak 86/6.R'."],
-    ["3. Machines: how many general / HBV / HCV machines. At least one in total."],
-    ["4. Power? Water?: yes/no right now. No power or no water = centre not used."],
-    ["5. Save and send to the coordinator. Coordinator opens Centres >"],
-    ["   Import centres Excel/CSV. Works fully offline."],
-    ["6. If one row is wrong, nothing is imported and the row/problem is named."],
-]
+def patient_instructions(world):
+    local = [(n, pl) for n, pl in world.places.items()
+             if pl.get("kind") == "village" and pl.get("parent")]
+    villages = [pl.get("label") or n for n, pl in local] or _labels(world, "village") or ["your village"]
+    codes = [n for n, _pl in local] or _codes(world, "village") or ["V1"]
+    examples = ", ".join(villages[:3])
+    return [
+        ["Patients - how to fill this sheet (city registry, no computer knowledge needed)"],
+        [""],
+        ["1. One row = one patient. Patient code like P11 - NEVER a real name."],
+        ["2. Home area/village: write the name exactly as on the map (see 'Place names'),"],
+        [f"   e.g. {examples} - or a code like {codes[0]}."],
+        ["3. Address/landmark and phone number help staff reach the patient in a flood."],
+        ["   They are sensitive: only authorised staff see them, viewers see them masked,"],
+        ["   and they are never put in the exported plan CSV. Example rows are fictional."],
+        ["4. Infection group: general, hbv or hcv. Vehicle: car, rickshaw or tractor."],
+        ["5. Due: today or tomorrow. Doctor approved early: yes only if a doctor approved."],
+        ["6. Schedule: e.g. Mon/Wed/Fri. Most patients dialyse 2-3 times a week;"],
+        ["   staff still follow up every patient every day in a crisis."],
+        ["7. Save and send to the coordinator (USB/WhatsApp/e-mail). Coordinator opens"],
+        ["   Patients > Import patients Excel/CSV. Works fully offline."],
+        ["8. If one row is wrong, nothing is imported and the row/problem is named."],
+        ["   Existing patient codes are updated; new codes are added."],
+        [""],
+        [f"The {len(_patient_rows(world)) - 1} rows already filled in are fictional EXAMPLES."],
+        ["Replace them with your own patients before real use."],
+    ]
+
+
+def centre_instructions(world):
+    codes = _codes(world, "centre") or ["C1"]
+    labels = _labels(world, "centre") or ["your centre"]
+    villages = [pl.get("label") or n for n, pl in world.places.items()
+                if pl.get("kind") == "village" and pl.get("parent")] or ["your area"]
+    return [
+        ["Centres - how to fill this sheet (one row = one dialysis centre)"],
+        [""],
+        ["1. Centre code must be a centre already on the map (see 'Place names'),"],
+        [f"   e.g. {', '.join(codes[:4])}. A brand-new centre location must first be"],
+        ["   added to the region file with its roads, then fed here."],
+        ["2. Centre name and Area place: plain words staff recognise, e.g."],
+        [f"   '{labels[0]}' / '{villages[0]}'."],
+        ["3. Machines: how many general / HBV / HCV machines. At least one in total."],
+        ["4. Power? Water?: yes/no right now. No power or no water = centre not used."],
+        ["5. Save and send to the coordinator. Coordinator opens Centres >"],
+        ["   Import centres Excel/CSV. Works fully offline."],
+        ["6. If one row is wrong, nothing is imported and the row/problem is named."],
+        [""],
+        [f"The {len(_centre_rows(world)) - 1} rows already filled in are EXAMPLES for this map."],
+        ["Check machines/power/water against your real centre before importing."],
+    ]
 
 
 def _patient_rows(world):
@@ -315,7 +348,7 @@ def centre_template_csv(world):
 def patient_template_xlsx(world):
     sheets = [("Patients", _sheet_xml(_patient_rows(world),
                                       [14, 24, 42, 16, 16, 15, 13, 18, 22, 16])),
-              ("Instructions", _sheet_xml(PATIENT_INSTRUCTIONS, [95],
+              ("Instructions", _sheet_xml(patient_instructions(world), [95],
                                           header=False, freeze=False)),
               ("Place names", _sheet_xml(_place_rows(world), [34, 16, 14, 24]))]
     return _workbook(sheets)
@@ -324,7 +357,7 @@ def patient_template_xlsx(world):
 def centre_template_xlsx(world):
     sheets = [("Centres", _sheet_xml(_centre_rows(world),
                                      [14, 34, 30, 17, 14, 14, 15, 15])),
-              ("Instructions", _sheet_xml(CENTRE_INSTRUCTIONS, [95],
+              ("Instructions", _sheet_xml(centre_instructions(world), [95],
                                           header=False, freeze=False)),
               ("Place names", _sheet_xml(_place_rows(world), [34, 16, 14, 24]))]
     return _workbook(sheets)

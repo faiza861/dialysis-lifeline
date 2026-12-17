@@ -16,43 +16,31 @@ from dialysis.world import demo_world
 ROOT = Path(__file__).resolve().parent.parent
 
 
-def city_layout(places):
-    """Replica of static/app.js cityLayout() for label-overlap checking."""
-    W = 720
+def _spread(n, top, bottom):
+    if n <= 1:
+        return [(top + bottom) / 2]
+    return [top + i * (bottom - top) / (n - 1) for i in range(n)]
+
+
+def city_layout(places, town=None):
+    """Replica of static/app.js cityLayout() v2.11 two columns."""
+    villages = [p for p in places if p["kind"] == "village" and p["name"] != town]
     centres = [p for p in places if p["kind"] == "centre"]
-    villages = [p for p in places if p["kind"] == "village"]
-    others = [p for p in places if p["kind"] not in ("centre", "village")]
     pos = {}
-    slots = ([[W / 2, 205]] if len(centres) <= 1 else
-             [[245, 205], [475, 205]] if len(centres) == 2 else
-             [[175, 215], [360, 175], [545, 215]] if len(centres) == 3 else
-             [[120 + i * (480 / max(len(centres) - 1, 1)), 205]
-              for i in range(len(centres))])
-    for p, xy in zip(centres, slots):
-        pos[p["name"]] = xy
-    for i, p in enumerate(villages):
-        angle = -math.pi / 2 + i * 2 * math.pi / max(len(villages), 1)
-        pos[p["name"]] = [W / 2 + math.cos(angle) * 285,
-                          215 + math.sin(angle) * 148]
-    for i, p in enumerate(others):
-        pos[p["name"]] = [W / 2, 298 if centres else 215 + i * 40]
+    for p, y in zip(villages, _spread(len(villages), 88, 376)):
+        pos[p["name"]] = [235, y]
+    for p, y in zip(centres, _spread(len(centres), 110, 330)):
+        pos[p["name"]] = [525, y]
     return pos
 
 
 def label_box(place, xy):
     x, y = xy
-    vx, vy = x - 360, y - 215
-    anchor = ("middle" if place["kind"] == "centre" else
-              "start" if vx < -180 else "end" if vx > 180 else
-              "end" if vx < -60 else "start" if vx > 60 else "middle")
-    dx = -22 if anchor == "end" else 22 if anchor == "start" else 0
-    dy = (34 if place["kind"] == "centre" else -28 if abs(vx) > 180
-          else -24 if vy < -40 else 32 if vy > 40 else 4)
     text = place.get("label") or place["name"]
-    width = len(text) * 7.6 + 8
-    lx = x + dx
-    left = lx if anchor == "start" else lx - width if anchor == "end" else lx - width / 2
-    return (left, y + dy - 8, left + width, y + dy + 8, text)
+    width = len(text) * 7.2 + 6
+    if place["kind"] == "centre":
+        return (x - width / 2, y + 23, x + width / 2, y + 40, text)
+    return (x - 23 - width, y - 8, x - 23, y + 9, text)
 
 
 class CityLayoutLabels(unittest.TestCase):
@@ -61,8 +49,8 @@ class CityLayoutLabels(unittest.TestCase):
         for town in world.towns():
             places = [dict(name=n, **world.places[n])
                       for n in world.local_places(town)]
-            pos = city_layout(places)
-            boxes = [label_box(p, pos[p["name"]]) for p in places]
+            pos = city_layout(places, town)
+            boxes = [label_box(p, pos[p["name"]]) for p in places if p["name"] in pos]
             for left, top, right, bottom, text in boxes:
                 self.assertGreaterEqual(left, -2, f"{town} {text} off left")
                 self.assertLessEqual(right, 722, f"{town} {text} off right")
@@ -76,7 +64,7 @@ class CityLayoutLabels(unittest.TestCase):
             pts = list(pos.values())
             for i, a in enumerate(pts):
                 for b in pts[i + 1:]:
-                    self.assertGreater(math.hypot(a[0] - b[0], a[1] - b[1]), 55,
+                    self.assertGreater(math.hypot(a[0] - b[0], a[1] - b[1]), 40,
                                        f"{town} places too close")
 
 
@@ -166,7 +154,7 @@ class FrontendCityMap(unittest.TestCase):
                        'id="import-centres"', 'id="f-address"',
                        "patients-template.xlsx", "centres-template.xlsx"):
             self.assertIn(needle, html, needle)
-        for needle in ("cityLayout", "patient-pin", "referral-g",
+        for needle in ("cityLayout", "patient-pin", "referral-line",
                        "requestFullscreen", "bindImport",
                        "/api/patients/import", "/api/centres/import",
                        "/api/centres/profile", "defaultCity"):

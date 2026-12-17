@@ -75,7 +75,7 @@ Saved patients, reports and approvals go to `data/`. There is **no online sync b
 Experiment results go to a **new time-stamped folder** in `results/`; the dashboard
 section "Policy results (simulated, V2)" shows the newest one.
 
-## The screen (v2.10 curated cities)
+## The screen (v2.11 clarity redesign)
 
 Overview is a flood-morning board. Most dialysis patients are prescribed
 treatment 2–3 times a week, not every day — so in a flood, staff follow up
@@ -91,12 +91,14 @@ including patients with no phone. A built-in **Start 2-minute demo**
 button walks through the real pages with step cards for presenting.
 
 Seven pages: **Overview** (flood-morning board, Act now list, plan check,
-credibility card, city-map preview), **Map** (dedicated full-width city
-map: one selected city, spread-out villages/areas, centres, patient home
-pins, zoom/pan/pinch/stretch-full-screen), **Patients** (registry form +
-Excel/CSV import; search, filter, sort, approve), **Centres** (centre
-name/area/machines/power/water by form or Excel/CSV), **Roads** (one-tap
-reports + Excel/CSV/JSON import), **About** (complete
+credibility card, city-map preview), **Map** (simple two-column
+city diagram: villages left, centres right, only direct roads drawn,
+city-synced patient dropdown, "Tell the patient" instruction card,
+zoom/stretch), **Patients** (registry form + Excel/CSV import; search,
+filter, sort, approve), **Centres** (three demo cities only, plain
+Working/Power out/Water out status; referral centres collapsed),
+**Roads** (selected city's roads in plain sentences grouped
+Blocked/Unknown/Clear; one-tap reports + Excel/CSV/JSON import), **About** (complete
 project overview in plain words: problem, how it works, what each AI part
 decides and never decides, safety/security, honest limits, hospital
 adoption) and **Insights** (method comparison, audit log, simulated

@@ -49,41 +49,30 @@ class CuratedCitiesTest(unittest.TestCase):
         self.assertGreaterEqual(len(text.strip().splitlines()), 9)
 
 
-def city_layout(places):
-    """Replica of static/app.js cityLayout (v2.10 radii)."""
-    W = 720
+def _spread(n, top, bottom):
+    if n <= 1:
+        return [(top + bottom) / 2]
+    return [top + i * (bottom - top) / (n - 1) for i in range(n)]
+
+
+def city_layout(places, town=None):
+    """Replica of static/app.js cityLayout (v2.11 two columns)."""
     centres = [p for p in places if p[1] == "centre"]
-    villages = [p for p in places if p[1] == "village"]
-    others = [p for p in places if p[1] not in ("centre", "village")]
+    villages = [p for p in places if p[1] == "village" and p[0] != town]
     pos = {}
-    slots = ([[W / 2, 205]] if len(centres) <= 1 else
-             [[245, 205], [475, 205]] if len(centres) == 2 else
-             [[185, 225], [360, 170], [535, 225]] if len(centres) == 3 else
-             [[120 + i * 480 / max(len(centres) - 1, 1), 205]
-              for i in range(len(centres))])
-    for p, slot in zip(centres, slots):
-        pos[p[0]] = slot
-    for i, p in enumerate(villages):
-        angle = -math.pi / 2 + i * 2 * math.pi / max(len(villages), 1)
-        pos[p[0]] = [W / 2 + math.cos(angle) * 245, 215 + math.sin(angle) * 142]
-    for i, p in enumerate(others):
-        pos[p[0]] = [W / 2, 298 if centres else 215 + i * 40]
+    for p, y in zip(villages, _spread(len(villages), 88, 376)):
+        pos[p[0]] = [235, y]
+    for p, y in zip(centres, _spread(len(centres), 110, 330)):
+        pos[p[0]] = [525, y]
     return pos
 
 
 def label_box(name, label, kind, x, y):
-    """Replica of the v2.10 label anchoring in renderMap."""
-    vx, vy = x - 360, y - 215
-    anchor = ("middle" if kind == "centre" else
-              "start" if vx < -150 else "end" if vx > 150 else
-              "end" if vx < -60 else "start" if vx > 60 else "middle")
-    dx = -20 if anchor == "end" else 20 if anchor == "start" else 0
-    dy = (36 if kind == "centre" else -26 if abs(vx) > 150 else
-          -24 if vy < -40 else 34 if vy > 40 else 4)
-    width = max(len(label) * 7.2, 30)
-    lx, ly = x + dx, y + dy
-    left = lx if anchor == "start" else lx - width if anchor == "end" else lx - width / 2
-    return (left, ly - 13, left + width, ly + 4)
+    """Replica of the v2.11 label anchoring in renderMap."""
+    width = len(label) * 7.2 + 6
+    if kind == "centre":
+        return (x - width / 2, y + 23, x + width / 2, y + 40)
+    return (x - 23 - width, y - 8, x - 23, y + 9)
 
 
 class LabelLayoutTest(unittest.TestCase):
@@ -94,9 +83,9 @@ class LabelLayoutTest(unittest.TestCase):
             places = [(name, p["kind"], p.get("label") or name)
                       for name, p in world.places.items()
                       if name == town or p.get("parent") == town]
-            pos = city_layout([(n, k) for n, k, _ in places])
+            pos = city_layout([(n, k) for n, k, _ in places], town)
             boxes = {}
-            for name, kind, label in places:
+            for name, kind, label in [p for p in places if p[0] in pos]:
                 box = label_box(name, label, kind, *pos[name])
                 boxes[name] = box
                 self.assertGreaterEqual(box[0], 0, f"{town} {label} cut left")

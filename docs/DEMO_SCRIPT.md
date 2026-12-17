@@ -37,14 +37,12 @@ those questions in order, and staff approve every plan."
    placed at the Pakpattan centre, but flagged for a follow-up call and
    has no phone, so staff reach them through family or a community
    worker."
-3. **City map — Sahiwal (20 s).** Open the **Map** tab (or Overview →
-   Open full city map): "One city at a time, on a page specially made for
-   viewing, zooming and stretching. Sahiwal only: three demo centres,
-   villages/areas spread out so nothing squeezes together, patient home
-   pins with codes — red means act now — and road status. Referral towns
-   are small arrows at the edge, no long lines across the map. It works
-   with NO internet, because in a flood the ward may have none." Zoom in,
-   drag, then stretch full screen (⛶) and reset (⌖).
+3. **City diagram — Sahiwal (20 s).** Open the **Map** tab: "Read it
+   left to right — patient villages on the left, three demo centres on
+   the right, only the direct roads drawn: green clear, red blocked.
+   Pick a patient (only Sahiwal patients are listed, so the route always
+   matches the map) and read the **Tell the patient** card: which centre,
+   when to leave, which road, which road to avoid. No internet needed."
 4. **Switch city — Pakpattan (25 s).** Click **Pakpattan**: "Only
    Pakpattan shows now: Bunga Hayat, Malka Hans, Chak Bedi, Peer Ghani,
    Kalyana — real village names from the tehsil union-council list,
@@ -55,10 +53,12 @@ those questions in order, and staff approve every plan."
    local roads. Say: "The planner prefers a suitable centre in the
    patient's own city; referral outside only if local is impossible —
    Yousafwala has no centre, so P10 is referred to Okara, and the reason
-   is shown. Patient homes and centre data are fed by form or plain
+   is shown, and the patient dropdown switches city with the map.
+   Patient homes and centre data are fed by form or plain
    Excel/CSV templates; address/phone are masked for viewers."
-5. **Roads — live replanning (20 s).** Open **Roads**. Point out trusted
-   vs blocked/unknown/too-old reports (only fresh "open" reports count).
+5. **Roads — live replanning (20 s).** Open **Roads**: only this city's
+   roads, plain sentences grouped Blocked, Unknown/too old, then Clear
+   (only fresh "clear" reports count).
    Mark one trusted road **Blocked**, go back to **Overview**, and show
    the counts and Act now list updated at once. (Reset demo data
    afterwards.)
