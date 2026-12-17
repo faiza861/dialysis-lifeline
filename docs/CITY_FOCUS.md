@@ -178,3 +178,32 @@ keeps only what is necessary and clearly visible:
   label halos, shorter referral labels anchored inside the map, patient
   pins placed outward from the home area, and act-now counts on city
   chips taken from the same Act now list as the Overview.
+
+## v2.11 — clarity redesign (field screenshots)
+
+The v2.10 ring layout still drew every village-to-centre, village-to-
+village and centre-to-centre road as an intermingled mesh, labels and
+patient pins collided, the patient dropdown could show a Pakpattan
+patient (P06) over the Sahiwal map with no route, the Centres page
+listed all 9 centres including old towns, and the Roads page listed
+103 coded roads. v2.11 fixes all four decisively — simple over complete:
+
+- **Two-column diagram:** villages left (labels to their left), centres
+  right (labels below), only direct village-to-centre roads by default
+  (all-roads advanced toggle), word-labelled BLOCKED/UNKNOWN roads,
+  pins above home villages, other roads faded behind the selected
+  route, referral towns as one bottom line. Even row spread means
+  labels/pins cannot overlap (replica-tested for all three cities).
+- **City/patient sync:** dropdown lists only the selected city's
+  patients; switching city selects its first patient; selecting a
+  patient switches to their city.
+- **Tell the patient card:** centre, leave/session times, route,
+  roads to avoid, return, phone/family action; act-now = do not
+  travel + referral/ambulance.
+- **Centres:** three demo cities only (5 centres) grouped with city
+  chips and plain Working/Power out/Water out status; referral centres
+  collapsed under advanced.
+- **Roads:** selected city's roads only, plain names, grouped
+  Blocked / Unknown-too old / Clear, one plain sentence per road.
+- Template instruction sheets are generated from the region itself,
+  so Dadu templates show Dadu examples and true row counts.
