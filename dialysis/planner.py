@@ -17,7 +17,7 @@ import hashlib
 import threading
 import time
 
-from . import config, ml
+from . import config, geo, ml
 from .export import plan_to_csv
 from .knowledge import build_facts, report_problem
 from .reports import apply_reports, merge_reports, road_keys_of, utc_now
@@ -216,6 +216,7 @@ class Planner:
                              roads_trusted=sum(r["trusted"] for r in roads),
                              roads_total=len(roads), method=c["method"]),
                 places=[dict(name=n, **p) for n, p in world.places.items()],
+                map=geo.map_block([dict(name=n, **p) for n, p in world.places.items()]),
                 centres={cid: dict(power=v["power"], water=v["water"],
                                    machines=v["machines"], down=v.get("down", []),
                                    all_machines=self.template().centres[cid]["machines"])

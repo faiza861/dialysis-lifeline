@@ -1,6 +1,9 @@
-"""The fictional demo world: places, roads, centres and patients.
+"""The demo world: real Sahiwal-area towns, demo roads/centres/patients.
 
-Everything is SYNTHETIC. Nothing here is a real place or a real person.
+Town names and coordinates are real (dialysis/geo.py, verified sources in
+docs/MAP_DATA.md). Patients, road reports, water depths, machines and slots
+are SYNTHETIC. The two centres are DEMO centres placed at real towns
+(Sahiwal and Okara), not real dialysis units.
 
 The starter code kept this data in module-level lists that other modules
 changed in place. Here it lives in a small World object that is passed
@@ -9,6 +12,8 @@ around, so tests can build their own world without side effects.
 import copy
 import math
 from dataclasses import dataclass
+
+from . import geo
 
 
 def road_key(a, b):
@@ -23,7 +28,7 @@ class World:
     centres: dict    # name -> {"power": bool, "water": bool, "machines": {id: group}}
     patients: list   # dicts: see make_patient()
     session_starts: tuple = None   # None = config.SLOT_STARTS
-    name: str = "Demo region (fictional)"
+    name: str = "Sahiwal area, Punjab (demo centres, fictional patients)"
     speeds: dict = None            # typical km/h per vehicle; None = invented demo values
 
     def straight_km(self, a, b):
@@ -92,7 +97,7 @@ def demo_patients():
 
 def demo_world():
     """A fresh copy of the whole demo scenario."""
-    places = {name: dict(x=x, y=y, kind=_KIND[name[0]])
+    places = {name: dict(x=x, y=y, kind=_KIND[name[0]], **geo.place_geo(name))
               for name, (x, y) in _PLACE_XY.items()}
 
     def straight(a, b):

@@ -1,0 +1,149 @@
+{
+ "name": "Sahiwal area, Punjab (demo centres at real towns)",
+ "session_starts": [
+  8,
+  13,
+  32,
+  37
+ ],
+ "speeds_kmh": {
+  "car": 40,
+  "rickshaw": 25,
+  "tractor": 18
+ },
+ "places": {
+  "V1": {
+   "x": 0,
+   "y": 0,
+   "kind": "village",
+   "label": "Chichawatni",
+   "lat": 30.5301,
+   "lon": 72.6916
+  },
+  "V2": {
+   "x": 2,
+   "y": 7,
+   "kind": "village",
+   "label": "Kamalia",
+   "lat": 30.733,
+   "lon": 72.65
+  },
+  "V3": {
+   "x": 6,
+   "y": 1,
+   "kind": "village",
+   "label": "Arifwala",
+   "lat": 30.29806,
+   "lon": 73.05611
+  },
+  "J1": {
+   "x": 5,
+   "y": 5,
+   "kind": "junction",
+   "label": "Harappa",
+   "lat": 30.6325,
+   "lon": 72.8703
+  },
+  "J2": {
+   "x": 10,
+   "y": 3,
+   "kind": "junction",
+   "label": "Yousafwala",
+   "lat": 30.70226,
+   "lon": 73.21945
+  },
+  "C1": {
+   "x": 9,
+   "y": 8,
+   "kind": "centre",
+   "label": "Sahiwal",
+   "lat": 30.66595,
+   "lon": 73.10186
+  },
+  "C2": {
+   "x": 15,
+   "y": 4,
+   "kind": "centre",
+   "label": "Okara",
+   "lat": 30.80917,
+   "lon": 73.45361
+  },
+  "V4": {
+   "x": 13,
+   "y": 0,
+   "kind": "village",
+   "label": "Pakpattan",
+   "lat": 30.34417,
+   "lon": 73.38389
+  }
+ },
+ "roads": [
+  {
+   "a": "V1",
+   "b": "J1"
+  },
+  {
+   "a": "V1",
+   "b": "V3"
+  },
+  {
+   "a": "V2",
+   "b": "J1"
+  },
+  {
+   "a": "V2",
+   "b": "C1"
+  },
+  {
+   "a": "V3",
+   "b": "J1"
+  },
+  {
+   "a": "V3",
+   "b": "J2"
+  },
+  {
+   "a": "J1",
+   "b": "C1"
+  },
+  {
+   "a": "J1",
+   "b": "J2"
+  },
+  {
+   "a": "J2",
+   "b": "C1"
+  },
+  {
+   "a": "J2",
+   "b": "C2"
+  },
+  {
+   "a": "V4",
+   "b": "J2"
+  },
+  {
+   "a": "V4",
+   "b": "C2"
+  },
+  {
+   "a": "C1",
+   "b": "C2"
+  }
+ ],
+ "centres": {
+  "C1": {
+   "machines": {
+    "C1-M1": "general",
+    "C1-M2": "hcv"
+   }
+  },
+  "C2": {
+   "machines": {
+    "C2-M1": "general",
+    "C2-M2": "hbv",
+    "C2-M3": "general"
+   }
+  }
+ }
+}

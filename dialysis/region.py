@@ -7,15 +7,19 @@ describes only geography and equipment. It contains NO patient data.
       "name": "District X",
       "session_starts": [8, 13, 32, 37],            (optional; hours from today 00:00)
       "speeds_kmh": {"car": 40, "rickshaw": 25, "tractor": 18},   (optional but recommended)
-      "places": {"V1": {"x": 0, "y": 0, "kind": "village"},
+      "places": {"V1": {"x": 0, "y": 0, "kind": "village",
+                        "label": "Real town name", "lat": 30.53, "lon": 72.69},
                  "J1": {"x": 5, "y": 5, "kind": "junction"},
                  "C1": {"x": 9, "y": 8, "kind": "centre"}},
       "roads":  [{"a": "V1", "b": "J1", "km": 8.5}],   (km optional: 1.2 x straight line)
       "centres": {"C1": {"machines": {"C1-M1": "general", "C1-M2": "hcv"}}}
     }
 
-x and y are kilometres on any flat map grid. Every road starts as "unknown": a road is
-only used after somebody reports it open (see the 3-hour rule).
+x and y are kilometres on any flat map grid. Optional label/lat/lon per place
+(real town name and WGS84 coordinates) enable the real OpenStreetMap situational
+view; without them only the schematic map is shown (docs/MAP_DATA.md). Every
+road starts as "unknown": a road is only used after somebody reports it open
+(see the 3-hour rule).
 """
 import json
 import math
@@ -64,12 +68,24 @@ def parse_region(raw):
         if not NAME.match(pname):
             raise RegionError(f"Place name '{pname}': use a letter then letters, digits or _ "
                               "(at most 16 characters, no '-' or spaces).")
-        if not isinstance(p, dict) or set(p) != {"x", "y", "kind"}:
-            raise RegionError(f"Place {pname} needs exactly x, y and kind.")
+        if not isinstance(p, dict) or not {"x", "y", "kind"} <= set(p) \
+                or set(p) - {"x", "y", "kind", "label", "lat", "lon"}:
+            raise RegionError(f"Place {pname} needs x, y and kind "
+                              "(label, lat and lon are optional).")
         if p["kind"] not in KINDS:
             raise RegionError(f"Place {pname}: kind must be one of {', '.join(KINDS)}.")
-        places[pname] = dict(x=_num(p["x"], f"{pname}.x"), y=_num(p["y"], f"{pname}.y"),
-                             kind=p["kind"])
+        place = dict(x=_num(p["x"], f"{pname}.x"), y=_num(p["y"], f"{pname}.y"),
+                     kind=p["kind"])
+        if "label" in p:
+            if not isinstance(p["label"], str) or not 1 <= len(p["label"]) <= 60:
+                raise RegionError(f"Place {pname}: label must be text of 1-60 characters.")
+            place["label"] = p["label"]
+        if ("lat" in p) != ("lon" in p):
+            raise RegionError(f"Place {pname}: give both lat and lon, or neither.")
+        if "lat" in p:
+            place["lat"] = _num(p["lat"], f"{pname}.lat", -90.0, 90.0)
+            place["lon"] = _num(p["lon"], f"{pname}.lon", -180.0, 180.0)
+        places[pname] = place
 
     raw_centres = raw.get("centres")
     if not isinstance(raw_centres, dict) or not raw_centres:
