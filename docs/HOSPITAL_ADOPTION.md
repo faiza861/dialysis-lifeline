@@ -59,3 +59,16 @@ review safe plan + evidence -> Act now calls (no-slot patients first:
 referral/relocation/ambulance) -> doctor approval -> print/phone -> follow
 up every patient again tomorrow. Treatment is prescribed 2-3x/week for most
 patients; **follow-up** is daily during the crisis.
+
+## Two-level (hierarchical) region file — v2.7
+
+Use `sample/sahiwal_hierarchical_region.json` as the template for a real
+ward: district-level towns, each with local villages/areas/centres
+(`"level": "local", "parent": "<town id>"`), local + inter-town roads,
+machines and session times. Any dialysis ward anywhere in the world
+copies this file, replaces names/coordinates/centres with its own, and
+gets the district → local offline map and local-centre planning with no
+code change. The loader validates the hierarchy and names the exact
+place/problem (missing parent, parent not a town, town with a parent).
+Old flat region files still load unchanged. Full format and data-source
+notes: `docs/MAP_DATA.md`.

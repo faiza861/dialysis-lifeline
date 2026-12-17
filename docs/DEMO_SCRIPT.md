@@ -6,7 +6,7 @@ http://127.0.0.1:8000 . If you changed demo data earlier, use
 **Roads → Reset demo data** before presenting so the numbers below match.
 
 **Easiest presenting route:** press **Start 2-minute demo** on the Overview
-page and click **Next** through the 7 step cards while you talk. The script
+page and click **Next** through the 8 step cards while you talk. The script
 below is what to say at each step. (You can also click the pages yourself;
 the tour changes no data.)
 
@@ -27,44 +27,55 @@ those questions in order, and staff approve every plan."
    plan — centre, machine, time, and a safe route there *and* back."
    Point at the green plan-check bar: every placement was re-checked
    independently against 10 safety rules.
-2. **Act now list (25 s).** Say: "This is the call list, in order. P09 has
-   no safe slot: the only routes still open tomorrow close before a
-   rickshaw could pass, and an earlier session needs doctor approval that
-   P09 does not have. So the system refuses and tells staff to arrange
-   referral, relocation or an ambulance today — it never sends a patient
-   on an unsafe road. P06 is next: placed, but flagged for a follow-up
-   call and has no phone, so staff reach them through family or a
-   community worker."
-3. **Offline map and routes (25 s).** Point at the situational map: "These
-   are real towns around Sahiwal, Punjab — Chichawatni, Kamalia, Arifwala,
-   Harappa, Yousafwala, Sahiwal, Okara, Pakpattan — at their real locations,
-   and this map works with NO internet, because in a flood the ward may
-   have none." Zoom in (+) for a closer look at Sahiwal, drag to pan, click
-   a town and a corridor: status, report age, water, why trusted/refused.
-   Green solid = trusted, amber dashed = report too old, red dashed =
-   blocked. Pick a placed patient (for example P01) in *Show routes for*:
-   blue = outward, orange = return, only trusted roads. Say the honest
-   limits out loud: "Demo centres placed at real towns, patients fictional,
-   corridor and river lines approximate — not navigation." Show the
+2. **Act now list (25 s).** Say: "This is the call list, in order. P09
+   lives in Malka Hans, inside Pakpattan. Her own town centre is close —
+   but the direct local road is reported blocked, the town road has 25 cm
+   of water, too deep for her rickshaw, and an early session needs doctor
+   approval she does not have. So the system refuses and tells staff to
+   arrange referral, relocation or an ambulance today — it never sends a
+   patient on an unsafe road, even a short local one. P06 is next:
+   placed at the Pakpattan centre, but flagged for a follow-up call and
+   has no phone, so staff reach them through family or a community
+   worker."
+3. **District map (20 s).** Point at the situational map: "These are real
+   towns around Sahiwal, Punjab — Chichawatni, Kamalia, Arifwala, Harappa,
+   Yousafwala, Sahiwal, Okara, Pakpattan — at their real locations, and
+   this map works with NO internet, because in a flood the ward may have
+   none. Each town badge shows its demo centre (or referral-only), how
+   many patients live there, and how many need action now." Green solid =
+   trusted, amber dashed = report too old, red dashed = blocked. Note
+   honestly: "Sahiwal district is Sahiwal + Chichawatni; the others are
+   neighbouring districts in the referral area."
+4. **Inside Pakpattan — local map (25 s).** Click **Pakpattan** (or its
+   chip): "Now we are inside the town: Bunga Hayat, Malka Hans, Chak Bedi,
+   Peer Ghani, Kalyana — real village names from the tehsil union-council
+   list, positions approximate and labelled demo — the local demo centre,
+   and the local roads between them, judged by the same fresh-report
+   rules." Click the red Malka Hans road: blocked, why refused. Pick P06
+   in *Show routes for*: blue = outward, orange = return, only trusted
+   local roads. Say: "Most patients now travel inside their own town —
+   Kamalia patients to Kamalia, Pakpattan to Pakpattan. Yousafwala has no
+   centre, so P10 is referred to Okara. Local villages are real planner
+   nodes, not a picture." Press **← Back to district map**. Show the
    "Why this suggestion?" box.
-4. **Roads — live replanning (20 s).** Open **Roads**. Point out trusted
+5. **Roads — live replanning (20 s).** Open **Roads**. Point out trusted
    vs blocked/unknown/too-old reports (only fresh "open" reports count).
    Mark one trusted road **Blocked**, go back to **Overview**, and show
    the counts and Act now list updated at once. (Reset demo data
    afterwards.)
-5. **Approve and print (15 s).** Open **Patients**, click
+6. **Approve and print (15 s).** Open **Patients**, click
    **Approve all suggestions**, read the confirmation list, confirm, then
    **Print plan** / **Export CSV**. Say: "Nothing is final until staff
    approve; then they phone each patient. Paper is the fallback if the
    computer fails. Tomorrow morning they follow up everyone again."
-6. **Credibility + About (20 s).** Back on **Overview**, point at "Why you
+7. **Credibility + About (20 s).** Back on **Overview**, point at "Why you
    can trust this plan — and its limits": independent check result, road
    evidence freshness, objective, labelled prediction uncertainty. Say:
    "No planner is 100% guaranteed. Credibility is evidence, independent
    checking, fail-safe refusal and staff approval." Open **About** for the
    complete project overview, then use the **Back** button (every page has
    one) to return.
-7. **Insights — the AI (15 s).** Open **Insights → AI methods and
+8. **Insights — the AI (15 s).** Open **Insights → AI methods and
    comparison**. One line each: A* and uniform-cost guarantee the fastest
    trusted route, greedy can be longer; CSP backtracking assigns exactly
    under all safety rules, the genetic algorithm is faster but not
@@ -79,7 +90,9 @@ those questions in order, and staff approve every plan."
   offline from data in the app — no internet or map tiles, deliberately,
   because a crisis ward may be offline and public tile servers can block
   apps. The centres are demo centres placed at
-  Sahiwal and Okara, patients are fictional, and corridor lines are
+  each main town (machines invented), village names are sourced from
+  tehsil/union-council lists but their local positions are approximate
+  offsets labelled demo, patients are fictional, and corridor lines are
   approximate — not turn-by-turn navigation. A hospital would load its
   own GeoJSON/OSM road network and a routing engine (OSRM/Valhalla) as
   documented in `docs/MAP_DATA.md`; safety still comes from the trust
@@ -103,9 +116,16 @@ those questions in order, and staff approve every plan."
 - **Why does it refuse to place P09 instead of trying harder?** Because
   safety rules are hard constraints: trusted road there *and* back, water
   depth within the vehicle limit, correct infection-group machine, no
-  double booking, early session only with doctor approval. Breaking one to
-  raise the placed count would be unsafe. Instead it puts P09 first on the
-  Act now list with a human next step.
+  double booking, early session only with doctor approval. P09's own
+  Pakpattan centre is minutes away, but her local road is blocked and the
+  alternative is too deep for a rickshaw. Breaking a rule to raise the
+  placed count would be unsafe. Instead it puts P09 first on the Act now
+  list with a human next step — and if staff report that local road open
+  and shallow, she is placed at once (try it on the Roads page).
+- **Can another hospital/country use this map?** Yes: copy
+  `sample/sahiwal_hierarchical_region.json`, replace towns, villages
+  (`level`/`parent`), centres and road lengths with their own — no code
+  change, works offline. See `docs/MAP_DATA.md`.
 - **What if a road report is wrong or old?** Reports older than 3 hours,
   blocked or unknown roads are never trusted. The program cannot know
   whether a fresh report is true — staff keep reports fresh, and approvals

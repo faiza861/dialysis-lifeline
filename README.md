@@ -102,20 +102,28 @@ results). Every non-overview page has a **Back** button (previous page, else
 Overview). It works on phones, has light/dark themes, and every control is
 reachable by keyboard. The logo is `static/logo.svg`.
 
-**Offline situational map (v2.6):** real towns around Sahiwal, Punjab
-(Chichawatni, Kamalia, Arifwala, Harappa, Yousafwala, Sahiwal, Okara,
-Pakpattan; Noor Shah for context) at their real locations, drawn entirely
-from data stored in the app — **no internet, no map tiles, no API key**,
-because a flood ward may have no connectivity. Zoom/pinch/pan for a closer
-look, north arrow and scale bar, approximate Ravi/Sutlej river context,
-corridors green-solid trusted / amber-dashed stale / red-dashed blocked /
-grey-dotted unknown (colour + pattern + symbol), click any town or corridor
-for details, selected patient route there and back highlighted. Demo
-centres placed at real towns (not real dialysis units), patients fictional,
-corridor and river lines approximate (not navigation). Sources, limits and
-how a
-hospital loads GeoJSON/OSM + OSRM/Valhalla + flood layers:
-`docs/MAP_DATA.md`; ready region file: `sample/sahiwal_region.json`.
+**Two-level offline map (v2.7):** Level 1 is the district/area view —
+real towns around Sahiwal, Punjab (Chichawatni, Kamalia, Arifwala,
+Harappa, Yousafwala, Sahiwal, Okara, Pakpattan) at their real locations,
+each badged with its demo centre (or referral-only), patient count and
+Act-now count. Click a town and Level 2 opens **inside** it: its main
+villages/areas (real sourced names, e.g. Pakpattan: Bunga Hayat, Malka
+Hans, Chak Bedi, Peer Ghani, Kalyana), its local demo centre, and local
+roads judged by the same fresh-report rules — with breadcrumb and
+**Back to district map**. Local places are real planner nodes: a Kamalia
+patient is placed at Kamalia, a flooded within-city segment can refuse a
+patient from their own centre (P09, Malka Hans), and centre-less
+Yousafwala refers to Okara. Drawn entirely from data in the app — **no
+internet, no map tiles, no API key** — zoom/pinch/pan/reset at both
+levels, keyboard accessible, phone/dark/print friendly, road status
+colour + pattern + symbol. Honest labels: demo centres in each main town
+(machines invented, not real units), village positions approximate local
+layout, patients fictional, corridors/rivers approximate (not
+navigation). Sahiwal district = Sahiwal + Chichawatni tehsils; the other
+towns are neighbouring districts in the referral area. Sources, limits
+and the hierarchical region format any ward worldwide can copy
+(`sample/sahiwal_hierarchical_region.json`, no code change):
+`docs/MAP_DATA.md`.
 
 **Credibility, honestly:** no planner can be 100% guaranteed. v2.4 earns
 trust with checkable evidence instead — deterministic planning (same data,

@@ -163,10 +163,12 @@ class ApprovalAndReports(ServerCase):
         self.assertEqual(body["state"]["summary"]["approved"], 8)
 
     def test_staff_report_changes_the_plan(self):
-        self.call("POST", "/api/reports", dict(a="V2", b="J1", status="blocked"))
-        status, body, _ = self.call("POST", "/api/reports", dict(a="V2", b="C1", status="blocked"))
+        # flood every road out of Kot Pathana (P03's village): P03 drops out
+        for a, b in (("KAM2", "CKAM"), ("KAM2", "V2"), ("KAM1", "KAM2")):
+            self.call("POST", "/api/reports", dict(a=a, b=b, status="blocked"))
+        status, body, _ = self.call("POST", "/api/reports", dict(a="KAM2", b="KAM3", status="blocked"))
         self.assertEqual(status, 200)
-        self.assertEqual(body["state"]["summary"]["placed"], 6)
+        self.assertEqual(body["state"]["summary"]["placed"], 8)  # P03 cut off + P09 demo-unplaced
 
     def test_bad_report_is_400_with_a_message(self):
         status, body, _ = self.call("POST", "/api/reports", dict(a="V2", b="C1", status="flooded"))

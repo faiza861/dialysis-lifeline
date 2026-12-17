@@ -1,5 +1,71 @@
 # Map data: offline Sahiwal situational map, and how a hospital loads its own
 
+## What you see in v2.7 — two levels, still no internet
+
+**Level 1, district view.** The Sahiwal-area towns at their verified
+coordinates, each with a badge: demo centre or referral-only, how many
+patients live there, and how many are on the Act now list. Administrative
+truth, stated plainly: Sahiwal district itself is the Sahiwal and
+Chichawatni tehsils; Pakpattan and Arifwala (Pakpattan district), Kamalia
+(Toba Tek Singh district) and Okara are neighbouring districts — they are
+shown because flood-time dialysis referral crosses district lines.
+
+**Level 2, local map.** Click/tap/Enter a town (or its chip above the map)
+and the map opens *inside* that town: its main villages/areas, its local
+demo centre, the local roads between them coloured/patterned by report
+status, patients living there, and the selected patient's local route.
+A breadcrumb (District view › Pakpattan local map) and a
+**← Back to district map** button return. Neighbouring towns appear as
+dashed gateway markers; clicking one opens that town's local map.
+Zoom/pan/reset, keyboard focus, phone width, dark theme and print work at
+both levels, all offline.
+
+This is **planner integration, not pictures**: every village/area and
+local road is a real graph node/edge. A Kamalia patient is placed at the
+Kamalia demo centre; a flooded within-city segment can block, reroute or
+refuse a patient from their *own* town centre (demo: P09, Malka Hans in
+Pakpattan — direct local road blocked, town road too deep for a
+rickshaw, so the planner refuses and puts her first on Act now); a town
+with no centre (Yousafwala) refers along inter-town roads to a neighbour
+(demo: P10, Noor Shah → Okara). If a local centre is full or cut off, the
+same search considers other towns' centres automatically.
+
+### Local village/area names — sources (checked 2026-12-17)
+
+Only names found in a source are used. Exact village coordinates could
+not be verified for most, so local places sit at **approximate offsets
+around the verified town centre, labelled "approximate local layout,
+demo"** — never presented as surveyed positions. A hospital replaces
+them with its own surveyed lat/lon (below).
+
+| Town | Local places shown | Source for the names |
+|---|---|---|
+| Pakpattan | Bunga Hayat, Malka Hans, Chak Bedi, Peer Ghani, Kalyana | Pakpattan Tehsil union-council list (Wikipedia) |
+| Kamalia | Beroon Kamalia, Kot Pathana, Shahpur, Chak 739/GB | Kamalia tehsil union-council list (research article listing Kamalia UCs) |
+| Sahiwal | Tariq-bin-Ziad Colony, Chak 86/6.R, Qasimabad, Gulistan | Sahiwal neighbourhood / rural union-council lists |
+| Chichawatni | Kassowal, Iqbal Nagar, Ghaziabad, Chak 42/12.L | Chichawatni Tehsil towns/villages lists (Wikipedia) |
+| Arifwala | Qaboola, Chak Shafi, Chak Jeewan Shah, Pir Saddar Din | Arifwala Tehsil union-council list (Wikipedia) |
+| Okara | Gogera, Jaboka, Satghara, Bibi Pur | Okara District / Okara Tehsil towns and union councils |
+| Harappa | Jinnah Town Harappa, Muhammad Pur, Dadrah, Murad Ke Kathia | Sahiwal rural union-council list |
+| Yousafwala (referral, no centre) | Noor Shah, Qadirabad, Karyal | Sahiwal subtowns / rural union-council lists |
+
+Demo centres (machines invented, labelled demo): Sahiwal, Okara,
+Pakpattan, Kamalia, Chichawatni, Arifwala, Harappa. Patients fictional.
+
+### Hierarchical region format (any ward, anywhere, no code change)
+
+Copy `sample/sahiwal_hierarchical_region.json` and replace the names.
+Each place may carry `"level": "district"` (a town) or
+`"level": "local"` with `"parent": "<town id>"` (a village/area/centre
+inside that town). Rules enforced by the loader with clear errors: a
+local place must name a parent, the parent must exist and be a
+district-level town, and a town cannot itself have a parent. Places
+without `level` default to district, so old region files keep working.
+Roads, centres, machines and session times are listed exactly as before;
+the two-level map and the planner pick the hierarchy up automatically.
+A dialysis ward in any country copies the file, puts in its own towns,
+villages, centres and road lengths, and runs — no code change.
+
 ## What you see in v2.6 — one map, no internet
 
 The Overview map is a **real-geography situational map of the Sahiwal area,
@@ -69,10 +135,12 @@ in `sample/sahiwal_region.json`, a ready region file using the same towns.
 
 ### Honest limits — read before demonstrating
 
-- **Towns are real and at their real locations; almost everything else is demo.** The two
-  centres are *demo centres placed at Sahiwal and Okara* — not real dialysis
-  units; machines, slots and capacity are invented. Patients are fictional
-  and shown at town level only, never real addresses.
+- **Towns are real and at their real locations; almost everything else is demo.** The
+  centres are *demo centres placed in each main town* (Sahiwal, Okara,
+  Pakpattan, Kamalia, Chichawatni, Arifwala, Harappa) — not real dialysis
+  units; machines, slots and capacity are invented. Village/area names are
+  sourced (table above) but their local positions are approximate offsets,
+  labelled demo. Patients are fictional, never real addresses.
 - **Corridor and river lines are approximate**, drawn as gentle curves
   between towns (rivers hand-modelled from known geography) for situational
   awareness. They are **not** real road/river geometry and **not
@@ -105,12 +173,17 @@ carries a **safety cost**, not just distance:
 
 ## How a hospital implements its own map data
 
-1. **Region file (today, no code):** copy `sample/sahiwal_region.json`,
-   replace places with your towns/villages/junctions/centres, each with
-   `label`, `lat`, `lon` (WGS84), list your roads with real `km`, your
-   machines and session times. If every place has lat/lon, the
-   real-geography offline map switches on automatically; otherwise a
-   schematic layout is drawn. Either way it works with no internet.
+1. **Hierarchical region file (today, no code):** copy
+   `sample/sahiwal_hierarchical_region.json`, replace places with your
+   towns (`"level": "district"`) and their villages/areas/centres
+   (`"level": "local", "parent": "<town>"`), each with `label`, `lat`,
+   `lon` (WGS84), list your roads (local and inter-town) with real `km`,
+   your machines and session times. If every place has lat/lon, the
+   two-level real-geography offline map switches on automatically;
+   otherwise a schematic layout is drawn at both levels. Either way it
+   works with no internet, and validation errors name the exact place
+   and problem. (`sample/sahiwal_region.json` is the older flat example;
+   flat files still load.)
 2. **GeoJSON / OpenStreetMap extract (next step):** export your district
    from OpenStreetMap (e.g. a Geofabrik Pakistan extract filtered to your
    bounding box, or an Overpass query for `highway=*` + `place=*`). Convert
