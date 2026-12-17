@@ -681,22 +681,38 @@ function renderPicker() {
 }
 
 /* ------------------------------------------------------------- map ---- */
+/* v2.6 offline-first situational map. ONE map, drawn entirely from data
+   already in this app (verified town lat/lon, approximate river context,
+   planner road corridors): no internet, no tiles, no API key. The v2.5
+   online tile layer was removed after field screenshots showed OSM 403
+   "Access blocked" tiles covering the map and a blank schematic (the old
+   code toggled `.hidden` on an SVG element, which does not reflect to the
+   attribute). Crisis hospitals may have no internet, so the map must not
+   need it. If a region has no lat/lon, the same renderer falls back to
+   schematic x/y positions and still renders. */
 
-const MAP = { W: 540, H: 300, M: 40 };
-let mapView = null;                 // the part of the map on screen {x, y, w, h}; null = everything
+const MAP = { W: 720, H: 440, M: 58 };
+let mapView = null;                 // {x, y, w, h} in map units; null = everything
 let dragMoved = false;              // true after a drag, so the click that follows it is ignored
+let mapKmPerUnit = null;            // for the scale bar (geo maps only)
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 function applyViewBox() {
   const v = mapView || { x: 0, y: 0, w: MAP.W, h: MAP.H };
   $("map").setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`);
   $("map").classList.toggle("zoomed", Boolean(mapView));
+  // north arrow + scale bar stay pinned to the visible corner at any zoom
+  const hud = document.getElementById("map-hud");
+  if (hud) {
+    const s = v.w / MAP.W;
+    hud.setAttribute("transform", `translate(${v.x + 14 * s} ${v.y + v.h - 16 * s}) scale(${s})`);
+  }
 }
 
 /** factor < 1 zooms in. (cx, cy) is the map point that stays under the cursor. */
 function zoomMap(factor, cx, cy) {
   const v = mapView || { x: 0, y: 0, w: MAP.W, h: MAP.H };
-  const w = clamp(v.w * factor, MAP.W / 6, MAP.W), h = w * MAP.H / MAP.W;
+  const w = clamp(v.w * factor, MAP.W / 7, MAP.W), h = w * MAP.H / MAP.W;
   const fx = cx === undefined ? 0.5 : (cx - v.x) / v.w, fy = cy === undefined ? 0.5 : (cy - v.y) / v.h;
   const x = clamp(v.x + (v.w - w) * fx, 0, MAP.W - w), y = clamp(v.y + (v.h - h) * fy, 0, MAP.H - h);
   mapView = w >= MAP.W - 0.5 ? null : { x, y, w, h };
@@ -712,40 +728,67 @@ function mapPoint(event) {
 
 function setupMapControls() {
   const map = $("map");
-  $("zoom-in").addEventListener("click", () => mapMode === "real" ? zoomReal(1) : zoomMap(0.7));
-  $("zoom-out").addEventListener("click", () => mapMode === "real" ? zoomReal(-1) : zoomMap(1 / 0.7));
-  $("zoom-reset").addEventListener("click", () => {
-    if (mapMode === "real") { realView = null; renderRealMap(); }
-    mapView = null; applyViewBox(); hidePop();
-  });
-  $("map-mode-real").addEventListener("click", () => setMapMode("real"));
-  $("map-mode-schematic").addEventListener("click", () => setMapMode("schematic"));
-  setupRealMapControls();
+  $("zoom-in").addEventListener("click", () => zoomMap(0.65));
+  $("zoom-out").addEventListener("click", () => zoomMap(1 / 0.65));
+  $("zoom-reset").addEventListener("click", () => { mapView = null; applyViewBox(); hidePop(); });
   // Ctrl + scroll (or a trackpad pinch) zooms; a plain scroll still scrolls the page
   map.addEventListener("wheel", (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     const p = mapPoint(event);
-    zoomMap(event.deltaY < 0 ? 0.85 : 1 / 0.85, p.x, p.y);
+    zoomMap(event.deltaY < 0 ? 0.82 : 1 / 0.82, p.x, p.y);
   }, { passive: false });
+  map.addEventListener("dblclick", (event) => {
+    if (event.target.closest(".road-g, .place-g")) return;
+    const p = mapPoint(event);
+    zoomMap(0.55, p.x, p.y);
+  });
 
-  let drag = null;
+  // drag to pan (mouse + one finger); two fingers pinch to zoom
+  const pointers = new Map();
+  let drag = null, pinch = null;
   map.addEventListener("pointerdown", (event) => {
-    if (!mapView || event.button !== 0) return;
-    drag = { x: event.clientX, y: event.clientY, view: { ...mapView }, scale: mapView.w / map.clientWidth };
-    dragMoved = false;
+    if (event.button !== undefined && event.button !== 0 && event.pointerType === "mouse") return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y), view: mapView ? { ...mapView } : null };
+      drag = null;
+    } else if (pointers.size === 1) {
+      const v = mapView || { x: 0, y: 0, w: MAP.W, h: MAP.H };
+      drag = { x: event.clientX, y: event.clientY, view: { ...v }, scale: v.w / (map.clientWidth || MAP.W) };
+      dragMoved = false;
+    }
   });
   map.addEventListener("pointermove", (event) => {
+    if (!pointers.has(event.pointerId)) return;
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (pinch.d > 0 && Math.abs(d - pinch.d) > 4) {
+        dragMoved = true;
+        mapView = pinch.view;
+        zoomMap(pinch.d / d);
+        pinch = { d, view: mapView ? { ...mapView } : null };
+      }
+      return;
+    }
     if (!drag) return;
     const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
     if (!dragMoved && Math.hypot(dx, dy) < 5) return;
-    if (!dragMoved) { dragMoved = true; map.classList.add("dragging"); map.setPointerCapture(event.pointerId); hidePop(); hideTip(); }
+    if (!dragMoved) { dragMoved = true; map.classList.add("dragging"); try { map.setPointerCapture(event.pointerId); } catch (e) { /* older browser */ } hidePop(); hideTip(); }
     mapView = { ...drag.view,
       x: clamp(drag.view.x - dx * drag.scale, 0, MAP.W - drag.view.w),
       y: clamp(drag.view.y - dy * drag.scale, 0, MAP.H - drag.view.h) };
+    if (mapView.w >= MAP.W - 0.5) mapView = null;
     applyViewBox();
   });
-  const stop = () => { drag = null; map.classList.remove("dragging"); setTimeout(() => { dragMoved = false; }, 0); };
+  const stop = (event) => {
+    pointers.delete(event.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (pointers.size === 0) { drag = null; map.classList.remove("dragging"); setTimeout(() => { dragMoved = false; }, 0); }
+  };
   map.addEventListener("pointerup", stop);
   map.addEventListener("pointercancel", stop);
 }
@@ -838,32 +881,112 @@ function placePopover(place, el) {
   showPop(el, ...nodes);
 }
 
+/* Town-label placement so names do not collide at the default view.
+   [dx, dy, anchor] relative to the node; default is above-centre. */
+const LABEL_POS = {
+  V1: [-6, 30, "middle"],   // Chichawatni below its node
+  V2: [0, -24, "middle"],   // Kamalia
+  V3: [4, 32, "middle"],    // Arifwala
+  J1: [-24, -14, "end"],    // Harappa left
+  J2: [20, -16, "start"],   // Yousafwala right
+  C1: [-20, 26, "end"],     // Sahiwal lower-left
+  C2: [0, -26, "middle"],   // Okara
+  V4: [0, 32, "middle"],    // Pakpattan
+};
+
+function corridorPath(x1, y1, x2, y2, bend) {
+  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
+  const cx = mx - dy / len * len * bend, cy = my + dx / len * len * bend;
+  return { d: `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`,
+           mx: (x1 + 2 * cx + x2) / 4, my: (y1 + 2 * cy + y2) / 4 };
+}
+
 function renderMap() {
   const map = $("map");
   hidePop(); hideTip();
   map.replaceChildren();
   const { W, H, M } = MAP;
-  const xs = state.places.map((p) => p.x), ys = state.places.map((p) => p.y);
-  const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-  const scale = Math.min((W - 2 * M) / (maxX - minX || 1), (H - 2 * M) / (maxY - minY || 1));
-  const ox = (W - (maxX - minX) * scale) / 2, oy = (H - (maxY - minY) * scale) / 2;
-  const pos = {};
-  for (const p of state.places) pos[p.name] = [ox + (p.x - minX) * scale, H - oy - (p.y - minY) * scale];
+  const geo = Boolean(state.map && state.map.geo &&
+    state.places.every((p) => typeof p.lat === "number" && typeof p.lon === "number"));
+  $("map-note").textContent = (state.map && state.map.note) ||
+    "Offline map drawn from data in this app — no internet needed.";
+  $("map-h").textContent = geo
+    ? "Situational map — Sahiwal area, Punjab (works offline)"
+    : "Situational map (works offline)";
 
-  // 1. every road, styled by how far it can be trusted
+  /* Projection. Geo: equirectangular with longitude scaled by cos(lat),
+     mirroring dialysis/geo.py project() so tests can verify the maths.
+     Schematic fallback: the region's own x/y. Both always render. */
+  const context = geo ? (state.map.context_places || []) : [];
+  const rivers = geo ? (state.map.rivers || []) : [];
+  let pos = {}, project = null;
+  mapKmPerUnit = null;
+  if (geo) {
+    const pts = [...state.places, ...context,
+                 ...rivers.flatMap((r) => r.points.map(([lat, lon]) => ({ lat, lon })))];
+    const minLat = Math.min(...pts.map((p) => p.lat)), maxLat = Math.max(...pts.map((p) => p.lat));
+    const minLon = Math.min(...pts.map((p) => p.lon)), maxLon = Math.max(...pts.map((p) => p.lon));
+    const kx = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
+    const spanX = Math.max((maxLon - minLon) * kx, 1e-9), spanY = Math.max(maxLat - minLat, 1e-9);
+    const scale = Math.min((W - 2 * M) / spanX, (H - 2 * M) / spanY);
+    const ox = (W - spanX * scale) / 2, oy = (H - spanY * scale) / 2;
+    project = (lat, lon) => [ox + (lon - minLon) * kx * scale, H - oy - (lat - minLat) * scale];
+    mapKmPerUnit = 111.32 / scale;
+    for (const p of state.places) pos[p.name] = project(p.lat, p.lon);
+    // faint graticule every 0.2 degrees, labelled, for orientation
+    const grat = svg("g", { class: "graticule", "aria-hidden": "true" }, map);
+    for (let lon = Math.ceil(minLon * 5) / 5; lon <= maxLon; lon += 0.2) {
+      const [x] = project(minLat, lon);
+      svg("line", { x1: x, y1: 8, x2: x, y2: H - 8 }, grat);
+      svg("text", { x: x + 3, y: 18 }, grat, `${lon.toFixed(1)}°E`);
+    }
+    for (let lat = Math.ceil(minLat * 5) / 5; lat <= maxLat; lat += 0.2) {
+      const [, y] = project(lat, minLon);
+      svg("line", { x1: 8, y1: y, x2: W - 8, y2: y }, grat);
+      svg("text", { x: 10, y: y - 4 }, grat, `${lat.toFixed(1)}°N`);
+    }
+    // approximate river context (orientation only, never planning)
+    for (const river of rivers) {
+      const d = river.points.map(([lat, lon], i) => {
+        const [x, y] = project(lat, lon);
+        return `${i ? "L" : "M"} ${x.toFixed(1)} ${y.toFixed(1)}`;
+      }).join(" ");
+      svg("path", { class: "river", d, fill: "none", "aria-hidden": "true" }, map);
+      const [lx, ly] = project(river.points[1][0], river.points[1][1]);
+      svg("text", { class: "river-label", x: lx, y: ly - 7, "aria-hidden": "true" }, map, river.name);
+    }
+  } else {
+    const xs = state.places.map((p) => p.x), ys = state.places.map((p) => p.y);
+    const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const scale = Math.min((W - 2 * M) / (maxX - minX || 1), (H - 2 * M) / (maxY - minY || 1));
+    const ox = (W - (maxX - minX) * scale) / 2, oy = (H - (maxY - minY) * scale) / 2;
+    for (const p of state.places) pos[p.name] = [ox + (p.x - minX) * scale, H - oy - (p.y - minY) * scale];
+  }
+
+  // context towns (orientation only, not planner nodes)
+  for (const place of context) {
+    const [x, y] = project(place.lat, place.lon);
+    const g = svg("g", { class: "context-g", "aria-hidden": "true" }, map);
+    svg("circle", { class: "context-dot", cx: x, cy: y, r: 4.5 }, g);
+    svg("text", { class: "town-label context", x, y: y - 10 }, g, place.name);
+  }
+
+  // 1. every road corridor, colour + pattern + symbol (colour-blind safe)
   for (const r of state.roads) {
     const [x1, y1] = pos[r.a], [x2, y2] = pos[r.b];
     let kind = "ok", symbol = null;
     if (r.status === "blocked") { kind = "blocked"; symbol = "×"; }
     else if (r.status === "unknown") { kind = "unknown"; symbol = "?"; }
     else if (!r.trusted) { kind = "stale"; symbol = "!"; }
+    const curve = corridorPath(x1, y1, x2, y2, 0.05);
     const g = svg("g", { class: "road-g", tabindex: 0, role: "button",
-      "aria-label": `Road ${r.a} to ${r.b}: ${r.status}, ${r.trusted ? "trusted" : "not trusted"}. Press Enter for details.` }, map);
-    svg("line", { class: "hit", x1, y1, x2, y2 }, g);
-    svg("line", { class: `road ${kind}`, x1, y1, x2, y2 }, g);
+      "aria-label": `Road ${placeLabel(r.a)} to ${placeLabel(r.b)}: ${r.status}, ${r.trusted ? "trusted" : "not trusted"}. Press Enter for details.` }, map);
+    svg("path", { class: "hit", d: curve.d, fill: "none" }, g);
+    svg("path", { class: `road ${kind}`, d: curve.d, fill: "none" }, g);
     if (symbol) {
-      svg("circle", { class: `mark ${kind}`, cx: (x1 + x2) / 2, cy: (y1 + y2) / 2, r: 9 }, g);
-      svg("text", { class: `mark-text ${kind}`, x: (x1 + x2) / 2, y: (y1 + y2) / 2 }, g, symbol);
+      svg("circle", { class: `mark ${kind}`, cx: curve.mx, cy: curve.my, r: 10 }, g);
+      svg("text", { class: `mark-text ${kind}`, x: curve.mx, y: curve.my }, g, symbol);
     }
     const open = () => { if (!dragMoved) roadPopover(r, g); };
     g.addEventListener("pointerenter", () => showTip(g, roadText(r)));
@@ -874,46 +997,48 @@ function renderMap() {
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
 
-  // 2. the selected patient's outward and return routes
+  // 2. the selected patient's outward and return routes, offset curves
   const p = state.patients.find((q) => q.id === selected);
   const placed = p && (p.status === "approved" || p.status === "suggested");
-  const drawRoute = (path, kind) => {
+  const drawRoute = (path, kind, bend) => {
     for (let i = 0; i + 1 < path.length; i++) {
       const [x1, y1] = pos[path[i]], [x2, y2] = pos[path[i + 1]];
-      const len = Math.hypot(x2 - x1, y2 - y1) || 1;
-      // shift to the left of the direction of travel, so "there" and "back"
-      // on the same road run side by side instead of on top of each other
-      const nx = (y2 - y1) / len * 4.5, ny = -(x2 - x1) / len * 4.5;
-      svg("line", { class: `route ${kind}`, x1: x1 + nx, y1: y1 + ny, x2: x2 + nx, y2: y2 + ny }, map);
+      const curve = corridorPath(x1, y1, x2, y2, bend);
+      svg("path", { class: `route ${kind}`, d: curve.d, fill: "none" }, map);
       const angle = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
-      svg("polygon", { class: `arrow ${kind}`, points: "-6,-5.5 6,0 -6,5.5",
-        transform: `translate(${(x1 + x2) / 2 + nx} ${(y1 + y2) / 2 + ny}) rotate(${angle})`,
+      svg("polygon", { class: `arrow ${kind}`, points: "-7,-6 7,0 -7,6",
+        transform: `translate(${curve.mx} ${curve.my}) rotate(${angle})`,
         stroke: "#fff", "stroke-width": 1 }, map);
     }
   };
-  if (placed) { drawRoute(p.back, "back"); drawRoute(p.route, "out"); }
+  if (placed) { drawRoute(p.back, "back", 0.11); drawRoute(p.route, "out", -0.01); }
 
-  // 3. places on top
+  // 3. places on top, with real town names
   for (const place of state.places) {
     const [x, y] = pos[place.name];
     const c = place.kind === "centre" ? state.centres[place.name] : null;
     const bad = c && (!c.power || !c.water);
     const g = svg("g", { class: "place-g", tabindex: 0, role: "button",
-      "aria-label": `${place.kind} ${place.name}${bad ? ", has a problem" : ""}. Press Enter for details.` }, map);
+      "aria-label": `${place.kind} ${placeLabel(place.name)}${bad ? ", has a problem" : ""}. Press Enter for details.` }, map);
+    if (placed && (place.name === p.home || place.name === p.centre)) {
+      svg("circle", { class: "ring", cx: x, cy: y, r: 25 }, g);
+    }
     if (place.kind === "centre") {
-      svg("rect", { class: `node centre${bad ? " problem" : ""}`, x: x - 15, y: y - 15, width: 30, height: 30, rx: 6 }, g);
+      svg("rect", { class: `node centre${bad ? " problem" : ""}`, x: x - 16, y: y - 16, width: 32, height: 32, rx: 7 }, g);
+      svg("text", { class: "centre-cross", x, y: y - 16 }, g, "+");
     } else if (place.kind === "junction") {
-      svg("polygon", { class: "node junction", points: `${x},${y - 15} ${x + 15},${y} ${x},${y + 15} ${x - 15},${y}` }, g);
+      svg("polygon", { class: "node junction", points: `${x},${y - 16} ${x + 16},${y} ${x},${y + 16} ${x - 16},${y}` }, g);
     } else {
-      svg("circle", { class: "node", cx: x, cy: y, r: 14 }, g);
+      svg("circle", { class: "node", cx: x, cy: y, r: 15 }, g);
     }
     svg("text", { class: "node-label", x, y }, g, place.name);
-    if (placed && (place.name === p.home || place.name === p.centre)) {
-      svg("circle", { class: "ring", cx: x, cy: y, r: 22 }, g);
-    }
+    const [dx, dy, anchor] = LABEL_POS[place.name] || [0, -24, "middle"];
+    const label = svg("text", { class: "town-label", x: x + dx, y: y + dy }, g,
+                      place.label || place.name);
+    label.setAttribute("text-anchor", anchor);
     const tip = place.kind === "centre"
-      ? `${place.name}: power ${c.power ? "yes" : "NO"}, water ${c.water ? "yes" : "NO"}, machines ${Object.entries(c.machines).map(([m, grp]) => `${m} (${grp})`).join(", ")}`
-      : `${place.kind === "village" ? "Village" : "Junction"} ${place.name}`;
+      ? `${placeLabel(place.name)}: power ${c.power ? "yes" : "NO"}, water ${c.water ? "yes" : "NO"}, machines ${Object.entries(c.machines).map(([m, grp]) => `${m} (${grp})`).join(", ")}`
+      : `${place.kind === "village" ? "Town" : "Junction"} ${placeLabel(place.name)}`;
     const open = () => { if (!dragMoved) placePopover(place, g); };
     g.addEventListener("pointerenter", () => showTip(g, tip));
     g.addEventListener("pointerleave", hideTip);
@@ -922,196 +1047,24 @@ function renderMap() {
     g.addEventListener("click", open);
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
+
+  // 4. HUD: north arrow + scale bar (pinned by applyViewBox at any zoom)
+  const hud = svg("g", { id: "map-hud", class: "map-hud", "aria-hidden": "true" }, map);
+  svg("polygon", { class: "north-arrow", points: "0,-26 6,-8 0,-13 -6,-8" }, hud);
+  svg("text", { class: "hud-text", x: 0, y: -30 }, hud, "N");
+  if (mapKmPerUnit) {
+    const km = 20, units = km / mapKmPerUnit;
+    svg("line", { class: "scale-line", x1: 0, y1: 0, x2: units, y2: 0 }, hud);
+    svg("line", { class: "scale-line", x1: 0, y1: -5, x2: 0, y2: 5 }, hud);
+    svg("line", { class: "scale-line", x1: units, y1: -5, x2: units, y2: 5 }, hud);
+    svg("text", { class: "hud-text", x: units / 2, y: 16 }, hud, `${km} km`);
+  }
   applyViewBox();
-  renderRealMap();
   $("map-desc").textContent = placed
-    ? `Map of ${state.places.length} places and ${state.roads.length} roads. Patient ${p.id}: outward route ${p.route.join(", ")}; return route ${p.back.join(", ")}.`
-    : `Map of ${state.places.length} places and ${state.roads.length} roads. No route selected.`;
+    ? `Offline map of ${state.places.length} places and ${state.roads.length} roads. Patient ${p.id}: outward route ${p.route.join(", ")}; return route ${p.back.join(", ")}.`
+    : `Offline map of ${state.places.length} places and ${state.roads.length} roads. No route selected.`;
 }
 
-
-/* ------------------------------------------- real map (OSM tiles) ---- */
-/* Custom slippy-map renderer: no library, no API key. Tiles come from
-   OpenStreetMap when online (attribution shown); offline or on tile
-   failure we fall back to the schematic map and planning still works.
-   Corridor lines are approximate situational geometry, not navigation. */
-let mapMode = "real";
-let realView = null;        // {lat, lon, z}; null = fit all places
-let tileOk = false, tileFails = 0;
-
-function setMapMode(mode, note) {
-  mapMode = mode;
-  $("real-map").hidden = mode !== "real";
-  $("map").hidden = mode !== "schematic";
-  $("map-mode-real").setAttribute("aria-pressed", String(mode === "real"));
-  $("map-mode-schematic").setAttribute("aria-pressed", String(mode === "schematic"));
-  if (note) $("map-note").textContent = note;
-  hidePop(); hideTip();
-  if (mode === "real") renderRealMap();
-}
-function mercX(lon, z) { return (lon + 180) / 360 * 256 * 2 ** z; }
-function mercY(lat, z) {
-  const s = Math.sin(clamp(lat, -85, 85) * Math.PI / 180);
-  return (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * 256 * 2 ** z;
-}
-function unmercX(x, z) { return x / (256 * 2 ** z) * 360 - 180; }
-function unmercY(y, z) {
-  const n = Math.PI - 2 * Math.PI * y / (256 * 2 ** z);
-  return 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
-}
-function fitRealView(w, h) {
-  const pts = [...state.places, ...(state.map.context_places || [])];
-  for (let z = 13; z >= 8; z--) {
-    const xs = pts.map((p) => mercX(p.lon, z)), ys = pts.map((p) => mercY(p.lat, z));
-    if (Math.max(...xs) - Math.min(...xs) < w - 70 && Math.max(...ys) - Math.min(...ys) < h - 70) {
-      return { z, lat: unmercY((Math.min(...ys) + Math.max(...ys)) / 2, z),
-               lon: unmercX((Math.min(...xs) + Math.max(...xs)) / 2, z) };
-    }
-  }
-  return { z: 8, lat: state.map.centre.lat, lon: state.map.centre.lon };
-}
-function zoomReal(delta) {
-  const box = $("real-map");
-  if (!realView) realView = fitRealView(box.clientWidth || 540, box.clientHeight || 340);
-  realView = { ...realView, z: clamp(realView.z + delta, 8, 15) };
-  hidePop(); renderRealMap();
-}
-function corridorPath(x1, y1, x2, y2, bend) {
-  const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
-  const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1;
-  const cx = mx - dy / len * len * bend, cy = my + dx / len * len * bend;
-  return `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`;
-}
-function renderRealMap() {
-  const box = $("real-map");
-  if (!state || !state.map) return;
-  if (!state.map.real) {
-    $("map-mode-real").disabled = true;
-    if (mapMode === "real") setMapMode("schematic", state.map.note);
-    return;
-  }
-  $("map-mode-real").disabled = false;
-  if (mapMode !== "real") return;
-  const w = box.clientWidth || 540, h = box.clientHeight || 340;
-  if (!realView) realView = fitRealView(w, h);
-  const { z } = realView;
-  const cx = mercX(realView.lon, z), cy = mercY(realView.lat, z);
-  const px = (p) => [mercX(p.lon, z) - cx + w / 2, mercY(p.lat, z) - cy + h / 2];
-  box.replaceChildren();
-  // tiles
-  const tx0 = Math.floor((cx - w / 2) / 256), tx1 = Math.floor((cx + w / 2) / 256);
-  const ty0 = Math.floor((cy - h / 2) / 256), ty1 = Math.floor((cy + h / 2) / 256);
-  for (let tx = tx0; tx <= tx1; tx++) for (let ty = ty0; ty <= ty1; ty++) {
-    if (ty < 0 || ty >= 2 ** z) continue;
-    const img = document.createElement("img");
-    img.className = "tile"; img.alt = ""; img.draggable = false; img.loading = "lazy";
-    img.src = state.map.tile_url.replace("{z}", z).replace("{x}", ((tx % 2 ** z) + 2 ** z) % 2 ** z).replace("{y}", ty);
-    img.style.left = `${tx * 256 - cx + w / 2}px`;
-    img.style.top = `${ty * 256 - cy + h / 2}px`;
-    img.addEventListener("load", () => { tileOk = true; });
-    img.addEventListener("error", () => {
-      tileFails++;
-      if (!tileOk && tileFails >= 4 && mapMode === "real") {
-        setMapMode("schematic",
-          "Real-map tiles could not load (offline?). Showing the schematic map instead — planning, safety rules and approvals still work fully offline. Reconnect and press Real map to retry.");
-        tileFails = 0;
-      }
-    });
-    box.append(img);
-  }
-  const overlay = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  overlay.setAttribute("class", "real-overlay");
-  overlay.setAttribute("viewBox", `0 0 ${w} ${h}`);
-  box.append(overlay);
-  const byName = Object.fromEntries(state.places.map((p) => [p.name, p]));
-  const kindOf = (r) => r.status === "blocked" ? "blocked" : r.status === "unknown" ? "unknown" : r.trusted ? "ok" : "stale";
-  for (const r of state.roads) {
-    const [x1, y1] = px(byName[r.a]), [x2, y2] = px(byName[r.b]);
-    const g = svg("g", { class: "road-g", tabindex: 0, role: "button",
-      "aria-label": `Road corridor ${placeLabel(r.a)} to ${placeLabel(r.b)}: ${r.status}, ${r.trusted ? "trusted" : "not trusted"}. Press Enter for details.` }, overlay);
-    svg("path", { class: "hit", d: corridorPath(x1, y1, x2, y2, 0.06), fill: "none" }, g);
-    svg("path", { class: `road ${kindOf(r)}`, d: corridorPath(x1, y1, x2, y2, 0.06), fill: "none" }, g);
-    const open = () => { if (!dragMoved) roadPopover(r, g); };
-    g.addEventListener("pointerenter", () => showTip(g, roadText(r)));
-    g.addEventListener("pointerleave", hideTip);
-    g.addEventListener("focus", () => showTip(g, roadText(r)));
-    g.addEventListener("blur", hideTip);
-    g.addEventListener("click", open);
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-  }
-  const p = state.patients.find((q) => q.id === selected);
-  const placed = p && (p.status === "approved" || p.status === "suggested");
-  if (placed) {
-    for (const [path, kind, bend] of [[p.back, "back", 0.10], [p.route, "out", 0.02]]) {
-      for (let i = 0; i + 1 < path.length; i++) {
-        const [x1, y1] = px(byName[path[i]]), [x2, y2] = px(byName[path[i + 1]]);
-        svg("path", { class: `route ${kind}`, d: corridorPath(x1, y1, x2, y2, bend), fill: "none" }, overlay);
-      }
-    }
-  }
-  for (const place of state.places) {
-    const [x, y] = px(place);
-    const c = place.kind === "centre" ? state.centres[place.name] : null;
-    const bad = c && (!c.power || !c.water);
-    const g = svg("g", { class: "place-g", tabindex: 0, role: "button",
-      "aria-label": `${place.kind} ${placeLabel(place.name)}${bad ? ", has a problem" : ""}. Press Enter for details.` }, overlay);
-    if (place.kind === "centre") svg("rect", { class: `node centre${bad ? " problem" : ""}`, x: x - 13, y: y - 13, width: 26, height: 26, rx: 6 }, g);
-    else if (place.kind === "junction") svg("polygon", { class: "node junction", points: `${x},${y - 12} ${x + 12},${y} ${x},${y + 12} ${x - 12},${y}` }, g);
-    else svg("circle", { class: "node", cx: x, cy: y, r: 11 }, g);
-    svg("text", { class: "node-label", x, y: y + 1 }, g, place.name);
-    svg("text", { class: "town-label", x, y: y - 18 }, g, place.label || place.name);
-    if (placed && (place.name === p.home || place.name === p.centre)) svg("circle", { class: "ring", cx: x, cy: y, r: 20 }, g);
-    const open = () => { if (!dragMoved) placePopover(place, g); };
-    g.addEventListener("pointerenter", () => showTip(g, `${placeLabel(place.name)} — ${place.kind}`));
-    g.addEventListener("pointerleave", hideTip);
-    g.addEventListener("focus", () => showTip(g, `${placeLabel(place.name)} — ${place.kind}`));
-    g.addEventListener("blur", hideTip);
-    g.addEventListener("click", open);
-    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
-  }
-  for (const place of state.map.context_places || []) {
-    const [x, y] = px(place);
-    const g = svg("g", { class: "context-g" }, overlay);
-    svg("circle", { class: "context-dot", cx: x, cy: y, r: 4 }, g);
-    svg("text", { class: "town-label context", x, y: y - 9 }, g, place.name);
-  }
-  const attr = document.createElement("div");
-  attr.className = "map-attribution";
-  attr.textContent = `Tiles ${state.map.attribution} · zoom ${z} · corridors approximate`;
-  box.append(attr);
-}
-function setupRealMapControls() {
-  const box = $("real-map");
-  let drag = null;
-  box.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || event.target.closest(".road-g, .place-g")) return;
-    if (!realView) realView = fitRealView(box.clientWidth || 540, box.clientHeight || 340);
-    drag = { x: event.clientX, y: event.clientY, view: { ...realView } };
-    dragMoved = false;
-  });
-  box.addEventListener("pointermove", (event) => {
-    if (!drag) return;
-    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
-    if (!dragMoved && Math.hypot(dx, dy) < 5) return;
-    if (!dragMoved) { dragMoved = true; box.setPointerCapture(event.pointerId); hidePop(); hideTip(); }
-    const z = drag.view.z;
-    realView = { z, lon: unmercX(mercX(drag.view.lon, z) - dx, z),
-                 lat: clamp(unmercY(mercY(drag.view.lat, z) - dy, z), -80, 80) };
-    renderRealMap();
-  });
-  const stop = () => { drag = null; setTimeout(() => { dragMoved = false; }, 0); };
-  box.addEventListener("pointerup", stop);
-  box.addEventListener("pointercancel", stop);
-  box.addEventListener("wheel", (event) => {
-    if (!event.ctrlKey && !event.metaKey) return;
-    event.preventDefault();
-    zoomReal(event.deltaY < 0 ? 1 : -1);
-  }, { passive: false });
-  box.addEventListener("dblclick", (event) => {
-    if (!event.target.closest(".road-g, .place-g")) zoomReal(1);
-  });
-  window.addEventListener("resize", () => { if (mapMode === "real") renderRealMap(); });
-}
 
 /* ----------------------------------------------- selected patient ---- */
 
@@ -1426,7 +1379,7 @@ const TOUR = [
   { view: "overview", target: "actnow", title: "2 · Act now: who needs help first",
     text: "This list is in call order. A patient with no safe slot is never sent on an unsafe road — staff arrange referral, relocation or an ambulance. Follow-up calls come next, including patients with no phone." },
   { view: "overview", target: "map-box", title: "3 · A safe route there AND back",
-    text: "Real Sahiwal-area towns on an OpenStreetMap base map: zoom in for a closer look, drag to move, click a town or corridor. Green is trusted, amber too old, red blocked/unknown. Pick a patient: blue is outward, orange is return. Demo centres sit at Sahiwal and Okara; corridors are approximate, not navigation, and offline the schematic map takes over." },
+    text: "Real Sahiwal-area towns at their real locations — and this map works with NO internet, because a flood ward may have none. Zoom or pinch for a closer look, drag to move, tap a town or road. Green solid is trusted, amber dashed too old, red dashed blocked. Pick a patient: blue is outward, orange is return. Demo centres sit at Sahiwal and Okara; corridors are approximate, not navigation." },
   { view: "roads", target: "view-roads", title: "4 · Roads change, the plan replans",
     text: "Staff record what they hear: Open, Blocked or Unknown. Only fresh “open” reports are trusted. Mark a road Blocked here and the whole plan updates at once — approvals that stop being safe are flagged, never silently kept." },
   { view: "patients", target: "view-patients", title: "5 · Staff approve, then phone patients",
