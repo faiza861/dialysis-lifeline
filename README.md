@@ -43,7 +43,7 @@ Stack: Python standard-library web server, plain HTML/CSS/JS, pandas/scikit-lear
 | Log-in | none (this computer only) | required, 4 roles, audit log |
 | Clock | fixed 06:00 | the computer's real clock |
 | Roads | demo values | unknown until reported |
-| Network | only OpenStreetMap map tiles (optional; schematic fallback offline) | optional, https required |
+| Network | none — fully offline, map included | optional, https required |
 
 Live-mode extras: centre power/water/machine status, doctor-only early-session flag, typed confirmation before deleting data, automatic backups, print layout, `/healthz`.
 
@@ -102,15 +102,18 @@ results). Every non-overview page has a **Back** button (previous page, else
 Overview). It works on phones, has light/dark themes, and every control is
 reachable by keyboard. The logo is `static/logo.svg`.
 
-**Real map (v2.5):** real towns around Sahiwal, Punjab (Chichawatni,
-Kamalia, Arifwala, Harappa, Yousafwala, Sahiwal, Okara, Pakpattan; Noor
-Shah for context) on an OpenStreetMap base map — zoom/pan for a closer
-look, corridors coloured green trusted / amber stale / red
-blocked-unknown, click any town or corridor for details, selected
-patient route there and back highlighted. Demo centres placed at real
-towns (not real dialysis units), patients fictional, corridor lines
-approximate (not navigation). Tiles need internet; offline the schematic
-map takes over and planning still works. Sources, limits and how a
+**Offline situational map (v2.6):** real towns around Sahiwal, Punjab
+(Chichawatni, Kamalia, Arifwala, Harappa, Yousafwala, Sahiwal, Okara,
+Pakpattan; Noor Shah for context) at their real locations, drawn entirely
+from data stored in the app — **no internet, no map tiles, no API key**,
+because a flood ward may have no connectivity. Zoom/pinch/pan for a closer
+look, north arrow and scale bar, approximate Ravi/Sutlej river context,
+corridors green-solid trusted / amber-dashed stale / red-dashed blocked /
+grey-dotted unknown (colour + pattern + symbol), click any town or corridor
+for details, selected patient route there and back highlighted. Demo
+centres placed at real towns (not real dialysis units), patients fictional,
+corridor and river lines approximate (not navigation). Sources, limits and
+how a
 hospital loads GeoJSON/OSM + OSRM/Valhalla + flood layers:
 `docs/MAP_DATA.md`; ready region file: `sample/sahiwal_region.json`.
 
