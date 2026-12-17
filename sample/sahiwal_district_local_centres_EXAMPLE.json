@@ -1,0 +1,260 @@
+{
+ "name": "Sahiwal district local centres (EXAMPLE - demo machines)",
+ "session_starts": [
+  8,
+  13,
+  32,
+  37
+ ],
+ "speeds_kmh": {
+  "car": 40,
+  "rickshaw": 25,
+  "tractor": 18
+ },
+ "places": {
+  "VKAM": {
+   "x": 2,
+   "y": 7,
+   "kind": "village",
+   "label": "Kamalia town patients",
+   "lat": 30.733,
+   "lon": 72.65
+  },
+  "CKAM": {
+   "x": 2.4,
+   "y": 7.2,
+   "kind": "centre",
+   "label": "Kamalia demo centre",
+   "lat": 30.736,
+   "lon": 72.655
+  },
+  "VCHI": {
+   "x": 0,
+   "y": 0,
+   "kind": "village",
+   "label": "Chichawatni patients",
+   "lat": 30.5301,
+   "lon": 72.6916
+  },
+  "CCHI": {
+   "x": 0.4,
+   "y": 0.2,
+   "kind": "centre",
+   "label": "Chichawatni demo centre",
+   "lat": 30.533,
+   "lon": 72.696
+  },
+  "VHAR": {
+   "x": 5,
+   "y": 5,
+   "kind": "village",
+   "label": "Harappa patients",
+   "lat": 30.6325,
+   "lon": 72.8703
+  },
+  "VPAK": {
+   "x": 13,
+   "y": 0,
+   "kind": "village",
+   "label": "Pakpattan patients",
+   "lat": 30.34417,
+   "lon": 73.38389
+  },
+  "CPAK": {
+   "x": 13.4,
+   "y": 0.2,
+   "kind": "centre",
+   "label": "Pakpattan demo centre",
+   "lat": 30.347,
+   "lon": 73.389
+  },
+  "VARF": {
+   "x": 6,
+   "y": 1,
+   "kind": "village",
+   "label": "Arifwala patients",
+   "lat": 30.29806,
+   "lon": 73.05611
+  },
+  "VYOU": {
+   "x": 10,
+   "y": 3,
+   "kind": "village",
+   "label": "Yousafwala patients",
+   "lat": 30.70226,
+   "lon": 73.21945
+  },
+  "VSWN": {
+   "x": 8.6,
+   "y": 8.6,
+   "kind": "village",
+   "label": "Sahiwal north mohallas",
+   "lat": 30.678,
+   "lon": 73.095
+  },
+  "VSWS": {
+   "x": 9.4,
+   "y": 7.4,
+   "kind": "village",
+   "label": "Sahiwal south mohallas",
+   "lat": 30.654,
+   "lon": 73.108
+  },
+  "JSWL": {
+   "x": 9,
+   "y": 8,
+   "kind": "junction",
+   "label": "Sahiwal city chowk",
+   "lat": 30.66595,
+   "lon": 73.10186
+  },
+  "CSWL": {
+   "x": 9.2,
+   "y": 8.2,
+   "kind": "centre",
+   "label": "Sahiwal demo centre",
+   "lat": 30.668,
+   "lon": 73.105
+  },
+  "VOKA": {
+   "x": 15,
+   "y": 4,
+   "kind": "village",
+   "label": "Okara patients",
+   "lat": 30.80917,
+   "lon": 73.45361
+  },
+  "COKA": {
+   "x": 15.4,
+   "y": 4.2,
+   "kind": "centre",
+   "label": "Okara demo centre",
+   "lat": 30.812,
+   "lon": 73.458
+  }
+ },
+ "roads": [
+  {
+   "a": "VKAM",
+   "b": "CKAM",
+   "km": 2
+  },
+  {
+   "a": "VCHI",
+   "b": "CCHI",
+   "km": 2
+  },
+  {
+   "a": "VPAK",
+   "b": "CPAK",
+   "km": 2
+  },
+  {
+   "a": "VOKA",
+   "b": "COKA",
+   "km": 2
+  },
+  {
+   "a": "VSWN",
+   "b": "JSWL",
+   "km": 2
+  },
+  {
+   "a": "VSWS",
+   "b": "JSWL",
+   "km": 2
+  },
+  {
+   "a": "JSWL",
+   "b": "CSWL",
+   "km": 1.5
+  },
+  {
+   "a": "VSWN",
+   "b": "CSWL",
+   "km": 3
+  },
+  {
+   "a": "VKAM",
+   "b": "VHAR",
+   "km": 24
+  },
+  {
+   "a": "VHAR",
+   "b": "JSWL",
+   "km": 26
+  },
+  {
+   "a": "VCHI",
+   "b": "VHAR",
+   "km": 21
+  },
+  {
+   "a": "VARF",
+   "b": "VHAR",
+   "km": 42
+  },
+  {
+   "a": "VARF",
+   "b": "VYOU",
+   "km": 48
+  },
+  {
+   "a": "VYOU",
+   "b": "JSWL",
+   "km": 14
+  },
+  {
+   "a": "VYOU",
+   "b": "COKA",
+   "km": 27
+  },
+  {
+   "a": "VPAK",
+   "b": "VYOU",
+   "km": 43
+  },
+  {
+   "a": "CSWL",
+   "b": "COKA",
+   "km": 40
+  },
+  {
+   "a": "CKAM",
+   "b": "CSWL",
+   "km": 47
+  }
+ ],
+ "centres": {
+  "CKAM": {
+   "machines": {
+    "CKAM-M1": "general",
+    "CKAM-M2": "hcv"
+   }
+  },
+  "CCHI": {
+   "machines": {
+    "CCHI-M1": "general"
+   }
+  },
+  "CPAK": {
+   "machines": {
+    "CPAK-M1": "general",
+    "CPAK-M2": "hbv"
+   }
+  },
+  "CSWL": {
+   "machines": {
+    "CSWL-M1": "general",
+    "CSWL-M2": "hcv",
+    "CSWL-M3": "hbv"
+   }
+  },
+  "COKA": {
+   "machines": {
+    "COKA-M1": "general",
+    "COKA-M2": "hbv"
+   }
+  }
+ }
+}

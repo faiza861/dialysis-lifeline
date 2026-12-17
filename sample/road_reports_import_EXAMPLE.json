@@ -1,0 +1,31 @@
+{
+ "reports": [
+  {
+   "a": "J1",
+   "b": "C1",
+   "status": "blocked",
+   "reported_at": "2026-12-17T20:00:00+05:00",
+   "water_cm": 45
+  },
+  {
+   "a": "J2",
+   "b": "C2",
+   "status": "open",
+   "reported_at": "2026-12-17T20:00:00+05:00",
+   "water_cm": 20
+  },
+  {
+   "a": "V2",
+   "b": "C1",
+   "status": "open",
+   "reported_at": "2026-12-17T20:00:00+05:00",
+   "water_cm": 5
+  },
+  {
+   "a": "V4",
+   "b": "C2",
+   "status": "unknown",
+   "reported_at": "2026-12-17T20:00:00+05:00"
+  }
+ ]
+}
