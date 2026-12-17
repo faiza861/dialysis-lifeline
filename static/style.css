@@ -444,3 +444,25 @@ table.audit td, table.audit th { font-size: .85rem; }
   #demo-tour, .act-body .btn { display: none !important; }
   .act-item { background: #fff; }
 }
+
+/* ---------- v2.4: back buttons, About prose, credibility, polish ---------- */
+.back-btn { justify-self: start; min-height: 44px; padding: .45rem 1rem; font-weight: 600; }
+.card { border-radius: var(--radius); }
+.prose { padding: 1.1rem 1.25rem; }
+.prose h3 { font-size: 1.12rem; margin-bottom: .55rem; color: var(--brand); }
+:root[data-theme="dark"] .prose h3 { color: var(--ink); }
+.prose p, .prose li { max-width: 72ch; }
+.prose ol, .prose ul { margin: .4rem 0 .8rem; padding-left: 1.35rem; }
+.prose li { margin-bottom: .35rem; }
+.credibility { border-left: 5px solid var(--brand-2); padding: 1rem 1.25rem; }
+.credibility h3 { margin-bottom: .4rem; }
+.cred-list { margin: .5rem 0 0; padding-left: 1.2rem; }
+.cred-list li { margin-bottom: .35rem; max-width: 78ch; }
+.view-title { letter-spacing: -.01em; }
+.wf-step, .act-item, .tile { transition: box-shadow .15s ease; }
+@media (max-width: 760px) {
+  .nav { flex-wrap: wrap; }
+  .nav a { padding: .4rem .55rem; font-size: .88rem; }
+  .prose, .credibility { padding: .9rem 1rem; }
+}
+@media print { .back-btn, #credibility { display: none !important; } }

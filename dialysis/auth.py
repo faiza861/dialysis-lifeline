@@ -5,7 +5,8 @@ random salt per user and compared in constant time. Sessions live in memory, so
 restarting the program logs everybody out (a safe default).
 
 Roles (what each may do):
-    viewer       see the plan, the map, reports; print and export
+    viewer       see the plan, the map, reports (no export: records stay in the app)
+    export       coordinator/doctor/admin only: download the plan CSV (audited)
     coordinator  + record/import/sync road reports, update centre status,
                    add and edit patients (but NOT the doctor-approval flag)
     doctor       + approve / withdraw plans, set the doctor-approval flag
@@ -26,6 +27,7 @@ from pathlib import Path
 ROLES = ("viewer", "coordinator", "doctor", "admin")
 PERMISSIONS = {
     "view": {"viewer", "coordinator", "doctor", "admin"},
+    "export": {"coordinator", "doctor", "admin"},          # CSV download of patient plan
     "report": {"coordinator", "doctor", "admin"},         # road reports, centre status
     "patients": {"coordinator", "doctor", "admin"},       # add / edit / delete
     "early_flag": {"doctor", "admin"},                    # doctor approval for early sessions

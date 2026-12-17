@@ -59,6 +59,8 @@ def build_graph(world, facts, vehicle, travel_model):
             minutes = max(float(predicted), floor)
             edges[road["a"]].append((road["b"], minutes, road["closes_at"]))
             edges[road["b"]].append((road["a"], minutes, road["closes_at"]))
+    for neighbours in edges.values():
+        neighbours.sort()          # repeatable order, whatever order roads were listed in
     return RoadGraph(edges, coords)
 
 
@@ -73,15 +75,16 @@ def search(graph, start, goal, depart_hour, mode="astar", ignore_closing=False):
         raise ValueError(f"unknown search mode: {mode}")
     if start not in graph.edges or goal not in graph.edges:
         return SearchResult(None, None, 0)
-    # entries: (priority, cost so far, place, path so far)
-    frontier = [(0.0, 0.0, start, [start])]
+    # entries: (priority, cost so far, path so far, place) - the path breaks
+    # ties, so equal-cost routes always resolve the same way (reproducible)
+    frontier = [(0.0, 0.0, (start,), start)]
     best, expanded = {start: 0.0}, 0
     while frontier:
-        _, g, node, path = heapq.heappop(frontier)
+        _, g, path, node = heapq.heappop(frontier)
         if g > best[node]:
             continue                      # stale queue entry (a better one exists)
         if node == goal:
-            return SearchResult(path, g, expanded)
+            return SearchResult(list(path), g, expanded)
         expanded += 1
         for nxt, cost, closes in graph.edges[node]:
             ng = g + cost
@@ -91,5 +94,5 @@ def search(graph, start, goal, depart_hour, mode="astar", ignore_closing=False):
                 best[nxt] = ng
                 h = graph.heuristic(nxt, goal)
                 priority = {"astar": ng + h, "ucs": ng, "greedy": h}[mode]
-                heapq.heappush(frontier, (priority, ng, nxt, path + [nxt]))
+                heapq.heappush(frontier, (priority, ng, path + (nxt,), nxt))
     return SearchResult(None, None, expanded)

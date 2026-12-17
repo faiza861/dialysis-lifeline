@@ -124,3 +124,27 @@ def _models(speeds_key):
     reg, reg_report = train_regressor(dict(speeds_key) if speeds_key else None)
     return dict(classifier=clf, labels=labels, classifier_report=clf_report,
                 regressor=reg, regressor_report=reg_report)
+
+
+def predict_follow_up_detail(model, labels, row):
+    """Follow-up flag WITH its uncertainty, for display.
+
+    Returns {flag, margin, confidence, advisory}. The SVC margin is how far
+    the case sits from the decision boundary: near zero the model is unsure.
+    It is NOT a probability and NOT a clinical risk score. Advisory only:
+    this flag may prompt a phone call, it never overrides safety rules and
+    never decides who is treated.
+    """
+    X = pd.DataFrame([{k: row[k] for k in FEATURES}])
+    flag = str(labels.inverse_transform(model.predict(X))[0])
+    try:
+        margin = float(model.decision_function(X)[0])
+    except Exception:
+        margin = 0.0
+    # decision_function sign follows the positive class (Yes=1 in label order)
+    strength = abs(margin)
+    confidence = "clearer" if strength >= 1.0 else "borderline" if strength >= 0.35 else "uncertain"
+    return dict(flag=flag, margin=round(margin, 3), confidence=confidence,
+                advisory=("Advisory only: synthetic-data demo model. It may prompt a "
+                          "follow-up call; it never overrides safety rules and never "
+                          "decides who is treated."))

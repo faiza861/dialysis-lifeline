@@ -147,7 +147,11 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
             self.send_header("Content-Security-Policy",
-                             "default-src 'self'; frame-ancestors 'none'")
+                             "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+            self.send_header("Cross-Origin-Opener-Policy", "same-origin")
             if ssl_context is not None:
                 self.send_header("Strict-Transport-Security", "max-age=31536000")
             for key, value in extra_headers:
@@ -252,7 +256,10 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
         def log_message(self, fmt, *args):
             if quiet:
                 return
-            sys.stderr.write("%s %s\n" % (self.log_date_time_string(), fmt % args))
+            # never write query strings to the log: they can carry patient codes
+            text = fmt % args
+            text = re.sub(r"(\?[^ \"]*)", "", text)
+            sys.stderr.write("%s %s\n" % (self.log_date_time_string(), text))
 
         # ---------------------------------------------------------- GET ----
         def require(self, who, permission):
@@ -266,6 +273,7 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 return self.send_json(200, self.me(who))
             if url.path == "/api/audit":
                 self.require(who, "audit")
+                self.audit(who, "audit_read")
                 ok, count, message = security.audit.verify() if security else (True, 0, "")
                 rows = security.audit.read(300) if security else []
                 return self.send_json(200, dict(records=rows, intact=ok, count=count,
@@ -275,6 +283,8 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 self.send(200, (STATIC_DIR / name).read_bytes(), kind)
             elif url.path == "/api/state":
                 self.require(who, "view")
+                if self.headers.get("X-Background") != "1":
+                    self.audit(who, "plan_view")   # who opened patient records (not auto-refresh)
                 self.send_json(200, planner.plan())
             elif url.path == "/api/compare":
                 self.require(who, "view")
@@ -287,7 +297,7 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                     raise HttpError(404, "No saved simulation results yet. Run: python run_experiments.py")
                 self.send_json(200, data)
             elif url.path == "/api/plan.csv":
-                self.require(who, "view")
+                self.require(who, "export")   # least privilege: viewers cannot take records out
                 self.audit(who, "export_csv")
                 stamp = datetime.now().strftime("%Y%m%d_%H%M")
                 self.send(200, planner.csv(), "text/csv", [(
@@ -301,7 +311,7 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
             if who is None:
                 return dict(authenticated=False, live=security is not None,
                             setup_needed=False)
-            perms = sorted(k for k in ("view", "report", "patients", "early_flag", "approve",
+            perms = sorted(k for k in ("view", "export", "report", "patients", "early_flag", "approve",
                                        "reset", "audit") if allowed(who["role"], k))
             return dict(authenticated=True, live=security is not None, user=who["user"],
                         role=who["role"], permissions=perms)
