@@ -293,13 +293,20 @@
         <h3 id="roads-h">Road status</h3>
         <div class="toolbar">
           <button type="button" id="sync" class="btn" aria-describedby="sync-help">Sync online</button>
-          <label class="btn file" for="import">Import file
-            <input type="file" id="import" accept=".json,application/json">
+          <label class="btn file" for="import">Import Excel/CSV/JSON
+            <input type="file" id="import" accept=".xlsx,.csv,.json,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,application/json">
           </label>
+          <a class="btn" href="/api/road-reports-template.xlsx" download>Excel template</a>
+          <a class="btn" href="/api/road-reports-template.csv" download>CSV template</a>
           <button type="button" id="reset" class="btn danger">Reset demo data</button>
         </div>
       </div>
       <p id="sync-help" class="hint"></p>
+      <p class="hint">Road data gatherers do not need JSON: download the <strong>Excel template</strong>,
+      fill in plain columns (From place, To place, Road status, Water depth cm, Date, Time) using
+      place names as shown on the map, and send the file back by USB stick, WhatsApp file or e-mail.
+      Import it here &mdash; it works fully offline. If one row is wrong, nothing is imported and
+      the row and problem are named.</p>
       <p class="hint">A report is trusted only if the road is <strong>open</strong> and the report is at most <span id="max-age">3</span> hours old. Blocked, unknown and old roads are never used.</p>
 
       <div class="filters">
@@ -464,7 +471,9 @@
       <h3 id="ab-adopt">How a hospital could adopt it</h3>
       <p>Keep the planner core (rules &rarr; route search &rarr; scheduling &rarr; independent verification) and
         plug in your own edges: a region file for your places, roads, centres, machines and session times;
-        patient codes from your list; road reports from your staff or authority feed; your own travel-time
+        patient codes from your list; road reports from your staff (non-technical gatherers
+        fill a plain Excel template with place names and send the file in &mdash; no JSON, no internet)
+        or an authority feed; your own travel-time
         or follow-up models behind the documented adapter interfaces. Before any real use: clinical review
         of every rule and limit, local validation, HTTPS on the clinic network, encrypted backups,
         account governance and staff training. Full guide: <code>docs/HOSPITAL_ADOPTION.md</code> and
