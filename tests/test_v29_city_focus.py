@@ -81,7 +81,7 @@ class DemoCityStory(unittest.TestCase):
         sahiwal = [cid for cid, c in state["centres"].items() if c["city"] == "C1"]
         self.assertEqual(sorted(sahiwal), ["C1", "CSAHN", "CSAHS"])
         self.assertEqual((state["summary"]["total"], state["summary"]["placed"],
-                          state["summary"]["unplaced"]), (12, 11, 1))
+                          state["summary"]["unplaced"]), (20, 19, 1))
         rows = {r["id"]: r for r in state["patients"]}
         self.assertEqual(rows["P09"]["status"], "unplaced")      # honest act-now
         self.assertTrue(rows["P12"]["local_centre"])             # Gulistan -> Sahiwal
@@ -104,7 +104,7 @@ class DemoCityStory(unittest.TestCase):
         world = demo_world()
         for name, data in (("p.xlsx", patient_template_xlsx(world)),
                            ("p.csv", patient_template_csv(world))):
-            self.assertEqual(self.planner.import_patients_file(name, data), 12)
+            self.assertEqual(self.planner.import_patients_file(name, data), 20)
         csv_text = ("Patient code,Home area/village,Address/landmark,Phone number,"
                     "Can phone? (yes/no),Infection group,Vehicle,Due (today/tomorrow),"
                     "Doctor approved early? (yes/no),Schedule\n"
@@ -123,9 +123,9 @@ class DemoCityStory(unittest.TestCase):
     def test_centre_excel_import_and_profile_form(self):
         world = demo_world()
         self.assertEqual(self.planner.import_centres_file(
-            "c.xlsx", centre_template_xlsx(world)), 9)
+            "c.xlsx", centre_template_xlsx(world)), 11)
         self.assertEqual(self.planner.import_centres_file(
-            "c.csv", centre_template_csv(world)), 9)
+            "c.csv", centre_template_csv(world)), 11)
         self.planner.set_centre_profile(
             "CSAHN", "Sahiwal North Renal Unit (demo)", "Chak 86/6.R",
             {"CSAHN-M1": "general", "CSAHN-M2": "hbv", "CSAHN-M3": "general"})
