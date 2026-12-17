@@ -15,7 +15,7 @@ python app.py
 ```
 
 3. Open **http://127.0.0.1:8000** in your browser. Demo mode needs no login:
-   11 of 12 fictional patients are placed safely and 1 (P09) is refused with a
+   19 of 20 fictional patients are placed safely and 1 (P09) is refused with a
    clear reason, so you can see both outcomes. Follow the 5 flood-morning questions on
    the Overview page, or press **Start 2-minute demo** for a guided tour.
 4. Stop the program with **Ctrl+C** in the terminal. Next time you only need
@@ -95,7 +95,7 @@ credibility card, city-map preview), **Map** (simple two-column
 city diagram: villages left, centres right, only direct roads drawn,
 city-synced patient dropdown, "Tell the patient" instruction card,
 zoom/stretch), **Patients** (registry form + Excel/CSV import; search,
-filter, sort, approve), **Centres** (three demo cities only, plain
+filter, sort, approve), **Centres** (four demo cities only, plain
 Working/Power out/Water out status; referral centres collapsed),
 **Roads** (selected city's roads in plain sentences grouped
 Blocked/Unknown/Clear; one-tap reports + Excel/CSV/JSON import), **About** (complete
@@ -106,8 +106,10 @@ results). Every non-overview page has a **Back** button (previous page, else
 Overview). It works on phones, has light/dark themes, and every control is
 reachable by keyboard. The logo is `static/logo.svg`.
 
-**City-focused map (v2.9):** one selected city at a time (Sahiwal by
-default, three demo centres; other towns selectable) on its own Map tab,
+**City-focused map (v2.9, Dadu added v2.12):** one selected city at a
+time (Sahiwal by default; Pakpattan, Kamalia and Dadu, Sindh -- the most
+vulnerable city case, with its own centres, patients D01-D08 and roads
+inside the app) on its own Map tab,
 specially made for viewing/zooming/stretching. Villages/areas are spread
 out on a readable schematic layout (positions approximate, labelled),
 patient home pins are area-level with codes and act-now colour, referral
@@ -118,8 +120,9 @@ lines (the v2.7/v2.8 screenshot problem). Patient registry
 Excel/CSV templates for non-technical staff; address/phone are masked
 for viewers, audited, and never exported. Planner: most placed, then
 own-city centre first, referral outside only if local is impossible.
-Demo: 11 of 12 placed, trusted roads 97/103, P09 (Malka Hans) honestly
-refused, P10 referred (no local centre). Still **no internet, no tiles**.
+Demo: 19 of 20 placed, trusted roads 112/122, P09 (Malka Hans) honestly
+refused, P10 referred (no local centre), D01 (Johi) rerouted to Dadu
+North around a blocked road. Still **no internet, no tiles**.
 Full rationale/research/privacy/adoption: `docs/CITY_FOCUS.md`.
 
 **Credibility, honestly:** no planner can be 100% guaranteed. v2.4 earns

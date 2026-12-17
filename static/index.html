@@ -310,8 +310,8 @@
           <a class="btn" href="/api/centres-template.xlsx" download>Centre Excel template</a>
           <a class="btn" href="/api/centres-template.csv" download>Centre CSV template</a>
         </div></div>
-      <p class="hint">Only the three demo cities are shown: <strong>Sahiwal (3 centres),
-        Pakpattan (1) and Kamalia (1)</strong>. Each card says in plain words whether the
+      <p class="hint">Only the four demo cities are shown: <strong>Sahiwal (3 centres),
+        Pakpattan (1), Kamalia (1) and Dadu, Sindh (2)</strong>. Each card says in plain words whether the
         centre is working. Record a power cut, no water or a broken machine under
         &ldquo;Edit centre data / status&rdquo; &mdash; patients are re-planned at once.</p>
       <div id="centre-city-filters" class="chips" role="group" aria-label="Filter centres by city"></div>
@@ -469,10 +469,11 @@
     <section class="card prose" aria-labelledby="ab-map">
       <h3 id="ab-map">The offline map &mdash; and what it does not claim</h3>
       <p>The <strong>Map tab</strong> is specially made for viewing, zooming and stretching the map.
-        It shows <strong>one selected city at a time</strong> &mdash; only three clearly visible
-        demo city maps: <strong>Sahiwal</strong> (main city, three centres, most patients),
-        <strong>Pakpattan</strong> (Sutlej flood belt, act-now story) and <strong>Kamalia</strong>
-        (Ravi side). Each shows that city&rsquo;s villages/areas spread out on a readable schematic
+        It shows <strong>one selected city at a time</strong> &mdash; only four clearly visible
+        demo city maps: <strong>Sahiwal</strong> (main city, three centres),
+        <strong>Pakpattan</strong> (Sutlej flood belt, act-now story), <strong>Kamalia</strong>
+        (Ravi side) and <strong>Dadu, Sindh</strong> (most vulnerable city case, two demo
+        centres, eight fictional patients D01&ndash;D08). Each shows that city&rsquo;s villages/areas spread out on a readable schematic
         layout, its dialysis centres, patient home pins with codes (red = act now), local road
         status, and the selected patient&rsquo;s route home &rarr; centre. All other towns are
         referral arrows only, and referral towns appear only as
@@ -501,7 +502,7 @@
       <p>Feed the data without code, as above, using plain templates for non-technical staff. Honest limits: centres are <strong>demo centres</strong>, not real dialysis units;
         patients, addresses and phones are fictional; village names are sourced from tehsil
         union-council lists but layout positions are approximate for readability, not navigation.
-        The planner graph and trust rules &mdash; not the picture &mdash; decide safety. Real-life case study: <strong>Dadu, Sindh</strong> — selected by scored research as Pakistan's most vulnerable dialysis city (flood history, centre scarcity, travel burden); ready example + templates in <code>sample/dadu_*</code>, justification in <code>docs/VULNERABLE_CITY.md</code>. Any ward
+        The planner graph and trust rules &mdash; not the picture &mdash; decide safety. Real-life case study: <strong>Dadu, Sindh</strong> — selected by scored research as Pakistan's most vulnerable dialysis city (flood history, centre scarcity, travel burden) and shown as a full fourth city in this app (Map, Centres, Roads and Patients), with templates in <code>sample/dadu_*</code> and justification in <code>docs/VULNERABLE_CITY.md</code>. Any ward
         anywhere can use one city file per ward: <code>docs/CITY_FOCUS.md</code>,
         <code>docs/MAP_DATA.md</code> and <code>docs/HOSPITAL_ADOPTION.md</code>.</p>
     </section>

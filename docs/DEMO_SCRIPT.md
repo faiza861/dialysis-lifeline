@@ -6,7 +6,7 @@ http://127.0.0.1:8000 . If you changed demo data earlier, use
 **Roads → Reset demo data** before presenting so the numbers below match.
 
 **Easiest presenting route:** press **Start 2-minute demo** on the Overview
-page and click **Next** through the 8 step cards while you talk. The script
+page and click **Next** through the 9 step cards while you talk. The script
 below is what to say at each step. (You can also click the pages yourself;
 the tour changes no data.)
 
@@ -21,9 +21,9 @@ those questions in order, and staff approve every plan."
 ## Click-by-click (about 2 minutes)
 
 1. **Overview — the flood morning (25 s).** Point at the headline, the big
-   counts and the 5 questions. Say: "It is 06:00 in the demo. 7 patients are
-   due today and 5 tomorrow; 4 of tomorrow's patients have doctor approval
-   to come early today, before roads close. 11 of 12 get a safe suggested
+   counts and the 5 questions. Say: "It is 06:00 in the demo. 11 patients are
+   due today and 9 tomorrow; 6 of tomorrow's patients have doctor approval
+   to come early today, before roads close. 19 of 20 get a safe suggested
    plan — centre, machine, time, and a safe route there *and* back."
    Point at the green plan-check bar: every placement was re-checked
    independently against 10 safety rules.
@@ -56,18 +56,26 @@ those questions in order, and staff approve every plan."
    is shown, and the patient dropdown switches city with the map.
    Patient homes and centre data are fed by form or plain
    Excel/CSV templates; address/phone are masked for viewers."
-5. **Roads — live replanning (20 s).** Open **Roads**: only this city's
+5. **Switch city — Dadu, Sindh (25 s).** Click **Dadu**: "Research scored
+   Dadu as Pakistan's most vulnerable dialysis city, so it is a full city
+   in the app: Johi, Mehar, Khairpur Nathan Shah, Phulji Station, Sita
+   Road, Kakar, Radhan, Wahi Pandhi, two demo centres, eight fictional
+   patients D01-D08. D01 in Johi: the direct road to the main centre is
+   BLOCKED, so the planner reroutes to Dadu North and the card says which
+   road not to use. No road connects Dadu to Punjab, so nobody is sent
+   absurdly far; Larkana/Hyderabad are referral only."
+6. **Roads — live replanning (20 s).** Open **Roads**: only this city's
    roads, plain sentences grouped Blocked, Unknown/too old, then Clear
    (only fresh "clear" reports count).
    Mark one trusted road **Blocked**, go back to **Overview**, and show
    the counts and Act now list updated at once. (Reset demo data
    afterwards.)
-6. **Approve and print (15 s).** Open **Patients**, click
+7. **Approve and print (15 s).** Open **Patients**, click
    **Approve all suggestions**, read the confirmation list, confirm, then
    **Print plan** / **Export CSV**. Say: "Nothing is final until staff
    approve; then they phone each patient. Paper is the fallback if the
    computer fails. Tomorrow morning they follow up everyone again."
-7. **Credibility + About (20 s).** Back on **Overview**, point at "Why you
+8. **Credibility + About (20 s).** Back on **Overview**, point at "Why you
    can trust this plan — and its limits": independent check result, road
    evidence freshness, objective, labelled prediction uncertainty. Say:
    "No planner is 100% guaranteed. Credibility is evidence, independent
@@ -145,10 +153,10 @@ those questions in order, and staff approve every plan."
 - **Why offline-first?** Floods cut connectivity. The planner runs on one
   local computer with no internet. There is deliberately no "Sync online"
   button: sharing Excel/CSV files by USB/WhatsApp/e-mail is the sync, so it
-  works in a flood and patient data needs no server or account. Only three
-  city maps are shown (Sahiwal, Pakpattan, Kamalia); other towns are
+  works in a flood and patient data needs no server or account. Only four
+  city maps are shown (Sahiwal, Pakpattan, Kamalia, Dadu); other towns are
   referral arrows only.
-- **What is the success rate?** In the demo scenario 11 of 12 patients get a
+- **What is the success rate?** In the demo scenario 19 of 20 patients get a
   safe suggested slot and 1 is correctly refused with a reason and a next
   step. In the V2 simulations, reliability-aware policies produced more
   *safe* placements than trusting any "open" report on identical scenarios
