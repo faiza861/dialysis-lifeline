@@ -70,8 +70,22 @@ def build_domains(world, facts, graphs, plan_hour=None):
                         labels.append(slot_label(start))
                     continue
                 options.append(dict(centre=cid, machine=mid, start=start, **trip))
-        for (cid, message), slots in failures.items():
-            why.append(f"{cid}: {message} ({', '.join(slots)})")
+        if len(failures) > 2:
+            # Two-level map: do not bury staff under one line per centre in
+            # the whole referral area. Name the patient's OWN town centre
+            # (the one that matters first) and summarise the rest.
+            parent = world.places.get(p["home"], {}).get("parent")
+            local = [(cid, msg) for (cid, msg) in failures
+                     if cid == parent
+                     or world.places.get(cid, {}).get("parent") == parent]
+            for cid, msg in local[:1]:
+                why.append(f"{cid} (local centre): {msg} "
+                           f"({', '.join(failures[(cid, msg)])})")
+            why.append(f"No other centre in the referral area ({len(failures)} centres "
+                       "checked) has a safe route for this patient either.")
+        else:
+            for (cid, message), slots in failures.items():
+                why.append(f"{cid}: {message} ({', '.join(slots)})")
         why.extend(sorted(slot_notes))
         # cheapest first; start and machine make the order repeatable
         options.sort(key=lambda o: (o["minutes"], o["start"], o["machine"]))

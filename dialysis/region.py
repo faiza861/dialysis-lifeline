@@ -18,7 +18,17 @@ describes only geography and equipment. It contains NO patient data.
 x and y are kilometres on any flat map grid. Optional label/lat/lon per place
 (real town name and WGS84 coordinates) enable the real-geography offline
 situational map; without them a schematic layout is drawn instead
-(docs/MAP_DATA.md). Every
+(docs/MAP_DATA.md).
+
+HIERARCHY (v2.7, optional and backward compatible): a place may carry
+"level": "district" (a town shown on the area map; the default) or
+"local" (a village/area/centre inside one town), and a local place names
+its town with "parent": "<town place id>". Clicking the town on the
+district map opens its local map. Local places are ordinary graph nodes:
+local roads, a local centre and within-city flooding all plan exactly
+like inter-town roads. Any hospital anywhere can copy
+sample/sahiwal_hierarchical_region.json and replace the names,
+coordinates, centres and machines -- no code change. Every
 road starts as "unknown": a road is only used after somebody reports it open
 (see the 3-hour rule).
 """
@@ -33,6 +43,7 @@ from .world import World, road_key
 NAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{0,15}$")     # no "-": road keys join names with "-"
 MACHINE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,23}$")
 KINDS = ("village", "junction", "centre")
+LEVELS = ("district", "local")
 MAX_PLACES, MAX_ROADS, MAX_MACHINES = 300, 900, 60
 
 
@@ -70,13 +81,26 @@ def parse_region(raw):
             raise RegionError(f"Place name '{pname}': use a letter then letters, digits or _ "
                               "(at most 16 characters, no '-' or spaces).")
         if not isinstance(p, dict) or not {"x", "y", "kind"} <= set(p) \
-                or set(p) - {"x", "y", "kind", "label", "lat", "lon"}:
+                or set(p) - {"x", "y", "kind", "label", "lat", "lon",
+                             "level", "parent"}:
             raise RegionError(f"Place {pname} needs x, y and kind "
-                              "(label, lat and lon are optional).")
+                              "(label, lat, lon, level and parent are optional).")
         if p["kind"] not in KINDS:
             raise RegionError(f"Place {pname}: kind must be one of {', '.join(KINDS)}.")
+        level = p.get("level", "district")
+        if level not in LEVELS:
+            raise RegionError(f"Place {pname}: level must be one of {', '.join(LEVELS)}.")
+        parent = p.get("parent")
+        if parent is not None and not isinstance(parent, str):
+            raise RegionError(f"Place {pname}: parent must be the name of its town place.")
+        if level == "local" and not parent:
+            raise RegionError(f"Place {pname} is level \"local\" but has no parent town. "
+                              "Add \"parent\": \"<town place id>\".")
+        if level == "district" and parent:
+            raise RegionError(f"Place {pname} is level \"district\" (a town) so it "
+                              "cannot have a parent; remove parent or set level \"local\".")
         place = dict(x=_num(p["x"], f"{pname}.x"), y=_num(p["y"], f"{pname}.y"),
-                     kind=p["kind"])
+                     kind=p["kind"], level=level, parent=parent)
         if "label" in p:
             if not isinstance(p["label"], str) or not 1 <= len(p["label"]) <= 60:
                 raise RegionError(f"Place {pname}: label must be text of 1-60 characters.")
@@ -87,6 +111,19 @@ def parse_region(raw):
             place["lat"] = _num(p["lat"], f"{pname}.lat", -90.0, 90.0)
             place["lon"] = _num(p["lon"], f"{pname}.lon", -180.0, 180.0)
         places[pname] = place
+
+    for pname, place in places.items():
+        parent = place.get("parent")
+        if parent is None:
+            continue
+        if parent == pname:
+            raise RegionError(f"Place {pname} cannot be its own parent town.")
+        if parent not in places:
+            raise RegionError(f"Place {pname}: parent town '{parent}' is not in places. "
+                              "Add the town as a district-level place first.")
+        if places[parent].get("level", "district") != "district":
+            raise RegionError(f"Place {pname}: parent '{parent}' must be a district-level "
+                              "town (only two map levels are supported).")
 
     raw_centres = raw.get("centres")
     if not isinstance(raw_centres, dict) or not raw_centres:

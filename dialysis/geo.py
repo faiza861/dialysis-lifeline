@@ -2,14 +2,25 @@
 
 The TOWNS are real and their coordinates below were verified on 2026-12-17
 against GeoNames / Wikipedia / OpenStreetMap-derived sources (see
-docs/MAP_DATA.md for the source table). Everything else stays demo:
-the two "centres" are DEMO centres placed at real towns (not real dialysis
-units, and their machines/slots are invented), patients are fictional and
-live at town level only (never real addresses), road reports/water depths
-are invented, and the lines between towns are approximate corridors for
-situational awareness -- NOT turn-by-turn navigation and NOT the real road
-geometry. The planner graph (places/roads/trust rules) remains the source
-of truth for safety; this module only says where to draw things.
+docs/MAP_DATA.md for the source table). v2.7 adds a second, LOCAL level:
+each main town opens to its main villages/areas (names sourced from tehsil
+union-council lists, docs/MAP_DATA.md) around a DEMO centre in that town.
+Local positions are approximate offsets around the verified town centre --
+an "approximate local layout, demo", never precise village coordinates.
+Everything else stays demo: centres are DEMO centres placed at real towns
+(not real dialysis units; machines/slots invented), patients are fictional
+(never real addresses), road reports/water depths are invented, and lines
+are approximate corridors for situational awareness -- NOT turn-by-turn
+navigation and NOT real road geometry. The planner graph (places/roads/
+trust rules) remains the source of truth for safety; this module only
+says where to draw things.
+
+Administrative truth, stated plainly so the demo never misleads: Sahiwal
+district has two tehsils, Sahiwal and Chichawatni (Harappa and Yousafwala
+are towns in it). Pakpattan and Arifwala are Pakpattan district, Kamalia
+is Toba Tek Singh district, and Okara is Okara district. Together they
+form the neighbouring referral area a Sahiwal ward actually works with in
+a flood, which is why the district-level map shows all of them.
 """
 import math
 
@@ -107,9 +118,16 @@ def map_block(places):
                           "latitude/longitude for every place. Add lat/lon to "
                           "the region file for a real-geography map "
                           "(docs/MAP_DATA.md). No internet is needed either way."))
-    return dict(offline=True, geo=True, context_places=CONTEXT_PLACES,
-                rivers=RIVERS, centre=MAP_CENTRE,
-                note=("Real towns at their real locations, drawn offline from "
-                      "data in this app — no internet needed. Demo centres "
-                      "placed at Sahiwal and Okara; patients fictional; "
-                      "corridor and river lines approximate, not navigation."))
+    towns = [p for p in places if p.get("level", "district") != "local"]
+    # a context town that is now a real local place (Noor Shah, v2.7)
+    # must not be drawn twice
+    labels = {p.get("label") for p in places}
+    context = [c for c in CONTEXT_PLACES if c["name"] not in labels]
+    return dict(offline=True, geo=True, context_places=context,
+                rivers=RIVERS, centre=MAP_CENTRE, hierarchical=len(towns) < len(places),
+                note=("District view: real towns at their real locations, drawn "
+                      "offline from data in this app — no internet needed. "
+                      "Tap a town to open its local map (main villages, demo "
+                      "centre, local roads). Demo centres in each main town; "
+                      "patients fictional; local layout and corridor lines "
+                      "approximate, not navigation."))

@@ -180,8 +180,13 @@
             <select id="pick"></select>
           </div>
         </div>
+        <nav class="map-crumb" aria-label="Map level">
+          <button type="button" class="btn small" id="map-back" hidden>&larr; Back to district map</button>
+          <span id="map-crumb-text"><strong>District view</strong> &mdash; tap a town to open its local map</span>
+        </nav>
+        <div class="map-towns" id="map-towns" role="group" aria-label="Open a town local map"></div>
         <p class="hint" id="map-note">Real towns at their real locations, drawn offline from data in this
-          app &mdash; no internet needed. Demo centres placed at Sahiwal and Okara &mdash; not real dialysis
+          app &mdash; no internet needed. Demo centres in each main town &mdash; not real dialysis
           units. Patients are fictional. Coloured lines are approximate road corridors, not navigation.</p>
         <div class="map-box" id="map-box">
           <svg id="map" class="map" role="group" aria-labelledby="map-desc" viewBox="0 0 720 440"></svg>
@@ -202,7 +207,9 @@
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road unknown" x1="2" y1="5" x2="38" y2="5"/></svg>Unknown (?)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road stale" x1="2" y1="5" x2="38" y2="5"/></svg>Report too old (!)</li>
         </ul>
-        <p class="hint">Tap, click or press Enter on a road or town for details. Use + / &minus;, Ctrl + scroll,
+        <p class="hint">District view: tap a town (or its button above) to open its <strong>local map</strong>
+          &mdash; main villages, demo centre and local roads. Local view: tap a village, centre or road
+          for details; &larr; Back returns to the district. Use + / &minus;, Ctrl + scroll,
           double-tap or pinch to zoom in for a closer look, drag to move, &#x2316; to reset.
           Green solid = trusted, amber dashed (!) = report too old, red dashed (&times;) = blocked,
           grey dotted (?) = unknown. Roads that are not trusted are never used for any route.
@@ -424,20 +431,24 @@
 
     <section class="card prose" aria-labelledby="ab-map">
       <h3 id="ab-map">The offline map &mdash; and what it does not claim</h3>
-      <p>The situational map shows <strong>real towns</strong> around Sahiwal, Punjab (Chichawatni, Kamalia,
-        Arifwala, Harappa, Yousafwala, Sahiwal, Okara, Pakpattan, with Noor Shah for context) at their
-        real locations, drawn entirely offline from coordinates stored in the app &mdash; because in a
-        flood a ward may have no internet, the map must not need it. Zoom, drag or pinch for a closer
-        look; a north arrow and scale bar stay on screen. Road corridors are coloured and patterned by
-        trust: green trusted, amber report too old, red blocked/unknown; the selected patient&rsquo;s route
-        there and back is highlighted. Click any town or corridor for status, report age, water depth and
-        why it is trusted or refused.</p>
-      <p>Honest limits: the two centres are <strong>demo centres placed at real towns</strong>, not real
-        dialysis units; patients are fictional; corridor lines are approximate, not turn-by-turn
-        navigation; river lines are approximate context. The planner graph and trust rules &mdash; not
-        the picture &mdash; decide safety.
-        How a hospital loads its own GeoJSON/OSM road network, routing engine and flood layers:
-        <code>docs/MAP_DATA.md</code>.</p>
+      <p>The situational map has <strong>two levels, both offline</strong>. First the district view:
+        real towns around Sahiwal, Punjab at their real locations (Sahiwal district&rsquo;s Sahiwal and
+        Chichawatni tehsils, plus neighbouring referral towns Pakpattan, Arifwala, Kamalia and Okara),
+        each with its centre, patient and Act-now counts. Tap a town &mdash; Pakpattan, say &mdash; and its
+        <strong>local map</strong> opens: its main villages, demo centre, junctions and local roads,
+        coloured and patterned by trust (green trusted, amber report too old, red blocked/unknown),
+        with the selected patient&rsquo;s route there and back. Because in a flood a ward may have no
+        internet, the map must not need it: everything is drawn from data stored in the app. Local
+        places are real planner nodes, so a Kamalia patient can be placed at the Kamalia centre, a
+        flooded within-city segment can reroute or honestly refuse, and referral to another town is
+        planned on the same graph.</p>
+      <p>Honest limits: centres are <strong>demo centres placed at real towns</strong>, not real
+        dialysis units; patients are fictional; village names are sourced from tehsil union-council
+        lists but local positions are an approximate demo layout; corridor lines are approximate, not
+        turn-by-turn navigation; river lines are approximate context. The planner graph and trust
+        rules &mdash; not the picture &mdash; decide safety. Any hospital anywhere can copy the
+        hierarchical region file, replace names/coordinates/centres, and get the same two-level map
+        with no code change: <code>docs/MAP_DATA.md</code> and <code>docs/HOSPITAL_ADOPTION.md</code>.</p>
     </section>
 
     <section class="card prose" aria-labelledby="ab-limits">
