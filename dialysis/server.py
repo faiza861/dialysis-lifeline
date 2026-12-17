@@ -66,7 +66,7 @@ STATIC_FILES = {"/": ("index.html", "text/html"),
                 "/static/icon-192.png": ("icon-192.png", "image/png"),
                 "/static/icon-512.png": ("icon-512.png", "image/png"),
                 "/static/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json")}
-PATIENT_PATH = re.compile(r"^/api/patients/(P\d{2,4})$")
+PATIENT_PATH = re.compile(r"^/api/patients/([A-Z]\d{2,4})$")
 
 
 class HttpError(Exception):

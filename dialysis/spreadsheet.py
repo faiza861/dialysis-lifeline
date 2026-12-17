@@ -517,10 +517,10 @@ def rows_to_patients(rows, world):
             return row[i] if i is not None and i < len(row) else None
         try:
             pid = _text(cell("id")).upper()
-            if not re.fullmatch(r"P\d{2,4}", pid):
+            if not re.fullmatch(r"[A-Z]\d{2,4}", pid):
                 raise SpreadsheetError(
-                    f"Row {offset}: patient code '{cell('id')}' must look like P11 "
-                    "(letter P + digits, never a real name).")
+                    f"Row {offset}: patient code '{cell('id')}' must look like P11 or D01 "
+                    "(one letter + digits, never a real name).")
             if pid in seen:
                 raise SpreadsheetError(f"Row {offset}: patient code {pid} appears twice.")
             seen.add(pid)

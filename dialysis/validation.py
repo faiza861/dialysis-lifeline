@@ -14,7 +14,8 @@ PATIENT_FIELDS = ("id", "home", "group", "due_day", "early_ok", "vehicle", "phon
 # patient in a crisis. They are sensitive: masked for viewers, never exported
 # in the plan CSV, and audit logs record only that records were viewed/changed.
 TEXT_LIMITS = {"address": 160, "landmark": 100, "phone_number": 24, "schedule": 80}
-ID_PATTERN = re.compile(r"^P\d{2,4}$")
+# One city letter + digits: P11 (Punjab demo), D01 (Dadu). Codes only.
+ID_PATTERN = re.compile(r"^[A-Z]\d{2,4}$")
 
 
 class ValidationError(ValueError):
@@ -50,7 +51,7 @@ def validate_patient(raw, villages, taken_ids=(), editing=None):
 
     pid = raw.get("id")
     if not isinstance(pid, str) or not ID_PATTERN.match(pid.strip().upper()):
-        errors["id"] = ("ID must be the letter P and 2 to 4 digits, like P11. "
+        errors["id"] = ("ID must be one letter and 2 to 4 digits, like P11 or D01. "
                         "Use fictional IDs only, never real names.")
         pid = None
     else:

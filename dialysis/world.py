@@ -1,18 +1,21 @@
-"""The demo world: a two-level Sahiwal-area referral map, demo data.
+"""The demo world: curated city diagrams with fictional demo data.
 
-Level 1 (district view): real towns at verified coordinates
-(dialysis/geo.py, sources in docs/MAP_DATA.md) -- Sahiwal and Chichawatni
-tehsils of Sahiwal district, plus the neighbouring referral towns
-Pakpattan/Arifwala (Pakpattan district), Kamalia (Toba Tek Singh) and
-Okara (Okara district).
+Four clearly visible demo cities (v2.12): Sahiwal (main), Pakpattan
+(Sutlej flood belt), Kamalia (Ravi side) and Dadu, Sindh -- the most
+vulnerable city from the research in docs/VULNERABLE_CITY.md, now a
+first-class city inside the app (map, centres, roads, patients), not
+only a sample file. The Sahiwal-area towns keep their verified
+coordinates (dialysis/geo.py, sources in docs/MAP_DATA.md); Dadu is a
+separate, disconnected component (no roads to Punjab, so the planner
+can never route a Dadu patient to a Punjab centre; Larkana/Hyderabad
+are referral arrows only).
 
-Level 2 (local view): click a town and it opens to its main
-villages/areas (names sourced from tehsil union-council lists) around a
-DEMO centre in that town. Local places are REAL graph nodes with real
-local roads, so the planner itself -- not just the picture -- handles a
-Kamalia patient treated in Kamalia, a flooded within-city segment, and
-referral to another town when the local centre cannot help. Local
-positions are approximate offsets around the verified town centre
+Each city opens to its main villages/areas (names sourced from tehsil
+union-council lists) around DEMO centres in that city. Local places are
+REAL graph nodes with real local roads, so the planner itself -- not
+just the picture -- handles a Kamalia patient treated in Kamalia, a
+flooded within-city segment, and referral when the local centre cannot
+help. Local positions are approximate offsets around the town centre
 ("approximate local layout, demo"); centres/machines/slots, patients,
 road reports and water depths are SYNTHETIC. No real dialysis unit,
 patient or address is shown.
@@ -145,6 +148,39 @@ _LOCAL_ROAD_OVERRIDES = {
     ("PAK5", "V4"): (10, "open", 5),        # report too old: not trusted
 }
 
+# Dadu, Sindh (v2.12): fourth curated demo city, inside the app.
+# Anchor "DAD" is the main demo centre (label "Dadu" so the city chip
+# reads Dadu); "CDADN" is the Dadu North demo centre. Areas are real
+# Dadu tehsil/union-council names (docs/VULNERABLE_CITY.md); lat/lon are
+# approximate town positions, grid offsets are a scaled demo layout.
+# Distances are planning assumptions for local confirmation, not
+# surveyed road lengths. NO roads connect Dadu to the Punjab towns:
+# referral is Larkana/Hyderabad (arrows only, no centres there).
+# D01 Johi: direct road to the main centre BLOCKED, rerouted to Dadu
+# North -- the honest blocked-road story for Dadu. D08 Wahi Pandhi:
+# road to Dadu North unknown, main centre road clear.
+_DADU_ANCHOR = "DAD"
+_DADU_XY = (-70, -60)          # far from the Punjab grid: disconnected
+_DADU_AREAS = [  # id, name, lat, lon, grid dx, dy, km to DAD, km to CDADN
+    ("DAD1", "Johi", 26.69, 67.61, -13, -4, 18, 21),
+    ("DAD2", "Mehar", 27.18, 67.82, 3, 38, 45, 48),
+    ("DAD3", "Khairpur Nathan Shah", 27.10, 67.73, -5, 32, 40, 43),
+    ("DAD4", "Phulji Station", 26.65, 67.85, 5, -7, 12, 15),
+    ("DAD5", "Sita Road", 26.91, 67.84, 5, 16, 22, 25),
+    ("DAD6", "Kakar", 26.99, 67.72, -5, 23, 30, 33),
+    ("DAD7", "Radhan", 27.28, 67.90, 9, 47, 58, 61),
+    ("DAD8", "Wahi Pandhi", 26.83, 67.48, -25, 8, 35, 38),
+]
+_DADU_ROAD_OVERRIDES = {
+    ("DAD1", "DAD"): (45, "blocked", 1),    # Johi -> main centre blocked
+    ("DAD1", "CDADN"): (8, "open", 1),      # reroute: Dadu North clear
+    ("DAD8", "CDADN"): (0, "unknown", 9),   # no fresh report: not trusted
+}
+_DADU_REFERRAL = [  # referral towns: arrows only, no demo centre
+    ("LARK", "Larkana", 27.56, 68.21, 30, 55, 110),
+    ("HYDB", "Hyderabad", 25.40, 68.37, 25, -70, 160),
+]
+
 
 def make_patient(pid, home, group, due_day, early_ok, vehicle, phone,
                  address="", landmark="", phone_number="", schedule=""):
@@ -163,11 +199,12 @@ def make_patient(pid, home, group, due_day, early_ok, vehicle, phone,
 
 
 def demo_patients():
-    """Twelve fictional patients (codes only, no names), in local villages.
+    """Twenty fictional patients (codes only, no names), in local villages.
 
     Address/landmark/phone/schedule are invented demo registry data.
     Sahiwal (the default city) has three demo centres and three patients;
-    P09 Malka Hans remains the honest unplaced/act-now story.
+    P09 Malka Hans remains the honest unplaced/act-now story. D01-D08 are
+    the Dadu patients (v2.12), matching the Dadu patients template rows.
     """
     return [
         make_patient("P01", "CHI1", "general", 0, False, "car", "yes", "Demo house 1, Kassowal", "Near demo school", "0300-0000001", "Mon/Wed/Fri"),
@@ -182,6 +219,15 @@ def demo_patients():
         make_patient("P10", "YOU1", "hbv", 1, True, "car", "yes", "Demo house 10, Noor Shah", "Near demo canal bridge", "0300-0000010", "Mon/Wed/Fri"),
         make_patient("P11", "SAH2", "hcv", 0, False, "rickshaw", "yes", "Demo house 11, Chak 86/6.R, Sahiwal", "Near demo water tank", "0300-0000011", "Tue/Thu/Sat"),
         make_patient("P12", "SAH4", "general", 0, False, "car", "no", "Demo house 12, Gulistan, Sahiwal", "Near demo clinic", "", "Mon/Wed/Fri"),
+        # Dadu, Sindh (v2.12): fictional example patients, demo addresses.
+        make_patient("D01", "DAD1", "general", 0, False, "car", "yes", "Demo house D1, Johi", "Near demo school", "0300-0000101", "Mon/Wed/Fri"),
+        make_patient("D02", "DAD2", "hcv", 1, False, "rickshaw", "yes", "Demo house D2, Mehar", "Near demo mosque", "0300-0000102", "Tue/Thu/Sat"),
+        make_patient("D03", "DAD3", "general", 0, False, "tractor", "no", "Demo house D3, Khairpur Nathan Shah", "Near demo shop", "", "Mon/Wed/Fri"),
+        make_patient("D04", "DAD4", "hbv", 1, True, "car", "yes", "Demo house D4, Phulji Station", "Near demo station", "0300-0000104", "Tue/Thu/Sat"),
+        make_patient("D05", "DAD5", "general", 0, False, "car", "yes", "Demo house D5, Sita Road", "Near demo bazaar", "0300-0000105", "Mon/Wed/Fri"),
+        make_patient("D06", "DAD6", "hcv", 1, False, "rickshaw", "no", "Demo house D6, Kakar", "Near demo well", "", "Tue/Thu/Sat"),
+        make_patient("D07", "DAD7", "general", 0, False, "tractor", "yes", "Demo house D7, Radhan", "Near demo canal bridge", "0300-0000107", "Mon/Wed/Fri"),
+        make_patient("D08", "DAD8", "hbv", 1, True, "car", "yes", "Demo house D8, Wahi Pandhi", "Near demo clinic", "0300-0000108", "Tue/Thu/Sat"),
     ]
 
 
@@ -263,8 +309,54 @@ def demo_world():
             km = geo.haversine_km(pa["lat"], pa["lon"], pb["lat"], pb["lon"]) * 1.2
             add_road(a, b, round(km, 2))
 
+    # ---- Dadu, Sindh: fourth curated city, disconnected component ----
+    ax, ay = _DADU_XY
+    places[_DADU_ANCHOR] = dict(
+        x=ax, y=ay, kind="centre", label="Dadu", level="district",
+        parent=None, lat=26.7317, lon=67.7796,
+        geo_source="approximate town position (demo)")
+    centres[_DADU_ANCHOR] = {
+        "power": True, "water": True, "name": "Dadu demo centre",
+        "area": "Dadu",
+        "machines": {"DAD-M1": "general", "DAD-M2": "general",
+                     "DAD-M3": "hcv"}}
+    places["CDADN"] = dict(
+        x=ax + 2, y=ay + 3, kind="centre", label="Dadu North demo centre",
+        level="local", parent=_DADU_ANCHOR, lat=26.80, lon=67.84,
+        geo_source="approximate local layout around Dadu (demo)")
+    centres["CDADN"] = {
+        "power": True, "water": True,
+        "machines": {"CDADN-M1": "general", "CDADN-M2": "hbv"}}
+
+    def add_dadu_road(a, b, km):
+        water, status, age = _DADU_ROAD_OVERRIDES.get(
+            (a, b), _DADU_ROAD_OVERRIDES.get((b, a), (5, "open", 1)))
+        roads.append(dict(a=a, b=b, km=km, water_cm=water, status=status,
+                          hours_old=age, closes_at=99, reported_at=None))
+
+    add_dadu_road(_DADU_ANCHOR, "CDADN", 4)
+    for vid, label, lat, lon, dx, dy, km_main, km_north in _DADU_AREAS:
+        places[vid] = dict(
+            x=ax + dx, y=ay + dy, kind="village", label=label,
+            level="local", parent=_DADU_ANCHOR, lat=lat, lon=lon,
+            geo_source="approximate local layout around Dadu (demo)")
+        add_dadu_road(vid, _DADU_ANCHOR, km_main)
+        add_dadu_road(vid, "CDADN", km_north)
+    for rid, label, lat, lon, dx, dy, km in _DADU_REFERRAL:
+        places[rid] = dict(
+            x=ax + dx, y=ay + dy, kind="village", label=label,
+            level="district", parent=None, lat=lat, lon=lon,
+            geo_source="approximate town position (demo)")
+        # referral corridor only (no demo centre there); report too old
+        # to trust, so it is never used as a treatment route
+        roads.append(dict(a=_DADU_ANCHOR, b=rid, km=km, water_cm=10,
+                          status="open", hours_old=9, closes_at=99,
+                          reported_at=None))
+
     return World(places=places, roads=roads, centres=centres,
-                 patients=demo_patients())
+                 patients=demo_patients(),
+                 name=("Sahiwal, Pakpattan, Kamalia and Dadu demo cities "
+                       "(demo centres, fictional patients)"))
 
 
 def slot_label(start):
