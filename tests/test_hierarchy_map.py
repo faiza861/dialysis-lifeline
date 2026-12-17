@@ -23,8 +23,11 @@ ROOT = Path(__file__).resolve().parent.parent
 class DemoHierarchy(unittest.TestCase):
     def test_every_main_town_has_local_villages_and_demo_centre(self):
         w = demo_world()
-        self.assertEqual(w.towns(), ["V1", "V2", "V3", "J1", "J2", "C1", "C2", "V4"])
+        self.assertEqual(w.towns(), ["V1", "V2", "V3", "J1", "J2", "C1", "C2", "V4",
+                                    "DAD", "LARK", "HYDB"])
         for town in w.towns():
+            if town in ("LARK", "HYDB"):
+                continue  # Dadu referral towns: arrows only, no locals
             locals_ = [n for n in w.local_places(town) if n != town]
             self.assertGreaterEqual(len(locals_), 3, town)
             for n in locals_:
@@ -37,9 +40,10 @@ class DemoHierarchy(unittest.TestCase):
             centres_by_town.setdefault(p.get("parent") or cid, []).append(cid)
         # a demo centre in each main town; Yousafwala (J2) is referral-only
         self.assertEqual(set(centres_by_town),
-                         {"V1", "V2", "V3", "J1", "C1", "C2", "V4"})
+                         {"V1", "V2", "V3", "J1", "C1", "C2", "V4", "DAD"})
         self.assertEqual(centres_by_town["V4"], ["CPAK"])   # Pakpattan
         self.assertEqual(centres_by_town["V2"], ["CKAM"])   # Kamalia
+        self.assertEqual(sorted(centres_by_town["DAD"]), ["CDADN", "DAD"])  # Dadu
 
     def test_pakpattan_local_villages_are_sourced_names(self):
         w = demo_world()

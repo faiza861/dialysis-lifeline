@@ -36,10 +36,16 @@ class GeoDataTests(unittest.TestCase):
         self.assertEqual(labels["C1"], "Sahiwal")
         self.assertEqual(labels["C2"], "Okara")
         self.assertEqual(labels["V1"], "Chichawatni")
-        for p in world.places.values():
-            self.assertTrue(30.0 < p["lat"] < 31.2, p)
-            self.assertTrue(72.4 < p["lon"] < 73.7, p)
+        self.assertEqual(labels["DAD"], "Dadu")   # v2.12 fourth city
+        for name, p in world.places.items():
             self.assertIn("geo_source", p)
+            if name.startswith("DAD") or name in ("CDADN", "LARK", "HYDB"):
+                # Dadu, Sindh component: real Sindh latitude/longitude band
+                self.assertTrue(25.0 < p["lat"] < 28.0, p)
+                self.assertTrue(67.0 < p["lon"] < 69.0, p)
+            else:
+                self.assertTrue(30.0 < p["lat"] < 31.2, p)
+                self.assertTrue(72.4 < p["lon"] < 73.7, p)
 
     def test_sahiwal_okara_distance_is_real_world_scale(self):
         # Sahiwal -> Okara is roughly 36 km straight-line.
@@ -87,7 +93,10 @@ class GeoDataTests(unittest.TestCase):
     def test_projection_places_towns_inside_frame_in_real_order(self):
         # district level only: local villages are projected on their own
         # town map (tested separately), not squeezed onto the district map
-        places = [p for p in demo_places() if p.get("level", "district") != "local"]
+        # Sahiwal-area district towns (Dadu is a separate Sindh component,
+        # hundreds of km away; it has its own city diagram, not this frame)
+        places = [p for p in demo_places() if p.get("level", "district") != "local"
+                  and p["lat"] > 29.0]
         bounds = demo_bounds(places)
         pos = {p["name"]: geo.project(p["lat"], p["lon"], bounds)
                for p in places}

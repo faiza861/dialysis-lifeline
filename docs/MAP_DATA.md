@@ -1,12 +1,12 @@
-# Map data: offline Sahiwal situational map, and how a hospital loads its own
+# Map data: offline city diagrams (Sahiwal/Pakpattan/Kamalia/Dadu), and how a hospital loads its own
 
 ## What you see in v2.9 — one city at a time, still no internet
 
 Field screenshots of the v2.7 two-level map showed villages squeezed
 into a tiny cluster with long gateway lines dominating and labels
 overlapping. v2.9 therefore shows **one selected city at a time** on a
-dedicated Map tab (Sahiwal default, three demo centres; other towns
-selectable): that city's villages/areas spread out on a readable
+dedicated Map tab (Sahiwal default; Pakpattan, Kamalia and Dadu,
+Sindh selectable as the four curated cities): that city's villages/areas spread out on a readable
 schematic layout (centres in the middle, villages on a wide ring;
 positions approximate and labelled, not navigation), its dialysis
 centres, patient home pins at area level with codes and act-now colour,

@@ -2,10 +2,13 @@
 
 Sahiwal stays the main demo (the project owner's city, Sutlej/Ravi belt,
 best for her viva). This document selects **one** real-life deployment
-case study by scoring candidates, and ships it ready to use:
-`sample/dadu_city_region_EXAMPLE.json` plus Excel/CSV templates generated
-for Dadu (`sample/dadu_*_template.xlsx/.csv`). Demo centres, machines,
-patients and addresses are fictional and labelled; area names are real.
+case study by scoring candidates. Since v2.12 Dadu is also a **full
+fourth city inside the demo app** (Map diagram, Centres, Roads,
+patients D01-D08), and it still ships ready to use as a standalone ward
+file: `sample/dadu_city_region_EXAMPLE.json` plus Excel/CSV templates
+generated for Dadu (`sample/dadu_*_template.xlsx/.csv`). Demo centres,
+machines, patients and addresses are fictional and labelled; area
+names are real.
 
 ## Scoring (1 = low, 5 = high; judgement from sources below)
 
@@ -57,7 +60,7 @@ scarcity and travel evidence.
   ([Dawn](https://www.dawn.com/news/1705935)) — a ward there copies the
   Dadu file the same way.
 
-## The Dadu example (ready to use, clearly labelled demo)
+## The Dadu example (in the app since v2.12, and ready to use standalone)
 
 - Areas (real tehsil/union-council names, approximate layout positions):
   Johi, Mehar, Khairpur Nathan Shah, Phulji Station, Sita Road, Kakar,

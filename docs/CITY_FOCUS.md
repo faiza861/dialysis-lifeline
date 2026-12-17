@@ -207,3 +207,21 @@ listed all 9 centres including old towns, and the Roads page listed
   Blocked / Unknown-too old / Clear, one plain sentence per road.
 - Template instruction sheets are generated from the region itself,
   so Dadu templates show Dadu examples and true row counts.
+
+
+## v2.12 — Dadu inside the app (fourth curated city)
+
+Field feedback: the app showed only Sahiwal/Pakpattan/Kamalia centres,
+patients and roads — no Dadu centre or patient information, because
+Dadu existed only as a sample region file. v2.12 makes Dadu a full
+fourth curated city everywhere: Map chip + two-column diagram (Johi,
+Mehar, Khairpur Nathan Shah, Phulji Station, Sita Road, Kakar, Radhan,
+Wahi Pandhi; Dadu + Dadu North demo centres), Centres group, Roads
+filter (17 roads in plain sentences), patients D01-D08 with demo home
+areas/addresses, Tell-the-patient card, dropdown sync. Demo: 20
+patients, 19 placed, P09 still act-now, D01 (Johi) rerouted to Dadu
+North around a BLOCKED direct road. Dadu is a disconnected graph
+component — no road to Punjab — so own-city placement is guaranteed by
+construction; Larkana/Hyderabad are referral arrows only. Centres main
+list is now 7 (Sahiwal 3, Pakpattan 1, Kamalia 1, Dadu 2); label/pin
+replica tests cover all four cities.
