@@ -402,3 +402,45 @@ table.audit td, table.audit th { font-size: .85rem; }
   .wf-body .btn, .wf-actions .btn { min-height: 48px; }
   .nav a { min-height: 3.6rem; }
 }
+
+/* ---------- flood-morning workflow (v2.3) ---------- */
+.crisis-story { font-size: 1.02rem; color: var(--ink); max-width: 62rem; }
+.crisis-counts { margin: 0 0 .9rem; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.crisis-counts .tile dd { font-size: 2rem; }
+.wf-steps { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.act-now { border-top: 4px solid var(--accent); }
+.act-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .6rem; }
+.act-item { display: flex; gap: .7rem; align-items: flex-start; border: 1px solid var(--line);
+  border-left: 5px solid var(--stale); border-radius: 10px; padding: .65rem .8rem; background: var(--surface-2); }
+.act-item.urgent { border-left-color: var(--bad-ink); background: var(--bad-bg); }
+.act-order { flex: none; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center;
+  background: var(--brand); color: var(--brand-ink); font-weight: 800; }
+.act-item.urgent .act-order { background: var(--bad-ink); color: #fff; }
+.act-body { display: grid; gap: .3rem; min-width: 0; }
+.act-head, .act-action { margin: 0; }
+.act-why { margin: 0; padding-left: 1.1rem; font-size: .9rem; }
+.act-body .btn { justify-self: start; }
+.demo-tour { position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(1rem + env(safe-area-inset-bottom)); z-index: 55;
+  width: min(94vw, 560px); background: var(--surface); color: var(--ink);
+  border: 2px solid var(--brand-2); border-radius: 16px; padding: .9rem 1rem;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+.demo-tour h3 { margin: .15rem 0 .35rem; }
+.demo-tour p { margin: 0 0 .5rem; }
+.tour-progress { color: var(--muted); font-size: .82rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .04em; }
+.tour-actions { display: flex; flex-wrap: wrap; gap: .45rem; }
+.tour-actions .btn { min-height: 48px; flex: 1 1 auto; }
+.tour-highlight { outline: 3px solid var(--accent); outline-offset: 3px; border-radius: var(--radius); }
+@media (max-width: 860px) {
+  .demo-tour { bottom: calc(5rem + env(safe-area-inset-bottom)); }
+}
+@media (max-width: 560px) {
+  .crisis-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .crisis-counts .tile dd { font-size: 1.6rem; }
+  .act-body .btn { min-height: 48px; }
+}
+@media print {
+  #demo-tour, .act-body .btn { display: none !important; }
+  .act-item { background: #fff; }
+}
