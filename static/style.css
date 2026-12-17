@@ -22,7 +22,7 @@
   --blocked: #b3261e;
   --unknown: #66737c;
   --stale: #a85f00;
-  --map-bg: #fbfcfc;
+  --map-bg: #eef3e6; --map-land: #f4f6ec; --river: #7fb3d5; --trusted: #1e7d46; --grat: #c9d4c2;
   --node-fill: #e6eff2;
   --centre-fill: #f6d98b;
   --input-bg: #ffffff;
@@ -42,7 +42,7 @@
   --ok-bg: #12382a; --ok-ink: #9fe0b8; --info-bg: #14344f; --info-ink: #a9d1f7;
   --bad-bg: #4a1d1d; --bad-ink: #ffb4b0; --warn-bg: #44330f; --warn-ink: #f5d489;
   --out: #4aa8e8; --back: #ff9a4d; --road: #8fa6b3; --blocked: #ff6b62; --unknown: #8d9ba4; --stale: #e6a23c;
-  --map-bg: #101d23; --node-fill: #1d3640; --centre-fill: #8a6a1c; --input-bg: #0f1c22; --input-line: #5d7580;
+  --map-bg: #12211a; --map-land: #16261e; --river: #3d7ea6; --trusted: #4cc38a; --grat: #274033; --node-fill: #1d3640; --centre-fill: #8a6a1c; --input-bg: #0f1c22; --input-line: #5d7580;
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
 }
 @media (prefers-color-scheme: dark) {
@@ -52,7 +52,7 @@
     --ok-bg: #12382a; --ok-ink: #9fe0b8; --info-bg: #14344f; --info-ink: #a9d1f7;
     --bad-bg: #4a1d1d; --bad-ink: #ffb4b0; --warn-bg: #44330f; --warn-ink: #f5d489;
     --out: #4aa8e8; --back: #ff9a4d; --road: #8fa6b3; --blocked: #ff6b62; --unknown: #8d9ba4; --stale: #e6a23c;
-    --map-bg: #101d23; --node-fill: #1d3640; --centre-fill: #8a6a1c; --input-bg: #0f1c22; --input-line: #5d7580;
+    --map-bg: #12211a; --map-land: #16261e; --river: #3d7ea6; --trusted: #4cc38a; --grat: #274033; --node-fill: #1d3640; --centre-fill: #8a6a1c; --input-bg: #0f1c22; --input-line: #5d7580;
     --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 4px 14px rgba(0, 0, 0, .3);
   }
 }
@@ -249,32 +249,39 @@ td.none { text-align: center; color: var(--muted); padding: 1.6rem .6rem; }
 .centre .status.bad { color: var(--bad-ink); font-weight: 700; }
 .centre.problem { border-color: var(--bad-ink); }
 
-/* ---------- map ---------- */
-.map-box { position: relative; }
-.map { width: 100%; height: auto; background: var(--map-bg); border: 1px solid var(--line); border-radius: 10px; touch-action: pan-y pinch-zoom; user-select: none; display: block; }
-.map.zoomed { touch-action: none; cursor: grab; }
+/* ---------- map (v2.6 offline vector map, one map, no tiles) ---------- */
+.map-box { position: relative; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--map-bg); }
+.map { width: 100%; height: auto; aspect-ratio: 720 / 440; background: var(--map-land);
+  touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; display: block; cursor: grab; }
+.map.zoomed { touch-action: none; }
 .map.dragging { cursor: grabbing; }
-.map-tools { position: absolute; right: .5rem; top: .5rem; display: grid; gap: .3rem; }
-.map-tools .icon-btn { width: 44px; height: 44px; box-shadow: var(--shadow); }
+.map-tools { position: absolute; right: .5rem; top: .5rem; display: grid; gap: .35rem; z-index: 4; }
+.map-tools .icon-btn { width: 44px; height: 44px; font-size: 1.15rem; box-shadow: var(--shadow);
+  background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
 .map-tip { position: absolute; z-index: 5; pointer-events: none; background: #10222a; color: #fff; font-size: .82rem; padding: .35rem .6rem; border-radius: 8px; max-width: 16rem; box-shadow: var(--shadow); }
 .map-pop { position: absolute; z-index: 6; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; box-shadow: 0 10px 30px rgba(0, 0, 0, .25); width: min(17rem, 92%); font-size: .9rem; }
 .map-pop h4 { margin: 0 0 .3rem; font-size: 1rem; }
 .map-pop .quick { margin-top: .5rem; }
 .map-pop .close { position: absolute; top: .25rem; right: .35rem; }
-.road { fill: none; stroke-width: 2.6; stroke-linecap: round; }
-.road.ok { stroke: var(--road); }
-.road.blocked { stroke: var(--blocked); stroke-dasharray: 7 5; }
-.road.unknown { stroke: var(--unknown); stroke-dasharray: 2 5; }
-.road.stale { stroke: var(--stale); stroke-dasharray: 2 5; }
-.hit { stroke: transparent; stroke-width: 18; fill: none; cursor: pointer; }
-.road-g:hover .road, .road-g:focus-visible .road, .road-g.on .road { stroke-width: 4.5; }
+.graticule line { stroke: var(--grat); stroke-width: 1; }
+.graticule text { font-size: 10px; fill: var(--muted); }
+.river { stroke: var(--river); stroke-width: 7; stroke-linecap: round; opacity: .55; }
+.river-label { font-size: 11px; font-style: italic; fill: var(--river); text-anchor: middle;
+  paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; }
+.road { fill: none; stroke-width: 3.4; stroke-linecap: round; }
+.road.ok { stroke: var(--trusted); }
+.road.blocked { stroke: var(--blocked); stroke-dasharray: 9 6; }
+.road.unknown { stroke: var(--unknown); stroke-dasharray: 2 6; }
+.road.stale { stroke: var(--stale); stroke-dasharray: 10 4 2 4; }
+.hit { stroke: transparent; stroke-width: 22; fill: none; cursor: pointer; }
+.road-g:hover .road, .road-g:focus-visible .road, .road-g.on .road { stroke-width: 5.5; }
 .road-g:focus-visible { outline: none; }
 .road-g:focus-visible .road { filter: drop-shadow(0 0 3px var(--focus)); }
-.mark { fill: var(--surface); stroke-width: 1.6; }
+.mark { fill: var(--surface); stroke-width: 1.8; }
 .mark.blocked { stroke: var(--blocked); } .mark.unknown { stroke: var(--unknown); } .mark.stale { stroke: var(--stale); }
-.mark-text { font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+.mark-text { font-size: 12px; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
 .mark-text.blocked { fill: var(--blocked); } .mark-text.unknown { fill: var(--unknown); } .mark-text.stale { fill: var(--stale); }
-.route { fill: none; stroke-width: 5; stroke-linecap: round; opacity: .92; pointer-events: none; }
+.route { fill: none; stroke-width: 5.5; stroke-linecap: round; opacity: .95; pointer-events: none; }
 .route.out { stroke: var(--out); }
 .route.back { stroke: var(--back); }
 .arrow { pointer-events: none; }
@@ -282,31 +289,27 @@ td.none { text-align: center; color: var(--muted); padding: 1.6rem .6rem; }
 .place-g { cursor: pointer; }
 .place-g:focus-visible { outline: none; }
 .place-g:focus-visible .node, .place-g:hover .node { stroke-width: 3.5; }
-.node { fill: var(--node-fill); stroke: var(--brand-2); stroke-width: 2; transition: stroke-width .1s; }
+.node { fill: var(--node-fill); stroke: var(--brand-2); stroke-width: 2.2; transition: stroke-width .1s; }
 .node.centre { fill: var(--centre-fill); }
 .node.junction { fill: var(--surface); }
 .node.problem { stroke: var(--bad-ink); stroke-width: 3.5; }
-.node-label { font-size: 11px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
-.ring { fill: none; stroke: var(--ink); stroke-width: 2.5; pointer-events: none; }
-.map-toggle { display: flex; gap: .5rem; flex-wrap: wrap; margin: .4rem 0; }
-.map-toggle .btn[aria-pressed="true"] { background: var(--brand-2); color: #fff; border-color: var(--brand-2); }
-.real-map { position: relative; width: 100%; height: 360px; overflow: hidden; background: #dfe8dd;
-  border: 1px solid var(--line); border-radius: 10px; touch-action: pan-y pinch-zoom; user-select: none; cursor: grab; }
-.real-map:active { cursor: grabbing; }
-.real-map .tile { position: absolute; width: 256px; height: 256px; pointer-events: none; }
-.real-overlay { position: absolute; inset: 0; width: 100%; height: 100%; }
-.real-overlay .road { stroke-width: 4; opacity: .95; }
-.real-overlay .route { stroke-width: 6; }
-.town-label { font-size: 12px; font-weight: 700; text-anchor: middle; fill: #10222a;
-  paint-order: stroke; stroke: rgba(255,255,255,.9); stroke-width: 3.5px; pointer-events: none; }
-.town-label.context { font-size: 11px; font-weight: 600; fill: #43565f; }
-.context-dot { fill: #43565f; stroke: #fff; stroke-width: 1.5; }
-.map-attribution { position: absolute; right: .4rem; bottom: .35rem; z-index: 4; font-size: .72rem;
-  background: rgba(255,255,255,.88); color: #223; padding: .12rem .45rem; border-radius: 6px; pointer-events: none; }
+.node-label { font-size: 11px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.centre-cross { font-size: 15px; font-weight: 800; text-anchor: middle; fill: var(--bad-ink); pointer-events: none; }
+.town-label { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--ink);
+  paint-order: stroke; stroke: var(--map-land); stroke-width: 4px; pointer-events: none; }
+.town-label.context { font-size: 11px; font-weight: 600; fill: var(--muted); }
+.context-dot { fill: var(--muted); stroke: var(--surface); stroke-width: 1.5; }
+.ring { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 5 4; pointer-events: none; }
+.map-hud { pointer-events: none; }
+.north-arrow { fill: var(--ink); }
+.hud-text { font-size: 12px; font-weight: 700; text-anchor: middle; fill: var(--ink);
+  paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; }
+.scale-line { stroke: var(--ink); stroke-width: 2.5; }
 .legend { list-style: none; display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; padding: 0; margin: .6rem 0; font-size: .85rem; }
 .legend li { display: flex; align-items: center; gap: .4rem; }
 .legend svg { width: 34px; height: 10px; flex: none; }
 .legend line { stroke-width: 4; }
+.legend .road.ok { stroke: var(--trusted); }
 
 .cmp h3 { margin: .8rem 0 .3rem; }
 .cmp table { max-width: 760px; }
@@ -359,7 +362,7 @@ table.audit td, table.audit th { font-size: .85rem; }
 /* ---------- print: the plan on paper (a fallback if the computer fails) ---------- */
 @media print {
   :root, :root[data-theme="dark"] { --bg: #fff; --surface: #fff; --surface-2: #fff; --ink: #000; --muted: #333; --line: #999;
-    --map-bg: #fff; --node-fill: #eee; --centre-fill: #ddd; --ok-bg: #fff; --info-bg: #fff; --bad-bg: #fff; --warn-bg: #fff;
+    --map-bg: #fff; --map-land: #fff; --river: #999; --trusted: #000; --grat: #ddd; --node-fill: #eee; --centre-fill: #ddd; --ok-bg: #fff; --info-bg: #fff; --bad-bg: #fff; --warn-bg: #fff;
     --ok-ink: #000; --info-ink: #000; --bad-ink: #000; --warn-ink: #000; --out: #0072b2; --back: #d55e00; --road: #333;
     --blocked: #000; --unknown: #555; --stale: #555; --brand: #000; --brand-2: #000; }
   body { background: #fff; font-size: 11pt; padding: 0; }
@@ -381,7 +384,6 @@ table.audit td, table.audit th { font-size: .85rem; }
   #plan-table td[data-label="Actions"], #plan-table th:last-child { display: none !important; }
   .grid2 { display: block; }
   #map { max-height: 260px; }
-  .real-map, .map-toggle { display: none !important; }
   #map { display: block !important; }
   .tile { box-shadow: none; border: 1px solid #999; }
 }

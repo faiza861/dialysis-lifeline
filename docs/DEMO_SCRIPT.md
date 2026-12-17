@@ -35,17 +35,17 @@ those questions in order, and staff approve every plan."
    on an unsafe road. P06 is next: placed, but flagged for a follow-up
    call and has no phone, so staff reach them through family or a
    community worker."
-3. **Real map and routes (25 s).** Point at the situational map: "These are
-   real towns around Sahiwal, Punjab — Chichawatni, Kamalia, Arifwala,
-   Harappa, Yousafwala, Sahiwal, Okara, Pakpattan — on an OpenStreetMap
-   base map." Zoom in (+) for a closer look at Sahiwal, drag to pan, click
+3. **Offline map and routes (25 s).** Point at the situational map: "These
+   are real towns around Sahiwal, Punjab — Chichawatni, Kamalia, Arifwala,
+   Harappa, Yousafwala, Sahiwal, Okara, Pakpattan — at their real locations,
+   and this map works with NO internet, because in a flood the ward may
+   have none." Zoom in (+) for a closer look at Sahiwal, drag to pan, click
    a town and a corridor: status, report age, water, why trusted/refused.
-   Green = trusted, amber = report too old, red = blocked/unknown. Pick a
-   placed patient (for example P01) in *Show routes for*: blue = outward,
-   orange = return, only trusted roads. Say the honest limits out loud:
-   "Demo centres placed at real towns, patients fictional, corridor lines
-   approximate — not navigation. Tiles need internet; offline, the
-   Schematic (offline) toggle keeps everything working." Show the
+   Green solid = trusted, amber dashed = report too old, red dashed =
+   blocked. Pick a placed patient (for example P01) in *Show routes for*:
+   blue = outward, orange = return, only trusted roads. Say the honest
+   limits out loud: "Demo centres placed at real towns, patients fictional,
+   corridor and river lines approximate — not navigation." Show the
    "Why this suggestion?" box.
 4. **Roads — live replanning (20 s).** Open **Roads**. Point out trusted
    vs blocked/unknown/too-old reports (only fresh "open" reports count).
@@ -73,9 +73,12 @@ those questions in order, and staff approve every plan."
 
 ## Likely professor questions — honest answers
 
-- **Is the map real?** The towns and base map are real (Sahiwal area,
-  Punjab; coordinates verified from GeoNames/Wikipedia/OpenStreetMap,
-  table in `docs/MAP_DATA.md`). The centres are demo centres placed at
+- **Is the map real?** The towns are real and at their real locations
+  (Sahiwal area, Punjab; coordinates verified from
+  GeoNames/Wikipedia/OpenStreetMap, table in `docs/MAP_DATA.md`), drawn
+  offline from data in the app — no internet or map tiles, deliberately,
+  because a crisis ward may be offline and public tile servers can block
+  apps. The centres are demo centres placed at
   Sahiwal and Okara, patients are fictional, and corridor lines are
   approximate — not turn-by-turn navigation. A hospital would load its
   own GeoJSON/OSM road network and a routing engine (OSRM/Valhalla) as

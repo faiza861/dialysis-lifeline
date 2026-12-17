@@ -174,22 +174,17 @@
     <div class="grid2">
       <section class="card" aria-labelledby="map-h">
         <div class="card-head">
-          <h3 id="map-h">Situational map &mdash; Sahiwal area, Punjab</h3>
+          <h3 id="map-h">Situational map &mdash; Sahiwal area, Punjab (works offline)</h3>
           <div class="field inline">
             <label for="pick">Show routes for</label>
             <select id="pick"></select>
           </div>
         </div>
-        <div class="map-toggle" role="group" aria-label="Map type">
-          <button type="button" class="btn small" id="map-mode-real" aria-pressed="true">Real map</button>
-          <button type="button" class="btn small" id="map-mode-schematic" aria-pressed="false">Schematic (offline)</button>
-        </div>
-        <p class="hint" id="map-note">Real towns on an OpenStreetMap base map (needs internet for tiles).
-          Demo centres placed at Sahiwal and Okara &mdash; not real dialysis units. Patients are fictional.
-          Coloured lines are approximate road corridors, not turn-by-turn navigation.</p>
+        <p class="hint" id="map-note">Real towns at their real locations, drawn offline from data in this
+          app &mdash; no internet needed. Demo centres placed at Sahiwal and Okara &mdash; not real dialysis
+          units. Patients are fictional. Coloured lines are approximate road corridors, not navigation.</p>
         <div class="map-box" id="map-box">
-          <div id="real-map" class="real-map" role="group" aria-label="Real map of the Sahiwal area with demo centres, towns and road-status corridors"></div>
-          <svg id="map" class="map" role="group" aria-labelledby="map-desc" viewBox="0 0 540 300" hidden></svg>
+          <svg id="map" class="map" role="group" aria-labelledby="map-desc" viewBox="0 0 720 440"></svg>
           <div class="map-tools" role="group" aria-label="Map zoom">
             <button type="button" class="icon-btn" id="zoom-in" aria-label="Zoom in">+</button>
             <button type="button" class="icon-btn" id="zoom-out" aria-label="Zoom out">&minus;</button>
@@ -202,14 +197,16 @@
         <ul class="legend" aria-label="Map legend">
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route out" x1="2" y1="5" x2="38" y2="5"/></svg>Outward route</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="route back" x1="2" y1="5" x2="38" y2="5"/></svg>Return route</li>
-          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road ok" x1="2" y1="5" x2="38" y2="5"/></svg>Trusted open road</li>
+          <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road ok" x1="2" y1="5" x2="38" y2="5"/></svg>Trusted open road (green)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road blocked" x1="2" y1="5" x2="38" y2="5"/></svg>Blocked (&times;)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road unknown" x1="2" y1="5" x2="38" y2="5"/></svg>Unknown (?)</li>
           <li><svg viewBox="0 0 40 10" aria-hidden="true"><line class="road stale" x1="2" y1="5" x2="38" y2="5"/></svg>Report too old (!)</li>
         </ul>
-        <p class="hint">Hover, tap or press Enter on a road or place for details. Use + / &minus; (or Ctrl + scroll) to zoom in for a closer look at a town, drag to move, &#x2316; to reset.
-          Green = trusted, amber = report too old, red = blocked/unknown. Roads that are not trusted are never used for any route.
-          Map tiles &copy; OpenStreetMap contributors; if tiles cannot load (offline), the schematic map is used instead and the plan still works.</p>
+        <p class="hint">Tap, click or press Enter on a road or town for details. Use + / &minus;, Ctrl + scroll,
+          double-tap or pinch to zoom in for a closer look, drag to move, &#x2316; to reset.
+          Green solid = trusted, amber dashed (!) = report too old, red dashed (&times;) = blocked,
+          grey dotted (?) = unknown. Roads that are not trusted are never used for any route.
+          This map needs no internet: it is drawn from town coordinates stored in the app.</p>
       </section>
 
       <div class="stack">
@@ -426,17 +423,19 @@
     </section>
 
     <section class="card prose" aria-labelledby="ab-map">
-      <h3 id="ab-map">The real map &mdash; and what it does not claim</h3>
+      <h3 id="ab-map">The offline map &mdash; and what it does not claim</h3>
       <p>The situational map shows <strong>real towns</strong> around Sahiwal, Punjab (Chichawatni, Kamalia,
-        Arifwala, Harappa, Yousafwala, Sahiwal, Okara, Pakpattan, with Noor Shah for context) on an
-        OpenStreetMap base map you can zoom and drag for a closer look. Road corridors are coloured by
+        Arifwala, Harappa, Yousafwala, Sahiwal, Okara, Pakpattan, with Noor Shah for context) at their
+        real locations, drawn entirely offline from coordinates stored in the app &mdash; because in a
+        flood a ward may have no internet, the map must not need it. Zoom, drag or pinch for a closer
+        look; a north arrow and scale bar stay on screen. Road corridors are coloured and patterned by
         trust: green trusted, amber report too old, red blocked/unknown; the selected patient&rsquo;s route
         there and back is highlighted. Click any town or corridor for status, report age, water depth and
         why it is trusted or refused.</p>
       <p>Honest limits: the two centres are <strong>demo centres placed at real towns</strong>, not real
         dialysis units; patients are fictional; corridor lines are approximate, not turn-by-turn
-        navigation; tiles need internet, so offline the app falls back to the schematic map and planning
-        still works. The planner graph and trust rules &mdash; not the picture &mdash; decide safety.
+        navigation; river lines are approximate context. The planner graph and trust rules &mdash; not
+        the picture &mdash; decide safety.
         How a hospital loads its own GeoJSON/OSM road network, routing engine and flood layers:
         <code>docs/MAP_DATA.md</code>.</p>
     </section>
