@@ -191,7 +191,7 @@ function renderFresh() {
 
 /* ------------------------------------------- navigation and theme ---- */
 
-const VIEWS = ["overview", "patients", "centres", "roads", "insights", "about"];
+const VIEWS = ["overview", "map", "patients", "centres", "roads", "insights", "about"];
 const viewStack = [];
 
 function showView(name, focus, isBack = false) {
@@ -298,7 +298,7 @@ function openHelp() {
       h("p", {}, "New here? Press “Start 2-minute demo” on the Overview page for a guided walkthrough.")),
     sec("Symbols", h("ul", {},
       h("li", {}, "✓ Approved by staff   ● Suggested only   ✕ Not placed   ! Approval no longer safe"),
-      h("li", {}, "On the map: × blocked road, ? unknown road, ! report too old. These roads are never used."),
+      h("li", {}, "On the city map (Map tab, one city at a time): × blocked road, ? unknown road, ! report too old. Patient pins show the home area and code; red = act now. Small edge arrows are referral towns."),
       h("li", {}, "Blue line = outward route, orange line = return route."))),
     sec("Your role", h("p", {}, state && state.live && me
       ? `You are logged in as ${me.user} (${me.role}). Permissions: ${(me.permissions || []).join(", ") || "view only"}.`
@@ -586,8 +586,8 @@ function renderRole() {
   document.querySelector(".brand .tagline").textContent = live ? `${state.region_name} · dialysis planning decision support` : "Flood-time dialysis planner · student prototype";
   $("reset").textContent = live ? "Delete all saved data" : "Reset demo data";
   $("dlg-hint").textContent = live
-    ? "Use a patient code like P11. Never enter a name, phone number or address."
-    : "Fictional patients only. Use an ID like P11, never a real name.";
+    ? "Use a patient code like P11, never a name. Address/landmark/phone help staff reach the patient in a flood: authorised roles only, masked for viewers, audited."
+    : "Fictional patients only. Use an ID like P11, never a real name. Demo address/phone are invented.";
   $("print-head").textContent = `${state.region_name} · plan printed ${new Date().toLocaleString()}`
     + (me && me.user ? ` by ${me.user}` : "") + ` · SUGGESTIONS until approved by staff`;
   $("add").hidden = !can("patients");
@@ -595,7 +595,9 @@ function renderRole() {
   $("wf-csv").hidden = !can("export");
   $("approve-all").hidden = !can("approve");
   $("sync").hidden = !can("report");
-  document.querySelector("label.file").hidden = !can("report");
+  document.querySelector('label[for="import"]').hidden = !can("report");
+  document.querySelector('label[for="import-patients"]').hidden = !can("patients");
+  document.querySelector('label[for="import-centres"]').hidden = !can("report");
   $("reset").hidden = !can("reset");
   $("report-form").hidden = !can("report");
   $("audit").hidden = !can("audit") || !(me && me.live);
@@ -622,11 +624,31 @@ function renderCentres() {
         centre: cid, power: power.checked, water: water.checked,
         machines_down: [...document.querySelectorAll(`#centre-${cid} [data-machine]`)].filter((i) => i.checked).map((i) => i.dataset.machine),
       })) }, `Save status of ${cid}`);
+    const nameInput = h("input", { type: "text", value: c.name || cid, maxlength: 120, "aria-label": `Name of centre ${cid}` });
+    const areaInput = h("input", { type: "text", value: c.area || "", maxlength: 120, "aria-label": `Area of centre ${cid}` });
+    const counts = { general: 0, hbv: 0, hcv: 0 };
+    Object.values(c.all_machines).forEach((g) => { counts[g] = (counts[g] || 0) + 1; });
+    const countInputs = Object.keys(counts).map((g) =>
+      h("label", {}, `${g} machines `, h("input", { type: "number", min: 0, max: 50,
+        value: counts[g], "data-count": g, "aria-label": `${g} machines at ${cid}` })));
+    const saveProfile = h("button", { type: "button", class: "btn small", hidden: !can("report"),
+      onclick: () => {
+        const machinesObj = {}; let n = 0;
+        node.querySelectorAll("[data-count]").forEach((input) => {
+          for (let i = 0; i < Number(input.value || 0); i++) machinesObj[`${cid}-M${++n}`] = input.dataset.count;
+        });
+        act(() => api("POST", "/api/centres/profile",
+          { centre: cid, name: nameInput.value, area: areaInput.value, machines: machinesObj }));
+      } }, `Save centre data of ${cid}`);
     const node = h("div", { class: "centre", id: `centre-${cid}` },
-      h("h3", {}, cid),
+      h("h3", {}, `${c.name || cid} (${cid})`),
+      h("p", { class: "hint" }, `Area: ${c.area || "—"} · City: ${townLabel(c.city || cid)}`),
       h("p", { class: `status ${problems.length ? "bad" : ""}` }, problems.length ? `Problem: ${problems.join(", ")}` : "Working normally"),
+      h("label", {}, "Centre name ", nameInput),
+      h("label", {}, "Area ", areaInput),
+      h("div", { class: "machine-counts" }, ...countInputs), saveProfile,
       h("label", {}, power, "Has power"), h("label", {}, water, "Has water"),
-      h("fieldset", {}, h("legend", {}, "Machines"), ...machines), save);
+      h("fieldset", {}, h("legend", {}, "Machines out of service"), ...machines), save);
     node.querySelectorAll("input").forEach((i) => { i.disabled = !can("report"); });
     return node;
   }));
@@ -731,8 +753,15 @@ function setupMapControls() {
   $("zoom-in").addEventListener("click", () => zoomMap(0.65));
   $("zoom-out").addEventListener("click", () => zoomMap(1 / 0.65));
   $("zoom-reset").addEventListener("click", () => { mapView = null; applyViewBox(); hidePop(); });
-  const backBtn = $("map-back");
-  if (backBtn) backBtn.addEventListener("click", closeLocalMap);
+  const fullBtn = $("map-full");
+  if (fullBtn) fullBtn.addEventListener("click", async () => {
+    const box = $("map-box");
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else if (box.requestFullscreen) await box.requestFullscreen();
+      else box.classList.toggle("stretched");
+    } catch (e) { box.classList.toggle("stretched"); }
+  });
   // Ctrl + scroll (or a trackpad pinch) zooms; a plain scroll still scrolls the page
   map.addEventListener("wheel", (event) => {
     if (!event.ctrlKey && !event.metaKey) return;
@@ -914,7 +943,7 @@ function corridorPath(x1, y1, x2, y2, bend) {
 /* Two-level map (v2.7): district view -> click a town -> its local map.
    Local villages/centres are real planner nodes, so the picture and the
    plan always agree. Everything is drawn offline from app data. */
-let mapTown = null;                 // null = district view; else town anchor id
+let mapTown = "C1";                 // selected city anchor (default Sahiwal)
 const placeByName = (name) => (state.places || []).find((p) => p.name === name);
 const isLocal = (p) => p && p.level === "local";
 const townOfPlace = (p) => (isLocal(p) ? p.parent : p.name);
@@ -931,119 +960,111 @@ function townStats(town) {
            act: patients.filter((p) => actIds.has(p.id)).length,
            centres: centres.length };
 }
-function openLocalMap(town, focusBack) {
+/* v2.9 city-focused map: ONE selected city at a time (default Sahiwal).
+   Spread-out schematic layout designed for readability -- villages on a
+   wide ring, centres in the middle -- instead of squeezed lat/lon offsets
+   with long gateway lines (the v2.7/2.8 screenshot problem). Positions are
+   approximate and labelled as such; patient pins are area-level only. */
+function openLocalMap(town) {
   if (!placeByName(town)) return;
   mapTown = town; mapView = null; hidePop(); hideTip();
   renderMap();
-  if (focusBack) $("map-back").focus({ preventScroll: true });
 }
-function closeLocalMap() {
-  mapTown = null; mapView = null; hidePop(); hideTip();
-  renderMap();
+function closeLocalMap() { openLocalMap(defaultCity()); }
+function defaultCity() {
+  const anchors = townAnchors();
+  const sahiwal = anchors.find((p) => (p.label || "").toLowerCase().includes("sahiwal"));
+  return sahiwal ? sahiwal.name : (anchors[0] || {}).name;
 }
 function renderMapChrome() {
-  const back = $("map-back"), crumb = $("map-crumb-text"), towns = $("map-towns");
-  if (!back || !crumb || !towns) return;
-  back.hidden = !mapTown;
-  crumb.replaceChildren(mapTown
-    ? h("span", {}, h("button", { type: "button", class: "crumb-link", onclick: closeLocalMap }, "District"),
-        ` › ${townLabel(mapTown)} local map — villages, demo centre, local roads`)
-    : h("span", {}, h("strong", {}, "District view"), " — tap a town to open its local map"));
+  const crumb = $("map-crumb-text"), towns = $("map-towns");
+  if (!crumb || !towns) return;
+  const st = townStats(mapTown);
+  crumb.replaceChildren(h("span", {},
+    h("strong", {}, `${townLabel(mapTown)} city map`),
+    ` — ${st.centres} centre${st.centres === 1 ? "" : "s"} · ${st.patients} patient${st.patients === 1 ? "" : "s"}`
+    + (st.act ? ` · ${st.act} act now` : "") + ". Choose another city:"));
   towns.replaceChildren(...townAnchors().map((p) => {
-    const st = townStats(p.name);
+    const t = townStats(p.name);
     return h("button", { type: "button", class: `btn small town-chip${mapTown === p.name ? " on" : ""}`,
       "aria-pressed": String(mapTown === p.name),
-      onclick: () => (mapTown === p.name ? closeLocalMap() : openLocalMap(p.name)) },
-      `${p.label || p.name}${st.centres ? " +" : ""} · ${st.patients} patient${st.patients === 1 ? "" : "s"}`
-      + (st.act ? ` · ${st.act} act now` : ""));
+      onclick: () => openLocalMap(p.name) },
+      `${p.label || p.name}${t.centres ? " +" : " (referral)"} · ${t.patients}`
+      + (t.act ? ` · ${t.act} act now` : ""));
   }));
+  const preview = $("map-preview-text");
+  if (preview) preview.textContent =
+    `${townLabel(mapTown)}: ${st.centres} dialysis centre${st.centres === 1 ? "" : "s"}, `
+    + `${st.patients} patients${st.act ? `, ${st.act} act now` : ""}. `
+    + "One city at a time, spread out and readable, with patient home pins and road status. "
+    + "The Map tab is specially made for viewing, zooming and stretching — fully offline.";
+}
+
+function cityLayout(places) {
+  /* Designed schematic positions: centres middle, villages wide ring.
+     Returns {name: [x, y]} in the 720x440 map. Label boxes at these
+     positions do not overlap (checked by tests/test_v29_city_focus.py
+     replica of this layout). */
+  const { W, H } = MAP;
+  const centres = places.filter((p) => p.kind === "centre");
+  const villages = places.filter((p) => p.kind === "village");
+  const others = places.filter((p) => p.kind !== "centre" && p.kind !== "village");
+  const pos = {};
+  const centreSlots = centres.length <= 1 ? [[W / 2, 205]]
+    : centres.length === 2 ? [[245, 205], [475, 205]]
+    : centres.length === 3 ? [[175, 215], [360, 175], [545, 215]]
+    : centres.map((_, i) => [120 + i * (480 / Math.max(centres.length - 1, 1)), 205]);
+  centres.forEach((p, i) => { pos[p.name] = centreSlots[i]; });
+  villages.forEach((p, i) => {
+    const angle = -Math.PI / 2 + i * 2 * Math.PI / Math.max(villages.length, 1);
+    pos[p.name] = [W / 2 + Math.cos(angle) * 285, 215 + Math.sin(angle) * 148];
+  });
+  others.forEach((p, i) => { pos[p.name] = [W / 2, centres.length ? 298 : 215 + i * 40]; });
+  return pos;
 }
 
 function renderMap() {
   const map = $("map");
   hidePop(); hideTip();
   map.replaceChildren();
-  const { W, H, M } = MAP;
-  if (mapTown && !placeByName(mapTown)) mapTown = null;
-  /* Visible set: district = town anchors + inter-town roads.
-     Local = the town, its local places, and gateway neighbours joined
-     by a road (so referral routes out of town stay visible). */
-  const localSet = mapTown
-    ? new Set(state.places.filter((p) => p.name === mapTown || p.parent === mapTown).map((p) => p.name))
-    : null;
-  const visibleRoads = state.roads.filter((r) => mapTown
-    ? (localSet.has(r.a) || localSet.has(r.b))
-    : (!isLocal(placeByName(r.a)) && !isLocal(placeByName(r.b))));
-  const visibleNames = new Set(mapTown ? [...localSet] : townAnchors().map((p) => p.name));
-  if (mapTown) for (const r of visibleRoads) { visibleNames.add(r.a); visibleNames.add(r.b); }
-  const visiblePlaces = state.places.filter((p) => visibleNames.has(p.name));
-  const gateway = new Set(visiblePlaces.filter((p) => mapTown && !localSet.has(p.name)).map((p) => p.name));
-
-  const geo = Boolean(state.map && state.map.geo &&
-    visiblePlaces.every((p) => typeof p.lat === "number" && typeof p.lon === "number"));
-  $("map-note").textContent = mapTown
-    ? `${townLabel(mapTown)} local map: main villages and areas, demo centre and local roads. `
-      + "Village names are real (tehsil union-council lists); positions are an approximate demo layout. "
-      + "Local roads are planned exactly like inter-town roads — a flooded local segment can reroute or refuse."
-    : ((state.map && state.map.note) || "Offline map drawn from data in this app — no internet needed.");
-  $("map-h").textContent = mapTown
-    ? `${townLabel(mapTown)} local map (works offline)`
-    : (geo ? "District map — Sahiwal area, Punjab (works offline)" : "Situational map (works offline)");
+  const { W, H } = MAP;
+  if (!mapTown || !placeByName(mapTown)) mapTown = defaultCity();
+  const citySet = new Set(state.places
+    .filter((p) => p.name === mapTown || p.parent === mapTown).map((p) => p.name));
+  const visiblePlaces = state.places.filter((p) => citySet.has(p.name));
+  const visibleRoads = state.roads.filter((r) => citySet.has(r.a) && citySet.has(r.b));
+  const pos = cityLayout(visiblePlaces);
+  mapKmPerUnit = null;
+  $("map-note").textContent =
+    `${townLabel(mapTown)} only: villages/areas, dialysis centres, patient home pins `
+    + "(area level, never an exact house) and local road status. Spread-out schematic "
+    + "layout for readability — positions approximate, not navigation. No internet needed.";
+  $("map-h").textContent = `${townLabel(mapTown)} city map (works offline)`;
   renderMapChrome();
 
-  const context = geo && !mapTown ? (state.map.context_places || []) : [];
-  const rivers = geo && !mapTown ? (state.map.rivers || []) : [];
-  let pos = {}, project = null;
-  mapKmPerUnit = null;
-  if (geo) {
-    const pts = [...visiblePlaces, ...context,
-                 ...rivers.flatMap((r) => r.points.map(([lat, lon]) => ({ lat, lon })))];
-    const minLat = Math.min(...pts.map((p) => p.lat)), maxLat = Math.max(...pts.map((p) => p.lat));
-    const minLon = Math.min(...pts.map((p) => p.lon)), maxLon = Math.max(...pts.map((p) => p.lon));
-    const kx = Math.cos((minLat + maxLat) / 2 * Math.PI / 180);
-    const spanX = Math.max((maxLon - minLon) * kx, 1e-9), spanY = Math.max(maxLat - minLat, 1e-9);
-    const scale = Math.min((W - 2 * M) / spanX, (H - 2 * M) / spanY);
-    const ox = (W - spanX * scale) / 2, oy = (H - spanY * scale) / 2;
-    project = (lat, lon) => [ox + (lon - minLon) * kx * scale, H - oy - (lat - minLat) * scale];
-    mapKmPerUnit = 111.32 / scale;
-    for (const p of visiblePlaces) pos[p.name] = project(p.lat, p.lon);
-    const step = mapTown ? 0.05 : 0.2;
-    const grat = svg("g", { class: "graticule", "aria-hidden": "true" }, map);
-    for (let lon = Math.ceil(minLon / step) * step; lon <= maxLon; lon += step) {
-      const [x] = project(minLat, lon);
-      svg("line", { x1: x, y1: 8, x2: x, y2: H - 8 }, grat);
-      svg("text", { x: x + 3, y: 18 }, grat, `${lon.toFixed(2)}°E`);
-    }
-    for (let lat = Math.ceil(minLat / step) * step; lat <= maxLat; lat += step) {
-      const [, y] = project(lat, minLon);
-      svg("line", { x1: 8, y1: y, x2: W - 8, y2: y }, grat);
-      svg("text", { x: 10, y: y - 4 }, grat, `${lat.toFixed(2)}°N`);
-    }
-    for (const river of rivers) {
-      const d = river.points.map(([lat, lon], i) => {
-        const [x, y] = project(lat, lon);
-        return `${i ? "L" : "M"} ${x.toFixed(1)} ${y.toFixed(1)}`;
-      }).join(" ");
-      svg("path", { class: "river", d, fill: "none", "aria-hidden": "true" }, map);
-      const [lx, ly] = project(river.points[1][0], river.points[1][1]);
-      svg("text", { class: "river-label", x: lx, y: ly - 7, "aria-hidden": "true" }, map, river.name);
-    }
-  } else {
-    const xs = visiblePlaces.map((p) => p.x), ys = visiblePlaces.map((p) => p.y);
-    const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-    const scale = Math.min((W - 2 * M) / (maxX - minX || 1), (H - 2 * M) / (maxY - minY || 1));
-    const ox = (W - (maxX - minX) * scale) / 2, oy = (H - (maxY - minY) * scale) / 2;
-    for (const p of visiblePlaces) pos[p.name] = [ox + (p.x - minX) * scale, H - oy - (p.y - minY) * scale];
+  // referral neighbours: small edge arrows only, no long gateway lines
+  const referral = new Map();
+  for (const r of state.roads) {
+    const inside = citySet.has(r.a) ? r.a : citySet.has(r.b) ? r.b : null;
+    const outside = inside === r.a ? r.b : inside === r.b ? r.a : null;
+    if (!inside || !outside || citySet.has(outside)) continue;
+    const outPlace = placeByName(outside);
+    const town = outPlace ? townOfPlace(outPlace) : outside;
+    if (town !== mapTown && !referral.has(town)) referral.set(town, r);
   }
+  const anchor = placeByName(mapTown);
+  const referralPos = {};
+  [...referral.keys()].forEach((town, i, all) => {
+    const tp = placeByName(town);
+    let angle = -Math.PI / 2 + i * 2 * Math.PI / Math.max(all.length, 1);
+    if (anchor && tp && typeof anchor.x === "number" && typeof tp.x === "number") {
+      angle = Math.atan2(-(tp.y - anchor.y), tp.x - anchor.x);
+    }
+    referralPos[town] = [clamp(W / 2 + Math.cos(angle) * 330, 78, W - 78),
+                         clamp(215 + Math.sin(angle) * 185, 34, H - 34), angle];
+  });
 
-  for (const place of context) {
-    const [x, y] = project(place.lat, place.lon);
-    const g = svg("g", { class: "context-g", "aria-hidden": "true" }, map);
-    svg("circle", { class: "context-dot", cx: x, cy: y, r: 4.5 }, g);
-    svg("text", { class: "town-label context", x, y: y - 10 }, g, place.name);
-  }
-
-  // 1. road corridors, colour + pattern + symbol (colour-blind safe)
+  // 1. local roads only
   for (const r of visibleRoads) {
     if (!pos[r.a] || !pos[r.b]) continue;
     const [x1, y1] = pos[r.a], [x2, y2] = pos[r.b];
@@ -1069,7 +1090,7 @@ function renderMap() {
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
 
-  // 2. selected patient's routes (segments visible at this level)
+  // 2. selected patient route home -> centre (or toward referral arrow)
   const p = state.patients.find((q) => q.id === selected);
   const placed = p && (p.status === "approved" || p.status === "suggested");
   const drawRoute = (path, kind, bend) => {
@@ -1086,25 +1107,18 @@ function renderMap() {
   };
   if (placed) { drawRoute(p.back, "back", 0.11); drawRoute(p.route, "out", -0.01); }
 
-  // 3. places on top. District towns open their local map on click/Enter.
-  const centroid = visiblePlaces.reduce((acc, q) => [acc[0] + pos[q.name][0], acc[1] + pos[q.name][1]], [0, 0])
-    .map((v) => v / Math.max(visiblePlaces.length, 1));
+  // 3. places: villages/areas, centres, town junction
   for (const place of visiblePlaces) {
     const [x, y] = pos[place.name];
     const c = place.kind === "centre" ? state.centres[place.name] : null;
     const bad = c && (!c.power || !c.water);
-    const isGateway = gateway.has(place.name);
-    const stats = !mapTown ? townStats(place.name) : null;
-    const g = svg("g", { class: `place-g${isGateway ? " gateway" : ""}`, tabindex: 0, role: "button",
-      "aria-label": !mapTown
-        ? `${place.label || place.name}: ${stats.centres ? "demo centre, " : "no demo centre, "}`
-          + `${stats.patients} patients, ${stats.act} act now. Press Enter to open the local map.`
-        : `${place.kind} ${placeLabel(place.name)}${bad ? ", has a problem" : ""}. Press Enter for details.` }, map);
+    const g = svg("g", { class: "place-g", tabindex: 0, role: "button",
+      "aria-label": `${place.kind} ${placeLabel(place.name)}${bad ? ", has a problem" : ""}. Press Enter for details.` }, map);
     if (placed && (place.name === p.home || place.name === p.centre)) {
-      svg("circle", { class: "ring", cx: x, cy: y, r: 25 }, g);
+      svg("circle", { class: "ring", cx: x, cy: y, r: 27 }, g);
     }
-    const R = mapTown ? 13 : 15;
-    if (place.kind === "centre" || (!mapTown && stats.centres)) {
+    const R = 15;
+    if (place.kind === "centre") {
       svg("rect", { class: `node centre${bad ? " problem" : ""}`, x: x - R - 1, y: y - R - 1, width: 2 * R + 2, height: 2 * R + 2, rx: 7 }, g);
       svg("text", { class: "centre-cross", x, y: y - R - 1 }, g, "+");
     } else if (place.kind === "junction") {
@@ -1113,40 +1127,22 @@ function renderMap() {
       svg("circle", { class: "node", cx: x, cy: y, r: R }, g);
     }
     svg("text", { class: "node-label", x, y }, g, place.name);
-    let dx, dy, anchor;
-    if (!mapTown && LABEL_POS[place.name]) {
-      [dx, dy, anchor] = LABEL_POS[place.name];
-    } else {
-      // local labels point away from the map centre so they do not collide
-      const vx = x - centroid[0], vy = y - centroid[1];
-      anchor = vx < -30 ? "end" : vx > 30 ? "start" : "middle";
-      dx = anchor === "end" ? -20 : anchor === "start" ? 20 : 0;
-      dy = vy < -20 ? -22 : vy > 20 ? 30 : 4;
-    }
-    const label = svg("text", { class: "town-label", x: x + dx, y: y + dy }, g,
-                      mapTown && place.kind === "centre" && isLocal(place)
-                        ? "Demo centre" : (place.label || place.name));
-    label.setAttribute("text-anchor", anchor);
-    if (!mapTown) {
-      const badge = svg("text", { class: `town-badge${stats.act ? " urgent" : ""}`,
-        x: x + dx, y: y + dy + (dy < 0 ? -15 : 15) }, g,
-        `${stats.centres ? "+ centre" : "referral"} · ${stats.patients} patient${stats.patients === 1 ? "" : "s"}`
-        + (stats.act ? ` · ${stats.act} act now` : ""));
-      badge.setAttribute("text-anchor", anchor);
-    }
-    const tip = !mapTown
-      ? `${place.label || place.name}: ${stats.centres ? "demo centre" : "no demo centre (referral)"}, `
-        + `${stats.patients} patients, ${stats.act} act now. Click to open the local map.`
-      : place.kind === "centre" && c
-      ? `${placeLabel(place.name)}: power ${c.power ? "yes" : "NO"}, water ${c.water ? "yes" : "NO"}, machines ${Object.entries(c.machines).map(([m, grp]) => `${m} (${grp})`).join(", ")}`
-      : `${place.kind === "village" ? "Village/area" : "Junction"} ${placeLabel(place.name)}`
-        + (isGateway ? " (neighbouring town — click to open its local map)" : "");
-    const open = () => {
-      if (dragMoved) return;
-      if (!mapTown) openLocalMap(place.name, true);
-      else if (isGateway) openLocalMap(place.name, true);
-      else placePopover(place, g);
-    };
+    const vx = x - W / 2, vy = y - 215;
+    // centres: label centred below. Edge villages: label inward and above
+    // the node, so long names never leave the map or cover a centre.
+    const anchorText = place.kind === "centre" ? "middle"
+      : vx < -180 ? "start" : vx > 180 ? "end"
+      : vx < -60 ? "end" : vx > 60 ? "start" : "middle";
+    const dx = anchorText === "end" ? -22 : anchorText === "start" ? 22 : 0;
+    const dy = place.kind === "centre" ? 34
+      : Math.abs(vx) > 180 ? -28 : vy < -40 ? -24 : vy > 40 ? 32 : 4;
+    const labelText = place.kind === "centre" && c && c.name ? c.name : (place.label || place.name);
+    const label = svg("text", { class: "town-label", x: x + dx, y: y + dy }, g, labelText);
+    label.setAttribute("text-anchor", anchorText);
+    const tip = place.kind === "centre" && c
+      ? `${labelText}: power ${c.power ? "yes" : "NO"}, water ${c.water ? "yes" : "NO"}, machines ${Object.entries(c.machines).map(([m, grp]) => `${m} (${grp})`).join(", ")}`
+      : `${place.kind === "village" ? "Village/area" : "Town"} ${placeLabel(place.name)}`;
+    const open = () => { if (!dragMoved) placePopover(place, g); };
     g.addEventListener("pointerenter", () => showTip(g, tip));
     g.addEventListener("pointerleave", hideTip);
     g.addEventListener("focus", () => showTip(g, tip));
@@ -1155,25 +1151,63 @@ function renderMap() {
     g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
   }
 
-  // 4. HUD: north arrow + scale bar (pinned by applyViewBox at any zoom)
+  // 4. patient home pins (area level) with code + due/act-now colour
+  const actIds = new Set(actNowList().map((q) => q.id));
+  const byHome = {};
+  for (const q of state.patients) {
+    if (!citySet.has(q.home) || !pos[q.home]) continue;
+    const idx = byHome[q.home] = (byHome[q.home] || 0) + 1;
+    const [hx, hy] = pos[q.home];
+    // pin outward from the city centre, away from labels and centres
+    const angle = Math.atan2(hy - 215, hx - W / 2) + Math.PI / 2 + (idx - 1) * 0.8;
+    const x = hx + Math.cos(angle) * 34, y = hy + Math.sin(angle) * 34;
+    const kind = actIds.has(q.id) ? "act" : q.due_day === 0 ? "due" : "ok";
+    const g = svg("g", { class: `patient-pin ${kind}${q.id === selected ? " sel" : ""}`,
+      tabindex: 0, role: "button",
+      "aria-label": `Patient ${q.id}, home area ${q.home_label || q.home}, ${dueLabel(q)}, ${q.status}. Press Enter to select.` }, map);
+    svg("circle", { class: "pin-dot", cx: x, cy: y, r: 13 }, g);
+    svg("text", { class: "pin-label", x, y }, g, q.id);
+    const open = () => { if (!dragMoved) select(q.id); };
+    g.addEventListener("pointerenter", () => showTip(g,
+      `${q.id} — home area ${q.home_label || q.home} · ${dueLabel(q)} · ${q.status}`
+      + (q.centre ? ` · ${q.centre_name || q.centre} ${q.time}` : " · no safe slot")));
+    g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("focus", () => showTip(g, `${q.id} home area ${q.home_label || q.home}`));
+    g.addEventListener("blur", hideTip);
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  }
+
+  // 5. referral edge arrows
+  for (const [town, r] of referral) {
+    const [x, y, angle] = referralPos[town];
+    const g = svg("g", { class: "referral-g", tabindex: 0, role: "button",
+      "aria-label": `Referral town ${townLabel(town)}. Press Enter to switch city.` }, map);
+    svg("polygon", { class: "referral-arrow", points: "-10,-8 12,0 -10,8",
+      transform: `translate(${x} ${y}) rotate(${angle * 180 / Math.PI})` }, g);
+    const label = svg("text", { class: "referral-label", x, y: y - 14 }, g,
+      `→ ${townLabel(town)} referral`);
+    label.setAttribute("text-anchor", "middle");
+    const open = () => { if (!dragMoved) openLocalMap(town); };
+    g.addEventListener("pointerenter", () => showTip(g,
+      `Referral: ${townLabel(town)} (road ${r.status}, ${r.trusted ? "trusted" : "not trusted"}). Click to view that city.`));
+    g.addEventListener("pointerleave", hideTip);
+    g.addEventListener("click", open);
+    g.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); } });
+  }
+
+  // HUD: north arrow (schematic layout: north is up by design)
   const hud = svg("g", { id: "map-hud", class: "map-hud", "aria-hidden": "true" }, map);
   svg("polygon", { class: "north-arrow", points: "0,-26 6,-8 0,-13 -6,-8" }, hud);
   svg("text", { class: "hud-text", x: 0, y: -30 }, hud, "N");
-  if (mapKmPerUnit) {
-    const km = mapTown ? 2 : 20, units = km / mapKmPerUnit;
-    svg("line", { class: "scale-line", x1: 0, y1: 0, x2: units, y2: 0 }, hud);
-    svg("line", { class: "scale-line", x1: 0, y1: -5, x2: 0, y2: 5 }, hud);
-    svg("line", { class: "scale-line", x1: units, y1: -5, x2: units, y2: 5 }, hud);
-    svg("text", { class: "hud-text", x: units / 2, y: 16 }, hud, `${km} km`);
-  }
+  svg("text", { class: "hud-text", x: 34, y: 4 }, hud, "schematic layout · approximate");
   applyViewBox();
-  $("map-desc").textContent = (mapTown
-    ? `Offline local map of ${townLabel(mapTown)}: ${visiblePlaces.length} places, ${visibleRoads.length} roads. `
-    : `Offline district map: ${visiblePlaces.length} towns, ${visibleRoads.length} inter-town roads. Tap a town for its local map. `)
+  $("map-desc").textContent =
+    `Offline city map of ${townLabel(mapTown)}: ${visiblePlaces.length} places, `
+    + `${visibleRoads.length} local roads, patient home pins at area level. `
     + (placed ? `Patient ${p.id}: outward route ${p.route.join(", ")}; return route ${p.back.join(", ")}.`
               : "No route selected.");
 }
-
 
 /* ----------------------------------------------- selected patient ---- */
 
@@ -1183,16 +1217,21 @@ function renderDetail() {
   if (!p) { box.replaceChildren(h("p", { class: "hint" }, "No patients yet. Use Add patient.")); return; }
   const lead = state.timing.pickup_lead_hours, session = state.timing.session_hours;
   const head = h("dl", { class: "kv" },
-    h("dt", {}, "Patient"), h("dd", {}, `${p.id} (${p.group}, ${p.vehicle}, lives in ${p.home})`),
+    h("dt", {}, "Patient"), h("dd", {}, `${p.id} (${p.group}, ${p.vehicle}, home area ${p.home_label || p.home})`),
+    h("dt", {}, "Home address"), h("dd", {}, p.address || "not recorded"),
+    h("dt", {}, "Schedule"), h("dd", {}, p.schedule || "not recorded"),
     h("dt", {}, "Due"), h("dd", {}, dueLabel(p) + (p.due_day === 1 && p.early_ok ? " (doctor approved an early session)" : "")),
-    h("dt", {}, "Phone"), h("dd", {}, p.phone === "yes" ? "staff can reach the patient" : "NO phone contact — use family / neighbour / community worker"),
+    h("dt", {}, "Phone"), h("dd", {}, p.phone === "yes"
+      ? `staff can reach the patient${p.phone_number ? ` (${p.phone_number})` : ""}`
+      : "NO phone contact — use family / neighbour / community worker"),
     h("dt", {}, "Status"), h("dd", {}, badge(p.status)),
     h("dt", {}, "Follow-up call"), h("dd", {}, `${p.call}`
       + (p.call_detail ? ` — model confidence: ${p.call_detail.confidence} (margin ${p.call_detail.margin}). ` : " ")
       + "Advisory only: synthetic-data demo model, a reminder prompt that never overrides safety rules. Staff decide."));
   if (p.status === "approved" || p.status === "suggested") {
     box.replaceChildren(head, h("dl", { class: "kv" },
-      h("dt", {}, "Centre"), h("dd", {}, `${p.centre}, machine ${p.machine}`),
+      h("dt", {}, "Centre"), h("dd", {}, `${p.centre_name || p.centre} (${p.centre}), machine ${p.machine}`
+        + (p.local_centre ? " — in the patient's own city" : " — REFERRAL outside the patient's city (no local safe/suitable slot)")),
       h("dt", {}, "Session"), h("dd", {}, `${p.time} to ${hourLabel(p.start + session)} (${session} h)`)),
       h("div", { class: "route-line" }, h("span", { class: "swatch out" }),
         h("span", {}, h("strong", {}, "Outward "), `${arrow(p.route)} · ${mins(p.out_minutes)} · leave ${hourLabel(p.start - lead)}`)),
@@ -1250,8 +1289,8 @@ function renderAttention() {
               ` · ${dueLabel(p)} · lives in ${placeLabel(p.home)} · ${p.vehicle} · ${p.phone === "yes" ? "phone: yes" : "phone: NO"}`),
             placed ? null : h("ul", { class: "act-why" }, p.why.map((w) => h("li", {}, w))),
             h("p", { class: "act-action" }, h("strong", {}, "Next action: "), action),
-            h("button", { type: "button", class: "btn small", onclick: () => { select(p.id); const home = placeByName(p.home); if (home) openLocalMap(townOfPlace(home)); $("map-box").scrollIntoView({ behavior: "smooth", block: "center" }); } },
-              placed ? "Show route on local map" : "Show on local map")));
+            h("button", { type: "button", class: "btn small", onclick: () => { select(p.id); const home = placeByName(p.home); if (home) openLocalMap(townOfPlace(home)); showView("map", true); } },
+              placed ? "Show route on city map" : "Show on city map")));
       })));
 }
 
@@ -1341,7 +1380,7 @@ function approvalButtonSmall(p) {
 function select(id, goto) {
   selected = id;
   render();
-  if (goto) { showView("overview", true); $("map-box").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (goto) { const home = placeByName((state.patients.find((q) => q.id === id) || {}).home); if (home) openLocalMap(townOfPlace(home)); showView("map", true); }
   if ($("methods").hasAttribute("open")) loadCompare();
 }
 
@@ -1431,24 +1470,29 @@ $("sync").addEventListener("click", async () => {
   if (data && !data.ok) showError(data.message);
 });
 
-$("import").addEventListener("change", async (event) => {
-  const file = event.target.files[0];
-  event.target.value = "";
-  if (!file) return;
-  if (file.size > 2000000) {
-    showError("That file is too large (over 2 MB), so nothing was imported.");
-    return;
-  }
-  // Excel/CSV/JSON all go to the local program, which checks every row first:
-  // nothing is imported if any row is wrong.
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 32768) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
-  }
-  act(() => api("POST", "/api/reports/import",
-                { filename: file.name, content_base64: btoa(binary) }));
-});
+function bindImport(id, path) {
+  $(id).addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    if (file.size > 2000000) {
+      showError("That file is too large (over 2 MB), so nothing was imported.");
+      return;
+    }
+    // Excel/CSV/JSON go to the local program, which checks every row first:
+    // nothing is imported if any row is wrong. Works fully offline.
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 32768) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+    }
+    act(() => api("POST", path, { filename: file.name, content_base64: btoa(binary) }));
+  });
+}
+bindImport("import", "/api/reports/import");
+bindImport("import-patients", "/api/patients/import");
+bindImport("import-centres", "/api/centres/import");
+$("open-map").addEventListener("click", () => showView("map", true));
 
 $("reset").addEventListener("click", async () => {
   if (state.live) {
@@ -1495,10 +1539,10 @@ const TOUR = [
     text: "Dialysis cannot wait for flood water to go down. Most patients are prescribed treatment 2–3 times a week, so staff follow up every patient every day. These 5 questions are the whole workflow, and the big counts tell the story in seconds." },
   { view: "overview", target: "actnow", title: "2 · Act now: who needs help first",
     text: "This list is in call order. A patient with no safe slot is never sent on an unsafe road — staff arrange referral, relocation or an ambulance. Follow-up calls come next, including patients with no phone." },
-  { view: "overview", target: "map-box", title: "3 · District map: every town, no internet",
-    text: "Real Sahiwal-area towns at their real locations, each with its demo centre, patient and Act-now counts — and this map works with NO internet, because a flood ward may have none. Green solid is a trusted road, amber dashed too old, red dashed blocked. Now tap a town to go inside it." },
-  { view: "overview", target: "map-box", town: "V4", title: "4 · Inside Pakpattan: villages and local roads",
-    text: "This is Pakpattan's local map: Bunga Hayat, Malka Hans, Chak Bedi, Peer Ghani, Kalyana and the Pakpattan demo centre. Local roads are planned exactly like inter-town roads — P09 in Malka Hans is cut off by a blocked local road and deep water, so the planner honestly refuses and staff arrange referral or an ambulance. Back returns to the district. Village names are real; positions are an approximate demo layout." },
+  { view: "map", target: "map-box", town: "C1", title: "3 · City map: one city, spread out, no internet",
+    text: "Sahiwal only: three demo centres, villages/areas around them, and patient home pins with codes (red = act now). Nothing squeezes together and no long lines cross the map — referral towns are small edge arrows. Zoom, drag, pinch or stretch full screen. Works with NO internet, because a flood ward may have none." },
+  { view: "map", target: "map-box", town: "V4", title: "4 · Pakpattan: villages, centre and the honest refusal",
+    text: "Switch city and only Pakpattan shows: Bunga Hayat, Malka Hans, Chak Bedi, Peer Ghani, Kalyana and its demo centre. P09 in Malka Hans is cut off by a blocked local road and deep water, so the planner honestly refuses and staff arrange referral or an ambulance. Village names are real; layout positions are approximate for readability." },
   { view: "roads", target: "view-roads", title: "5 · Roads change, the plan replans",
     text: "Staff record what they hear: Open, Blocked or Unknown. Only fresh “open” reports are trusted. Mark a road Blocked here and the whole plan updates at once — approvals that stop being safe are flagged, never silently kept." },
   { view: "patients", target: "view-patients", title: "6 · Staff approve, then phone patients",
@@ -1513,7 +1557,7 @@ function showTourStep(i) {
   tourStep = Math.max(0, Math.min(i, TOUR.length - 1));
   const step = TOUR[tourStep];
   showView(step.view, false);
-  if (step.town) openLocalMap(step.town); else if (mapTown) closeLocalMap();
+  if (step.town) openLocalMap(step.town);
   document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
   const target = $(step.target);
   if (target) {
@@ -1528,7 +1572,7 @@ function showTourStep(i) {
   $("tour-next").textContent = tourStep === TOUR.length - 1 ? "Finish" : "Next";
 }
 function endTour() {
-  if (mapTown) closeLocalMap();
+  openLocalMap(defaultCity());
   tourStep = -1;
   $("demo-tour").hidden = true;
   document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
@@ -1565,7 +1609,9 @@ $("pick").addEventListener("change", (event) => select(event.target.value));
 /* --------------------------------------------------- patient dialog ---- */
 
 const FIELD_INPUT = { id: "f-id", home: "f-home", group: "f-group", vehicle: "f-vehicle",
-                      due_day: "f-due", phone: "f-phone", early_ok: "f-early" };
+                      due_day: "f-due", phone: "f-phone", early_ok: "f-early",
+                      address: "f-address", landmark: "f-landmark",
+                      phone_number: "f-phone-number", schedule: "f-schedule" };
 
 function clearFormErrors() {
   $("form-error").hidden = true;
@@ -1589,6 +1635,10 @@ function openDialog(patient) {
   $("f-due").value = patient ? String(patient.due_day) : "0";
   $("f-phone").value = patient ? patient.phone : "yes";
   $("f-early").checked = patient ? patient.early_ok : false;
+  $("f-address").value = patient ? (patient.address || "") : "";
+  $("f-landmark").value = patient ? (patient.landmark || "") : "";
+  $("f-phone-number").value = patient ? (patient.phone_number || "") : "";
+  $("f-schedule").value = patient ? (patient.schedule || "") : "";
   const del = $("f-delete");
   del.hidden = !patient;
   del.textContent = "Delete patient";
@@ -1627,6 +1677,8 @@ $("patient-form").addEventListener("submit", async (event) => {
     group: $("f-group").value, vehicle: $("f-vehicle").value,
     due_day: Number($("f-due").value), phone: $("f-phone").value,
     early_ok: $("f-early").checked,
+    address: $("f-address").value.trim(), landmark: $("f-landmark").value.trim(),
+    phone_number: $("f-phone-number").value.trim(), schedule: $("f-schedule").value.trim(),
   };
   document.body.setAttribute("aria-busy", "true");
   try {
