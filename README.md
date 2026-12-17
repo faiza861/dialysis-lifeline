@@ -25,7 +25,8 @@ python app.py
    If port 8000 is busy: `python app.py --port 8001`.
 
 Presenting it? Follow the 2-minute click-by-click script in
-[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md).
+[docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md). Current v2.12 screens, each
+explained in plain words, are in [docs/screenshots/README.md](docs/screenshots/README.md).
 For a hospital department (live mode with staff log-in, roles and your own
 region file), see "Live mode quick start" below and
 [DEPLOYMENT.md](DEPLOYMENT.md). Read [SAFETY.md](SAFETY.md) first.
