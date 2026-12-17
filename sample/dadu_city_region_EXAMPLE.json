@@ -1,0 +1,245 @@
+{
+  "name": "Dadu city EXAMPLE (copy and edit - demo centres)",
+  "session_starts": [
+    8,
+    13,
+    32,
+    37
+  ],
+  "speeds_kmh": {
+    "car": 40,
+    "rickshaw": 25,
+    "tractor": 18
+  },
+  "places": {
+    "C1": {
+      "x": 0,
+      "y": 0,
+      "kind": "centre",
+      "label": "Dadu",
+      "lat": 26.7317,
+      "lon": 67.7796,
+      "level": "district"
+    },
+    "CDADN": {
+      "x": 0.4,
+      "y": 0.4,
+      "kind": "centre",
+      "label": "Dadu North demo centre",
+      "lat": 26.76,
+      "lon": 67.8,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD1": {
+      "x": -3,
+      "y": -1,
+      "kind": "village",
+      "label": "Johi",
+      "lat": 26.69,
+      "lon": 67.61,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD2": {
+      "x": -2,
+      "y": 0,
+      "kind": "village",
+      "label": "Mehar",
+      "lat": 27.18,
+      "lon": 67.82,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD3": {
+      "x": -1,
+      "y": 1,
+      "kind": "village",
+      "label": "Khairpur Nathan Shah",
+      "lat": 27.1,
+      "lon": 67.73,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD4": {
+      "x": 0,
+      "y": -1,
+      "kind": "village",
+      "label": "Phulji Station",
+      "lat": 26.65,
+      "lon": 67.85,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD5": {
+      "x": 1,
+      "y": 0,
+      "kind": "village",
+      "label": "Sita Road",
+      "lat": 26.91,
+      "lon": 67.84,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD6": {
+      "x": 2,
+      "y": 1,
+      "kind": "village",
+      "label": "Kakar",
+      "lat": 26.99,
+      "lon": 67.72,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD7": {
+      "x": 3,
+      "y": -1,
+      "kind": "village",
+      "label": "Radhan",
+      "lat": 27.28,
+      "lon": 67.9,
+      "level": "local",
+      "parent": "C1"
+    },
+    "DAD8": {
+      "x": 4,
+      "y": 0,
+      "kind": "village",
+      "label": "Wahi Pandhi",
+      "lat": 26.83,
+      "lon": 67.48,
+      "level": "local",
+      "parent": "C1"
+    },
+    "V9": {
+      "x": 8,
+      "y": 6,
+      "kind": "village",
+      "label": "Larkana",
+      "lat": 27.56,
+      "lon": 68.21,
+      "level": "district"
+    },
+    "V10": {
+      "x": 6,
+      "y": -9,
+      "kind": "village",
+      "label": "Hyderabad",
+      "lat": 25.4,
+      "lon": 68.37,
+      "level": "district"
+    }
+  },
+  "roads": [
+    {
+      "a": "DAD1",
+      "b": "C1",
+      "km": 18
+    },
+    {
+      "a": "DAD1",
+      "b": "CDADN",
+      "km": 21
+    },
+    {
+      "a": "DAD2",
+      "b": "C1",
+      "km": 45
+    },
+    {
+      "a": "DAD2",
+      "b": "CDADN",
+      "km": 48
+    },
+    {
+      "a": "DAD3",
+      "b": "C1",
+      "km": 40
+    },
+    {
+      "a": "DAD3",
+      "b": "CDADN",
+      "km": 43
+    },
+    {
+      "a": "DAD4",
+      "b": "C1",
+      "km": 12
+    },
+    {
+      "a": "DAD4",
+      "b": "CDADN",
+      "km": 15
+    },
+    {
+      "a": "DAD5",
+      "b": "C1",
+      "km": 22
+    },
+    {
+      "a": "DAD5",
+      "b": "CDADN",
+      "km": 25
+    },
+    {
+      "a": "DAD6",
+      "b": "C1",
+      "km": 30
+    },
+    {
+      "a": "DAD6",
+      "b": "CDADN",
+      "km": 33
+    },
+    {
+      "a": "DAD7",
+      "b": "C1",
+      "km": 58
+    },
+    {
+      "a": "DAD7",
+      "b": "CDADN",
+      "km": 61
+    },
+    {
+      "a": "DAD8",
+      "b": "C1",
+      "km": 35
+    },
+    {
+      "a": "DAD8",
+      "b": "CDADN",
+      "km": 38
+    },
+    {
+      "a": "C1",
+      "b": "V9",
+      "km": 110
+    },
+    {
+      "a": "C1",
+      "b": "V10",
+      "km": 160
+    },
+    {
+      "a": "C1",
+      "b": "CDADN",
+      "km": 4
+    }
+  ],
+  "centres": {
+    "C1": {
+      "machines": {
+        "C1-M1": "general",
+        "C1-M2": "hcv",
+        "C1-M3": "general"
+      }
+    },
+    "CDADN": {
+      "machines": {
+        "CDADN-M1": "general",
+        "CDADN-M2": "hbv"
+      }
+    }
+  }
+}

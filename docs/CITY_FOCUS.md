@@ -121,3 +121,60 @@ refer to each other by phone. See `docs/HOSPITAL_ADOPTION.md` and
 `docs/MAP_DATA.md`. Before real use: clinical review of every rule,
 vehicle/water assumption and slot; real road/centre data; staff
 training; and a paper fallback. Staff approve every plan.
+
+
+## v2.10 — curated cities, no online sync (Pakistan research)
+
+Field screenshots showed eight city chips and a disabled "Sync online"
+button with technical instructions. Both confused the demo, so v2.10
+keeps only what is necessary and clearly visible:
+
+- **Three city maps only: Sahiwal, Pakpattan, Kamalia.** Sahiwal is the
+  main demo city (three centres, most patients). Pakpattan is in the
+  Sutlej flood belt — OCHA's September 2025 update lists Pakpattan,
+  Okara, Kasur, Arifwala and Bahawalnagar under Sutlej "high flood"
+  warning, with eastern Punjab's worst flood affecting ~3.9 million
+  people ([OCHA, Pakistan Monsoon Floods 2025 Flash Update #6](https://www.unocha.org/publications/report/pakistan/pakistan-monsoon-floods-2025-flash-update-6-04-september-2025)).
+  Kamalia (Ravi side) is the third. Chichawatni, Arifwala, Harappa,
+  Yousafwala and Okara remain in the planner graph as **referral arrows
+  only** — referral still works, the map stays readable.
+- **Why these areas are vulnerable:** NDMA's Infrastructure Risk Atlas
+  (2025) classifies south Punjab districts DG Khan, Rajanpur and
+  Muzaffargarh among Punjab's most flood-at-risk, and records Sindh as
+  most heavily affected in 2022 (Dadu, Larkana, Khairpur, Thatta widely
+  devastated; 8,389 km of roads destroyed)
+  ([NDMA Infrastructure Risk Atlas 2025](https://mail.ndma.gov.pk/storage/ia-books/June2025/9ieQeLV3Xzn4Rc4kKXfL.pdf)).
+  FAO's 2022 assessment likewise ranked Dadu among Sindh's worst-hit and
+  Rajanpur/DG Khan among Punjab's ([Dawn summary of FAO assessment](https://www.dawn.com/news/print/1727288)).
+  So `sample/dadu_city_region_EXAMPLE.json` is a copy-and-edit one-city
+  example for a high-vulnerability Sindh ward (demo centres, approximate
+  layout) — kept as a file, not cluttering the demo UI. A Rajanpur/DG Khan
+  ward would copy it the same way.
+- **Dialysis burden and travel:** Pakistan's end-stage kidney disease
+  incidence is estimated at 100–150 per million population with a
+  dialysis rate of only ~15 per million, and most patients live rurally,
+  far from city centres ([SIUT model, Transplant International 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10367084/)).
+  At SIUT Karachi, travel cost (33.2%), lodging (30.9%) and long distance
+  (20.1%) were the main reasons for missed dialysis despite free
+  treatment ([SIUT access study](https://www.ectrx.org/detail/supplement/2017/15/1/1/46/0)).
+  That is exactly why one-city scope + patient home areas + nearest
+  suitable centre + safe-road planning is the life-saving core: it cuts
+  the travel that makes patients miss sessions, especially in floods.
+  No reliable city-by-city dialysis patient registry exists for Pakistan,
+  so the demo does not claim Sahiwal has "the most" patients nationally;
+  it is the main demo city because the project is based there and the
+  Sutlej/Ravi belt around it flooded in 2025.
+- **No "Sync online" button.** In a crisis there may be no internet, and
+  patient data should not need a server or account. Sharing Excel/CSV/JSON
+  files by USB stick, WhatsApp file or e-mail *is* the sync: it works
+  offline, staff control what leaves the ward, and nothing fails exactly
+  when it is needed most. (Legacy backend sync code remains unused by the
+  UI; no visible option or setup instruction is shown.)
+- **Feed your city data — one guide** (About page and help): Patients
+  page (home area/address/phone/schedule), Centres page
+  (name/area/machines/power/water), Roads page (plain Excel from
+  non-technical gatherers). Duplicated technical text removed.
+- Sahiwal label fixes: narrower village ring so "Gulistan" is never cut,
+  label halos, shorter referral labels anchored inside the map, patient
+  pins placed outward from the home area, and act-now counts on city
+  chips taken from the same Act now list as the Overview.

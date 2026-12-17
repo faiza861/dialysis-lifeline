@@ -143,8 +143,11 @@ those questions in order, and staff approve every plan."
   It is decision support, not a medical device, and is not clinically
   validated.
 - **Why offline-first?** Floods cut connectivity. The planner runs on one
-  local computer with no internet; optional HTTPS sync only downloads newer
-  road reports, and saved data is kept if sync fails.
+  local computer with no internet. There is deliberately no "Sync online"
+  button: sharing Excel/CSV files by USB/WhatsApp/e-mail is the sync, so it
+  works in a flood and patient data needs no server or account. Only three
+  city maps are shown (Sahiwal, Pakpattan, Kamalia); other towns are
+  referral arrows only.
 - **What is the success rate?** In the demo scenario 11 of 12 patients get a
   safe suggested slot and 1 is correctly refused with a reason and a next
   step. In the V2 simulations, reliability-aware policies produced more
