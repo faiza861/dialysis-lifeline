@@ -1435,11 +1435,19 @@ $("import").addEventListener("change", async (event) => {
   const file = event.target.files[0];
   event.target.value = "";
   if (!file) return;
-  let parsed;
-  try { parsed = JSON.parse(await file.text()); }
-  catch (e) { showError("That file is not valid JSON, so nothing was imported."); return; }
-  const reports = Array.isArray(parsed) ? parsed : parsed && parsed.reports;
-  act(() => api("POST", "/api/reports/import", { reports }));
+  if (file.size > 2000000) {
+    showError("That file is too large (over 2 MB), so nothing was imported.");
+    return;
+  }
+  // Excel/CSV/JSON all go to the local program, which checks every row first:
+  // nothing is imported if any row is wrong.
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 32768) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  }
+  act(() => api("POST", "/api/reports/import",
+                { filename: file.name, content_base64: btoa(binary) }));
 });
 
 $("reset").addEventListener("click", async () => {
