@@ -35,11 +35,18 @@ those questions in order, and staff approve every plan."
    on an unsafe road. P06 is next: placed, but flagged for a follow-up
    call and has no phone, so staff reach them through family or a
    community worker."
-3. **Map and routes (20 s).** Pick a placed patient (for example P01) in
-   *Show routes for*. Blue = outward, orange = return. Show the
-   "Why this suggestion?" box: machine matches infection group, session
-   fits the due day, water is shallow enough for the vehicle, both routes
-   use only trusted roads.
+3. **Real map and routes (25 s).** Point at the situational map: "These are
+   real towns around Sahiwal, Punjab — Chichawatni, Kamalia, Arifwala,
+   Harappa, Yousafwala, Sahiwal, Okara, Pakpattan — on an OpenStreetMap
+   base map." Zoom in (+) for a closer look at Sahiwal, drag to pan, click
+   a town and a corridor: status, report age, water, why trusted/refused.
+   Green = trusted, amber = report too old, red = blocked/unknown. Pick a
+   placed patient (for example P01) in *Show routes for*: blue = outward,
+   orange = return, only trusted roads. Say the honest limits out loud:
+   "Demo centres placed at real towns, patients fictional, corridor lines
+   approximate — not navigation. Tiles need internet; offline, the
+   Schematic (offline) toggle keeps everything working." Show the
+   "Why this suggestion?" box.
 4. **Roads — live replanning (20 s).** Open **Roads**. Point out trusted
    vs blocked/unknown/too-old reports (only fresh "open" reports count).
    Mark one trusted road **Blocked**, go back to **Overview**, and show
@@ -65,6 +72,15 @@ those questions in order, and staff approve every plan."
    data and never decide treatment.
 
 ## Likely professor questions — honest answers
+
+- **Is the map real?** The towns and base map are real (Sahiwal area,
+  Punjab; coordinates verified from GeoNames/Wikipedia/OpenStreetMap,
+  table in `docs/MAP_DATA.md`). The centres are demo centres placed at
+  Sahiwal and Okara, patients are fictional, and corridor lines are
+  approximate — not turn-by-turn navigation. A hospital would load its
+  own GeoJSON/OSM road network and a routing engine (OSRM/Valhalla) as
+  documented in `docs/MAP_DATA.md`; safety still comes from the trust
+  rules, never from the picture.
 
 - **Do dialysis patients need treatment daily?** No — most are prescribed
   2–3 sessions a week. The *daily* part in a crisis is follow-up: every

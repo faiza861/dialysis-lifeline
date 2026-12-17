@@ -39,11 +39,11 @@ Stack: Python standard-library web server, plain HTML/CSS/JS, pandas/scikit-lear
 ## Two modes
 | | Demo (default) | Live (`--live`) |
 |---|---|---|
-| Data | fictional map and patients | your region file; starts with no patients |
+| Data | real Sahiwal-area towns, demo centres, fictional patients | your region file; starts with no patients |
 | Log-in | none (this computer only) | required, 4 roles, audit log |
 | Clock | fixed 06:00 | the computer's real clock |
 | Roads | demo values | unknown until reported |
-| Network | never | optional, https required |
+| Network | only OpenStreetMap map tiles (optional; schematic fallback offline) | optional, https required |
 
 Live-mode extras: centre power/water/machine status, doctor-only early-session flag, typed confirmation before deleting data, automatic backups, print layout, `/healthz`.
 
@@ -92,8 +92,8 @@ including patients with no phone. A built-in **Start 2-minute demo**
 button walks through the real pages with step cards for presenting.
 
 Six pages: **Overview** (flood-morning board, Act now list, plan check,
-"Why you can trust this plan — and its limits" credibility card, interactive
-road map), **Patients** (due day shown per patient; search, filter, sort,
+"Why you can trust this plan — and its limits" credibility card, real
+Sahiwal-area situational map), **Patients** (due day shown per patient; search, filter, sort,
 approve), **Centres**, **Roads** (one-tap reports), **About** (complete
 project overview in plain words: problem, how it works, what each AI part
 decides and never decides, safety/security, honest limits, hospital
@@ -101,6 +101,18 @@ adoption) and **Insights** (method comparison, audit log, simulated
 results). Every non-overview page has a **Back** button (previous page, else
 Overview). It works on phones, has light/dark themes, and every control is
 reachable by keyboard. The logo is `static/logo.svg`.
+
+**Real map (v2.5):** real towns around Sahiwal, Punjab (Chichawatni,
+Kamalia, Arifwala, Harappa, Yousafwala, Sahiwal, Okara, Pakpattan; Noor
+Shah for context) on an OpenStreetMap base map — zoom/pan for a closer
+look, corridors coloured green trusted / amber stale / red
+blocked-unknown, click any town or corridor for details, selected
+patient route there and back highlighted. Demo centres placed at real
+towns (not real dialysis units), patients fictional, corridor lines
+approximate (not navigation). Tiles need internet; offline the schematic
+map takes over and planning still works. Sources, limits and how a
+hospital loads GeoJSON/OSM + OSRM/Valhalla + flood layers:
+`docs/MAP_DATA.md`; ready region file: `sample/sahiwal_region.json`.
 
 **Credibility, honestly:** no planner can be 100% guaranteed. v2.4 earns
 trust with checkable evidence instead — deterministic planning (same data,
@@ -180,7 +192,7 @@ python app.py --live --region sample/region_example.json
   (`tests/test_live_*.py`, `test_deploy.py`) but were never used by real staff or on a real clinic network.
 * Accounts are managed from the command line (`manage_users.py`); there is no user screen, two-factor log-in
   or e-mail password reset. Saved files are not encrypted (use disk encryption).
-* No Urdu or other language; English only. The map is a schematic, not a GIS map.
+* No Urdu or other language; English only. Map corridors are approximate geometry, not GIS navigation; real road geometry needs the GeoJSON/OSRM step in docs/MAP_DATA.md.
 * Docker files are untested; the GitHub Actions workflow has not yet run (it needs a pushed repository).
 * Demo mode has no authentication. Installation was verified on Windows (Python 3.13.3, pinned requirements); the full Windows UI run and a real https server are not yet verified (only a
   local self-signed test certificate, in `tests/fixtures`, test use only).
@@ -188,7 +200,7 @@ python app.py --live --region sample/region_example.json
 * ML scores (SVC, RF) come from synthetic data and have no real-world meaning.
 
 ## Tests
-277 tests with the standard library (`unittest`): safety rules, routing (A* = UCS cost,
+284 tests with the standard library (`unittest`): safety rules, routing (A* = UCS cost,
 heuristic admissible, greedy not optimal), CSP/GA, validation, storage, sync, server,
 and for V2 the **information-boundary tests** (changing the hidden truth with the same
 visible reports changes no plan; planner modules do not import simulator modules),
