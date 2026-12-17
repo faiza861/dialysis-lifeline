@@ -21,9 +21,9 @@ those questions in order, and staff approve every plan."
 ## Click-by-click (about 2 minutes)
 
 1. **Overview — the flood morning (25 s).** Point at the headline, the big
-   counts and the 5 questions. Say: "It is 06:00 in the demo. 5 patients are
+   counts and the 5 questions. Say: "It is 06:00 in the demo. 7 patients are
    due today and 5 tomorrow; 4 of tomorrow's patients have doctor approval
-   to come early today, before roads close. 9 of 10 get a safe suggested
+   to come early today, before roads close. 11 of 12 get a safe suggested
    plan — centre, machine, time, and a safe route there *and* back."
    Point at the green plan-check bar: every placement was re-checked
    independently against 10 safety rules.
@@ -37,27 +37,26 @@ those questions in order, and staff approve every plan."
    placed at the Pakpattan centre, but flagged for a follow-up call and
    has no phone, so staff reach them through family or a community
    worker."
-3. **District map (20 s).** Point at the situational map: "These are real
-   towns around Sahiwal, Punjab — Chichawatni, Kamalia, Arifwala, Harappa,
-   Yousafwala, Sahiwal, Okara, Pakpattan — at their real locations, and
-   this map works with NO internet, because in a flood the ward may have
-   none. Each town badge shows its demo centre (or referral-only), how
-   many patients live there, and how many need action now." Green solid =
-   trusted, amber dashed = report too old, red dashed = blocked. Note
-   honestly: "Sahiwal district is Sahiwal + Chichawatni; the others are
-   neighbouring districts in the referral area."
-4. **Inside Pakpattan — local map (25 s).** Click **Pakpattan** (or its
-   chip): "Now we are inside the town: Bunga Hayat, Malka Hans, Chak Bedi,
-   Peer Ghani, Kalyana — real village names from the tehsil union-council
-   list, positions approximate and labelled demo — the local demo centre,
-   and the local roads between them, judged by the same fresh-report
-   rules." Click the red Malka Hans road: blocked, why refused. Pick P06
-   in *Show routes for*: blue = outward, orange = return, only trusted
-   local roads. Say: "Most patients now travel inside their own town —
-   Kamalia patients to Kamalia, Pakpattan to Pakpattan. Yousafwala has no
-   centre, so P10 is referred to Okara. Local villages are real planner
-   nodes, not a picture." Press **← Back to district map**. Show the
-   "Why this suggestion?" box.
+3. **City map — Sahiwal (20 s).** Open the **Map** tab (or Overview →
+   Open full city map): "One city at a time, on a page specially made for
+   viewing, zooming and stretching. Sahiwal only: three demo centres,
+   villages/areas spread out so nothing squeezes together, patient home
+   pins with codes — red means act now — and road status. Referral towns
+   are small arrows at the edge, no long lines across the map. It works
+   with NO internet, because in a flood the ward may have none." Zoom in,
+   drag, then stretch full screen (⛶) and reset (⌖).
+4. **Switch city — Pakpattan (25 s).** Click **Pakpattan**: "Only
+   Pakpattan shows now: Bunga Hayat, Malka Hans, Chak Bedi, Peer Ghani,
+   Kalyana — real village names from the tehsil union-council list,
+   layout positions approximate and labelled — its demo centre, patient
+   pins and local roads judged by the same fresh-report rules." Click
+   the red Malka Hans road: blocked, why P09 is refused. Pick P06 in
+   *Show routes for*: blue = outward, orange = return, only trusted
+   local roads. Say: "The planner prefers a suitable centre in the
+   patient's own city; referral outside only if local is impossible —
+   Yousafwala has no centre, so P10 is referred to Okara, and the reason
+   is shown. Patient homes and centre data are fed by form or plain
+   Excel/CSV templates; address/phone are masked for viewers."
 5. **Roads — live replanning (20 s).** Open **Roads**. Point out trusted
    vs blocked/unknown/too-old reports (only fresh "open" reports count).
    Mark one trusted road **Blocked**, go back to **Overview**, and show
@@ -84,9 +83,9 @@ those questions in order, and staff approve every plan."
 
 ## Likely professor questions — honest answers
 
-- **Is the map real?** The towns are real and at their real locations
-  (Sahiwal area, Punjab; coordinates verified from
-  GeoNames/Wikipedia/OpenStreetMap, table in `docs/MAP_DATA.md`), drawn
+- **Is the map real?** Town/village names are real (Sahiwal area,
+  Punjab; sources in `docs/MAP_DATA.md`); the city layout is a spread-out
+  schematic for readability with positions labelled approximate, drawn
   offline from data in the app — no internet or map tiles, deliberately,
   because a crisis ward may be offline and public tile servers can block
   apps. The centres are demo centres placed at
@@ -146,7 +145,7 @@ those questions in order, and staff approve every plan."
 - **Why offline-first?** Floods cut connectivity. The planner runs on one
   local computer with no internet; optional HTTPS sync only downloads newer
   road reports, and saved data is kept if sync fails.
-- **What is the success rate?** In the demo scenario 9 of 10 patients get a
+- **What is the success rate?** In the demo scenario 11 of 12 patients get a
   safe suggested slot and 1 is correctly refused with a reason and a next
   step. In the V2 simulations, reliability-aware policies produced more
   *safe* placements than trusting any "open" report on identical scenarios

@@ -293,7 +293,7 @@ td.none { text-align: center; color: var(--muted); padding: 1.6rem .6rem; }
 .node.centre { fill: var(--centre-fill); }
 .node.junction { fill: var(--surface); }
 .node.problem { stroke: var(--bad-ink); stroke-width: 3.5; }
-.node-label { font-size: 11px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
+.node-label { font-size: 10px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: var(--ink); pointer-events: none; }
 .centre-cross { font-size: 15px; font-weight: 800; text-anchor: middle; fill: var(--bad-ink); pointer-events: none; }
 .town-label { font-size: 13px; font-weight: 700; text-anchor: middle; fill: var(--ink);
   paint-order: stroke; stroke: var(--map-land); stroke-width: 4px; pointer-events: none; }
@@ -507,3 +507,30 @@ table.audit td, table.audit th { font-size: .85rem; }
 @media print {
   .map-crumb, .map-towns { display: none !important; }
 }
+
+/* v2.9 city-focused map: patient pins, referral arrows, stretch */
+#view-map .grid2 { grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); }
+@media (max-width: 900px) { #view-map .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.map-box:fullscreen { background: var(--map-land); display: flex; align-items: center; }
+.map-box:fullscreen .map { width: 100%; height: 100%; }
+.map-box.stretched { position: fixed; inset: 0; z-index: 60; border-radius: 0; background: var(--map-land); }
+.map-box.stretched .map { width: 100%; height: 100%; }
+.patient-pin { cursor: pointer; outline: none; }
+.patient-pin .pin-dot { stroke: #fff; stroke-width: 2; }
+.patient-pin.act .pin-dot { fill: #c0392b; }
+.patient-pin.due .pin-dot { fill: #e67e22; }
+.patient-pin.ok .pin-dot { fill: #1e8449; }
+.patient-pin.sel .pin-dot { stroke: var(--ink); stroke-width: 3; }
+.patient-pin:focus .pin-dot, .referral-g:focus .referral-arrow { stroke: var(--focus, #14586b); stroke-width: 3; }
+.pin-label { font-size: 9.5px; font-weight: 800; text-anchor: middle; dominant-baseline: central; fill: #fff; pointer-events: none; }
+.referral-g { cursor: pointer; outline: none; }
+.referral-arrow { fill: var(--muted); stroke: #fff; stroke-width: 1.5; opacity: .9; }
+.referral-label { font-size: 11px; font-weight: 700; fill: var(--muted); paint-order: stroke; stroke: var(--map-land); stroke-width: 3px; pointer-events: none; }
+.pin-legend { display: inline-block; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); flex: none; }
+.pin-legend.act { background: #c0392b; }
+.pin-legend.due { background: #e67e22; }
+.pin-legend.ok { background: #1e8449; }
+.machine-counts { display: flex; flex-wrap: wrap; gap: .6rem; margin: .4rem 0; }
+.machine-counts input { width: 4.5rem; }
+.map-preview .card-head { align-items: center; }
+@media print { .map-tools, #open-map { display: none !important; } }

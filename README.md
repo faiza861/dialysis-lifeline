@@ -15,7 +15,7 @@ python app.py
 ```
 
 3. Open **http://127.0.0.1:8000** in your browser. Demo mode needs no login:
-   9 of 10 fictional patients are placed safely and 1 (P09) is refused with a
+   11 of 12 fictional patients are placed safely and 1 (P09) is refused with a
    clear reason, so you can see both outcomes. Follow the 5 flood-morning questions on
    the Overview page, or press **Start 2-minute demo** for a guided tour.
 4. Stop the program with **Ctrl+C** in the terminal. Next time you only need
@@ -76,7 +76,7 @@ Saved patients, reports and approvals go to `data/`. If sync fails, saved data i
 Experiment results go to a **new time-stamped folder** in `results/`; the dashboard
 section "Policy results (simulated, V2)" shows the newest one.
 
-## The screen (v2.4)
+## The screen (v2.9 city-focused)
 
 Overview is a flood-morning board. Most dialysis patients are prescribed
 treatment 2–3 times a week, not every day — so in a flood, staff follow up
@@ -91,10 +91,13 @@ and the referral/relocation/ambulance next step), then follow-up calls,
 including patients with no phone. A built-in **Start 2-minute demo**
 button walks through the real pages with step cards for presenting.
 
-Six pages: **Overview** (flood-morning board, Act now list, plan check,
-"Why you can trust this plan — and its limits" credibility card, real
-Sahiwal-area situational map), **Patients** (due day shown per patient; search, filter, sort,
-approve), **Centres**, **Roads** (one-tap reports), **About** (complete
+Seven pages: **Overview** (flood-morning board, Act now list, plan check,
+credibility card, city-map preview), **Map** (dedicated full-width city
+map: one selected city, spread-out villages/areas, centres, patient home
+pins, zoom/pan/pinch/stretch-full-screen), **Patients** (registry form +
+Excel/CSV import; search, filter, sort, approve), **Centres** (centre
+name/area/machines/power/water by form or Excel/CSV), **Roads** (one-tap
+reports + Excel/CSV/JSON import), **About** (complete
 project overview in plain words: problem, how it works, what each AI part
 decides and never decides, safety/security, honest limits, hospital
 adoption) and **Insights** (method comparison, audit log, simulated
@@ -102,28 +105,21 @@ results). Every non-overview page has a **Back** button (previous page, else
 Overview). It works on phones, has light/dark themes, and every control is
 reachable by keyboard. The logo is `static/logo.svg`.
 
-**Two-level offline map (v2.7):** Level 1 is the district/area view —
-real towns around Sahiwal, Punjab (Chichawatni, Kamalia, Arifwala,
-Harappa, Yousafwala, Sahiwal, Okara, Pakpattan) at their real locations,
-each badged with its demo centre (or referral-only), patient count and
-Act-now count. Click a town and Level 2 opens **inside** it: its main
-villages/areas (real sourced names, e.g. Pakpattan: Bunga Hayat, Malka
-Hans, Chak Bedi, Peer Ghani, Kalyana), its local demo centre, and local
-roads judged by the same fresh-report rules — with breadcrumb and
-**Back to district map**. Local places are real planner nodes: a Kamalia
-patient is placed at Kamalia, a flooded within-city segment can refuse a
-patient from their own centre (P09, Malka Hans), and centre-less
-Yousafwala refers to Okara. Drawn entirely from data in the app — **no
-internet, no map tiles, no API key** — zoom/pinch/pan/reset at both
-levels, keyboard accessible, phone/dark/print friendly, road status
-colour + pattern + symbol. Honest labels: demo centres in each main town
-(machines invented, not real units), village positions approximate local
-layout, patients fictional, corridors/rivers approximate (not
-navigation). Sahiwal district = Sahiwal + Chichawatni tehsils; the other
-towns are neighbouring districts in the referral area. Sources, limits
-and the hierarchical region format any ward worldwide can copy
-(`sample/sahiwal_hierarchical_region.json`, no code change):
-`docs/MAP_DATA.md`.
+**City-focused map (v2.9):** one selected city at a time (Sahiwal by
+default, three demo centres; other towns selectable) on its own Map tab,
+specially made for viewing/zooming/stretching. Villages/areas are spread
+out on a readable schematic layout (positions approximate, labelled),
+patient home pins are area-level with codes and act-now colour, referral
+towns are small edge arrows only — no squeezed cluster, no long gateway
+lines (the v2.7/v2.8 screenshot problem). Patient registry
+(home area/address/landmark/phone/schedule) and centre data
+(name/area/machines/groups/power/water) are fed by form or plain
+Excel/CSV templates for non-technical staff; address/phone are masked
+for viewers, audited, and never exported. Planner: most placed, then
+own-city centre first, referral outside only if local is impossible.
+Demo: 11 of 12 placed, trusted roads 97/103, P09 (Malka Hans) honestly
+refused, P10 referred (no local centre). Still **no internet, no tiles**.
+Full rationale/research/privacy/adoption: `docs/CITY_FOCUS.md`.
 
 **Credibility, honestly:** no planner can be 100% guaranteed. v2.4 earns
 trust with checkable evidence instead — deterministic planning (same data,
@@ -228,7 +224,7 @@ JSON still works (and is the `--sync-url` feed format):
 * ML scores (SVC, RF) come from synthetic data and have no real-world meaning.
 
 ## Tests
-284 tests with the standard library (`unittest`): safety rules, routing (A* = UCS cost,
+314 tests with the standard library (`unittest`): safety rules, routing (A* = UCS cost,
 heuristic admissible, greedy not optimal), CSP/GA, validation, storage, sync, server,
 and for V2 the **information-boundary tests** (changing the hidden truth with the same
 visible reports changes no plan; planner modules do not import simulator modules),
