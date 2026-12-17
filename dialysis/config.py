@@ -31,6 +31,7 @@ CSP_NODE_LIMIT = 200_000     # backtracking stops after this many search nodes
 MAX_FEED_BYTES = 100_000     # largest online road-report feed we will read
 SYNC_TIMEOUT_SECONDS = 8
 MAX_REQUEST_BYTES = 64_000   # largest JSON body the local server accepts
+MAX_IMPORT_REQUEST_BYTES = 2_900_000  # road-report file import (base64 of <=2 MB file)
 
 # ---- local server -----------------------------------------------------------
 HOST = "127.0.0.1"           # this computer only; never expose it to a network

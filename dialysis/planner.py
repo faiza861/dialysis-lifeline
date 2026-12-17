@@ -21,6 +21,8 @@ from . import config, geo, ml
 from .export import plan_to_csv
 from .knowledge import build_facts, report_problem
 from .reports import apply_reports, merge_reports, road_keys_of, utc_now
+from .spreadsheet import SpreadsheetError, parse_spreadsheet
+from .template import template_csv, template_xlsx
 from .scheduler import (build_domains, first_come, schedule, score, slot_key,
                         solve_csp, solve_ga)
 from .search import build_graph, search
@@ -361,6 +363,34 @@ class Planner:
             changed = merge_reports(reports, feed, road_keys_of(self.template()), now)
             self.storage.save_reports(reports)
             return changed
+
+    def import_file(self, filename, data):
+        """Import an Excel/CSV/JSON road-report file. Returns (count, changed).
+
+        Spreadsheet rows are converted to the same report format and go
+        through the same all-or-nothing merge, newest-wins and 3-hour trust
+        rules as JSON.  Nothing is saved if any row is wrong.
+        """
+        import json as _json
+        name = (filename or "").lower()
+        if name.endswith(".json"):
+            try:
+                parsed = _json.loads(data.decode("utf-8-sig"))
+            except (UnicodeDecodeError, ValueError):
+                raise SpreadsheetError(
+                    "That file is not valid JSON, so nothing was imported.") from None
+            feed = parsed.get("reports") if isinstance(parsed, dict) else parsed
+            if not isinstance(feed, list):
+                raise SpreadsheetError("That JSON file has no list of road reports.")
+        else:
+            feed = parse_spreadsheet(filename, data, self.template())
+        changed = self.import_reports(feed)
+        return len(feed), changed
+
+    def road_template(self, kind):
+        """The blank/example template for data gatherers, for THIS map."""
+        world = self.template()
+        return template_xlsx(world) if kind == "xlsx" else template_csv(world)
 
     def sync(self):
         with self.lock:

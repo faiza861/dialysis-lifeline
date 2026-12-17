@@ -10,7 +10,7 @@
     PUT    /api/patients/<id>      edit a patient
     DELETE /api/patients/<id>      remove a patient
     POST   /api/reports            record one road report (staff)
-    POST   /api/reports/import     import a JSON file of road reports
+    POST   /api/reports/import     import an Excel/CSV/JSON file of road reports
     POST   /api/sync               download road reports from the sync address
     POST   /api/approve            approve one suggestion
     POST   /api/approve-all        approve all current suggestions
@@ -31,6 +31,8 @@ page on another site cannot send that without the browser first asking
 permission, which this server never gives, so other sites cannot change data.
 The server listens on 127.0.0.1 only and checks the Host header too.
 """
+import base64
+import binascii
 import json
 import re
 import ssl
@@ -202,14 +204,14 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 security.audit.write(who["user"] if who else "-", who["role"] if who else "-",
                                      action, target, detail, self.client_ip())
 
-        def read_json(self):
+        def read_json(self, limit=None):
             if (self.headers.get("Content-Type") or "").split(";")[0].strip() != "application/json":
                 raise HttpError(415, "Requests must be sent as JSON.")
             try:
                 length = int(self.headers.get("Content-Length") or 0)
             except ValueError:
                 raise HttpError(400, "Bad Content-Length header.") from None
-            if length > config.MAX_REQUEST_BYTES:
+            if length > (limit or config.MAX_REQUEST_BYTES):
                 raise HttpError(413, "The request is too large.")
             raw = self.rfile.read(length) if length else b"{}"
             try:
@@ -230,7 +232,9 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 if method == "GET":
                     self.route_get(url, who)
                 else:
-                    self.route_change(method, url.path, self.read_json(), who)
+                    self.route_change(method, url.path, self.read_json(
+                        config.MAX_IMPORT_REQUEST_BYTES
+                        if url.path == "/api/reports/import" else None), who)
             except AuthError as error:
                 self.send_json(400, dict(error=str(error)))
             except HttpError as error:
@@ -297,6 +301,15 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 if data is None:
                     raise HttpError(404, "No saved simulation results yet. Run: python run_experiments.py")
                 self.send_json(200, data)
+            elif url.path in ("/api/road-reports-template.xlsx",
+                              "/api/road-reports-template.csv"):
+                self.require(who, "view")   # blank template for data gatherers; no patient data
+                kind = url.path.rsplit(".", 1)[1]
+                self.send(200, planner.road_template(kind),
+                          "application/vnd.openxmlformats-officedocument."
+                          "spreadsheetml.sheet" if kind == "xlsx" else "text/csv",
+                          [("Content-Disposition",
+                            f'attachment; filename="road_reports_template.{kind}"')])
             elif url.path == "/api/plan.csv":
                 self.require(who, "export")   # least privilege: viewers cannot take records out
                 self.audit(who, "export_csv")
@@ -360,9 +373,21 @@ def make_server(planner, host=config.HOST, port=config.PORT, quiet=False,
                 self.audit(who, "road_report", f"{body['a']}-{body['b']}", body["status"])
                 return done(f"Road report {body['a']}-{body['b']} recorded.")
             if path == "/api/reports/import":
-                changed = planner.import_reports(body.get("reports") if isinstance(body, dict) else body)
-                self.audit(who, "reports_import", detail=f"{changed} changed")
-                return done(f"Imported {changed} newer road report(s).")
+                if isinstance(body, dict) and "content_base64" in body:
+                    try:
+                        data = base64.b64decode(body["content_base64"], validate=True)
+                    except (binascii.Error, ValueError, TypeError):
+                        raise HttpError(400, "That file could not be read.") from None
+                    filename = str(body.get("filename") or "")
+                    count, changed = planner.import_file(filename, data)
+                    kind = filename.rsplit(".", 1)[-1].lower() if "." in filename else "file"
+                else:
+                    feed = body.get("reports") if isinstance(body, dict) else body
+                    changed = planner.import_reports(feed)
+                    count, kind = (len(feed) if isinstance(feed, list) else changed), "json"
+                self.audit(who, "reports_import",
+                           detail=f"{kind}: {count} reports, {changed} roads changed")
+                return done(f"{count} road reports imported, {changed} roads changed.")
             if path == "/api/sync":
                 result = planner.sync()
                 self.audit(who, "sync", detail="ok" if result["ok"] else "failed")

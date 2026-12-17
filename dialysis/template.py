@@ -1,0 +1,203 @@
+"""The road-report template given to non-technical data gatherers.
+
+Generated from the current map (demo or a hospital's own region file), so the
+'Place names' sheet always lists exactly the places staff can write.  The
+.xlsx is written with the standard library only -- no extra package needed
+to create or to read it back (see spreadsheet.py).
+"""
+import csv
+import io
+import zipfile
+from datetime import date, time
+from xml.sax.saxutils import escape
+
+from .spreadsheet import COLUMNS
+
+# Example rows matching the v2.7 demo story (19 reports).  Names are written
+# exactly as they appear on the map; codes would work too.
+EXAMPLE_ROWS = [
+    ["Harappa", "Sahiwal", "Blocked", 45],
+    ["Arifwala", "Harappa", "Blocked", 40],
+    ["Yousafwala", "Okara", "Open", 10],
+    ["Pakpattan", "Okara", "Open", 5],
+    ["Sahiwal", "Okara", "Open", 5],
+    ["Malka Hans", "Pakpattan demo centre", "Blocked", 45],
+    ["Malka Hans", "Pakpattan", "Open", 25],
+    ["Bunga Hayat", "Pakpattan demo centre", "Open", 5],
+    ["Chak Bedi", "Pakpattan demo centre", "Open", 5],
+    ["Beroon Kamalia", "Kamalia demo centre", "Open", 5],
+    ["Shahpur", "Kamalia", "Unknown", ""],
+    ["Shahpur", "Kamalia demo centre", "Open", 8],
+    ["Qasimabad", "Sahiwal", "Open", 10],
+    ["Tariq-bin-Ziad Colony", "Sahiwal", "Open", 5],
+    ["Kassowal", "Chichawatni demo centre", "Open", 5],
+    ["Qaboola", "Arifwala demo centre", "Open", 5],
+    ["Jinnah Town Harappa", "Harappa demo centre", "Open", 5],
+    ["Gogera", "Okara", "Open", 5],
+    ["Noor Shah", "Yousafwala", "Open", 5],
+]
+EXAMPLE_DATE = date(2026, 12, 17)
+EXAMPLE_TIME = time(20, 40)
+
+INSTRUCTIONS = [
+    ["Road reports - how to fill this sheet (no computer knowledge needed)"],
+    [""],
+    ["1. One row = one road you checked. Write the place names exactly as on the map"],
+    ["   (see the 'Place names' sheet), for example:  Malka Hans  ->  Pakpattan demo centre"],
+    ["2. Road status: choose Open, Blocked or Unknown from the dropdown."],
+    ["3. Water depth cm: how deep the water is on the road, in centimetres (e.g. 25)."],
+    ["   Leave it blank if you do not know."],
+    ["4. Date like 17/12/2026 (day/month/year) and Time like 8:40 PM - the time you"],
+    ["   SAW the road, in Pakistan time. IMPORTANT: update the example date/time to"],
+    ["   today/now, because a report is only trusted for 3 hours."],
+    ["5. Reported by / Notes are optional. Timezone: leave blank for Pakistan time."],
+    ["6. Save the file and send it to the coordinator (USB stick, WhatsApp file or"],
+    ["   e-mail). The coordinator opens Roads > Import Excel/CSV/JSON. No internet"],
+    ["   is needed at any step."],
+    ["7. If one row is wrong, nothing is imported and the program names the row and"],
+    ["   the problem, so it can be fixed and sent again. Old .xls files: please"],
+    ["   Save As Excel Workbook (.xlsx) first."],
+    [""],
+    ["The 19 rows already filled in are EXAMPLES matching the demo map."],
+    ["Replace them with your own reports, or edit them and update the date/time."],
+]
+
+
+def _rows(world):
+    rows = [COLUMNS]
+    for a, b, status, water in EXAMPLE_ROWS:
+        rows.append([a, b, status, water, EXAMPLE_DATE, EXAMPLE_TIME, "", "", ""])
+    return rows
+
+
+def template_csv(world):
+    out = io.StringIO()
+    writer = csv.writer(out)
+    for row in _rows(world):
+        writer.writerow([c.strftime("%d/%m/%Y") if isinstance(c, date)
+                         else c.strftime("%I:%M %p") if isinstance(c, time) else c
+                         for c in row])
+    return out.getvalue().encode("utf-8-sig")     # BOM so Excel shows it nicely
+
+
+def _col(index):
+    letters = ""
+    index += 1
+    while index:
+        index, rem = divmod(index - 1, 26)
+        letters = chr(65 + rem) + letters
+    return letters
+
+
+def _sheet_xml(rows, widths, header=True, dropdown=False, freeze=True):
+    parts = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?>',
+             '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">',
+             "<sheetViews><sheetView workbookViewId=\"0\">"]
+    if freeze:
+        parts.append('<pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/>')
+    parts.append("</sheetView></sheetViews><cols>")
+    for i, width in enumerate(widths):
+        parts.append(f'<col min="{i+1}" max="{i+1}" width="{width}" customWidth="1"/>')
+    parts.append("</cols><sheetData>")
+    for r, row in enumerate(rows, start=1):
+        parts.append(f'<row r="{r}">')
+        for c, value in enumerate(row):
+            if value is None or value == "":
+                continue
+            ref = f"{_col(c)}{r}"
+            style = ' s="1"' if header and r == 1 else ""
+            if isinstance(value, date) and not isinstance(value, time):
+                serial = (value - date(1899, 12, 30)).days
+                parts.append(f'<c r="{ref}" s="2"><v>{serial}</v></c>')
+            elif isinstance(value, time):
+                fraction = (value.hour * 3600 + value.minute * 60) / 86400
+                parts.append(f'<c r="{ref}" s="3"><v>{fraction:.6f}</v></c>')
+            elif isinstance(value, (int, float)):
+                parts.append(f'<c r="{ref}"{style}><v>{value}</v></c>')
+            else:
+                parts.append(f'<c r="{ref}" t="inlineStr"{style}><is><t xml:space="preserve">'
+                             f'{escape(str(value))}</t></is></c>')
+        parts.append("</row>")
+    parts.append("</sheetData>")
+    if dropdown:
+        last = max(len(rows) + 200, 220)
+        parts.append(
+            f'<dataValidations count="1"><dataValidation type="list" allowBlank="1" '
+            f'showDropDown="0" sqref="C2:C{last}">'
+            '<formula1>"Open,Blocked,Unknown"</formula1></dataValidation></dataValidations>')
+    parts.append("</worksheet>")
+    return "".join(parts)
+
+
+_STYLES = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+           '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+           '<numFmts count="2">'
+           '<numFmt numFmtId="164" formatCode="dd/mm/yyyy"/>'
+           '<numFmt numFmtId="165" formatCode="h:mm AM/PM"/></numFmts>'
+           '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font>'
+           '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>'
+           '<fills count="3"><fill><patternFill patternType="none"/></fill>'
+           '<fill><patternFill patternType="gray125"/></fill>'
+           '<fill><patternFill patternType="solid"><fgColor rgb="FF14586B"/>'
+           '<bgColor rgb="FF14586B"/></patternFill></fill></fills>'
+           '<borders count="1"><border/></borders>'
+           '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+           '<cellXfs count="4">'
+           '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+           '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/>'
+           '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+           '<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+           '</cellXfs></styleSheet>')
+
+
+def template_xlsx(world):
+    places = [["Place name (write this)", "Code (or this)", "Kind", "Town / area"]]
+    for code, place in world.places.items():
+        parent = world.places.get(place.get("parent") or "", {})
+        places.append([place.get("label", code), code, place.get("kind", ""),
+                       parent.get("label", "District view")])
+    sheets = [("Road reports", _sheet_xml(_rows(world),
+                                          [24, 26, 34, 16, 14, 12, 20, 24, 18],
+                                          dropdown=True)),
+              ("Instructions", _sheet_xml(INSTRUCTIONS, [95], header=False, freeze=False)),
+              ("Place names", _sheet_xml(places, [34, 16, 14, 24]))]
+    workbook = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" '
+                'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+                "<sheets>" + "".join(
+                    f'<sheet name="{escape(name)}" sheetId="{i+1}" r:id="rId{i+1}"/>'
+                    for i, (name, _) in enumerate(sheets)) + "</sheets></workbook>")
+    rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            + "".join(f'<Relationship Id="rId{i+1}" Type="http://schemas.openxmlformats.org/'
+                      f'officeDocument/2006/relationships/worksheet" '
+                      f'Target="worksheets/sheet{i+1}.xml"/>' for i in range(len(sheets)))
+            + f'<Relationship Id="rId{len(sheets)+1}" Type="http://schemas.openxmlformats.org/'
+              'officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>')
+    content_types = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                     '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+                     '<Default Extension="rels" ContentType="application/vnd.openxmlformats-'
+                     'package.relationships+xml"/>'
+                     '<Default Extension="xml" ContentType="application/xml"/>'
+                     '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.'
+                     'openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+                     + "".join(f'<Override PartName="/xl/worksheets/sheet{i+1}.xml" '
+                               'ContentType="application/vnd.openxmlformats-officedocument.'
+                               'spreadsheetml.worksheet+xml"/>' for i in range(len(sheets)))
+                     + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.'
+                       'openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>')
+    root_rels = ('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+                 '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                 '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/'
+                 'officeDocument/2006/relationships/officeDocument" '
+                 'Target="xl/workbook.xml"/></Relationships>')
+    out = io.BytesIO()
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("[Content_Types].xml", content_types)
+        archive.writestr("_rels/.rels", root_rels)
+        archive.writestr("xl/workbook.xml", workbook)
+        archive.writestr("xl/_rels/workbook.xml.rels", rels)
+        archive.writestr("xl/styles.xml", _STYLES)
+        for i, (_, xml) in enumerate(sheets):
+            archive.writestr(f"xl/worksheets/sheet{i+1}.xml", xml)
+    return out.getvalue()
