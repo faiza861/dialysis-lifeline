@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4 (credibility, security and hospital-adoption release)
+* Complete **About / Project overview** page: problem, who it is for, end-to-end workflow, what each AI part decides and never decides, safety/security, honest limits, hospital adoption. **Back button** on every non-overview page (previous page, else Overview) and dialogs; demo tour extended to 7 steps ending on About.
+* Credibility evidence, honestly framed (no "100% guaranteed" claim): Overview credibility card (independent-check result, road-evidence freshness, objective, method, prediction limits), per-patient route evidence (objective, roads used, oldest report age, rejected alternatives with reasons), follow-up prediction uncertainty (SVC margin + confidence label, advisory only), deterministic routing tie-breaking (same data, same plan).
+* Patient-record security: CSV export is now coordinator/doctor/admin only (viewers cannot export) with a UI warning and audit entry; audit log also records patient-record views and audit-log reads; security headers added (X-Frame-Options, Referrer-Policy, Permissions-Policy, COOP, stricter CSP); server logs strip query strings. SECURITY.md gains a deployment checklist. Demo mode unchanged (fictional, no login, labelled).
+* Hospital-ready structure: `docs/ARCHITECTURE.md`, `docs/HOSPITAL_ADOPTION.md`, and `dialysis/adapters.py` Protocol seams (PatientSource, RoadReportSource, TravelTimeModel, FollowUpModel) with a written safety contract. No safety rule weakened; demo still 9/10 with P09 refused.
+
 ## 2.3 (flood-morning workflow release)
 * Overview reframed around the real crisis: "Flood morning: who needs dialysis, who can reach safely, who needs help now", with the honest daily-follow-up explanation (most patients are prescribed 2–3 sessions a week, not daily treatment; in a flood staff follow up every patient every day because a missed session can become dangerous).
 * The 5 flood-morning questions replace the 4-step workflow: who must be treated (due today / doctor-approved early), which roads can be trusted right now, what the safe plan is, who to call/help first, approve/print/phone. Big live counts: due today, due tomorrow, safe plan ready, act now, trusted roads.

@@ -171,7 +171,7 @@ class RoleTests(LiveCase):
     def test_viewer_can_look_but_not_change(self):
         v = self.as_user("view1")
         self.assertEqual(v.call("GET", "/api/state")[0], 200)
-        self.assertEqual(v.call("GET", "/api/plan.csv")[0], 200)
+        self.assertEqual(v.call("GET", "/api/plan.csv")[0], 403)  # viewers cannot export records
         for method, path, body in (("POST", "/api/patients", patient()), ("POST", "/api/reports", dict(a="V1", b="J1", status="open")),
                                    ("POST", "/api/approve-all", dict(plan_id="x")), ("POST", "/api/centres", dict(centre="C1", power=False, water=True)),
                                    ("POST", "/api/sync", {}), ("POST", "/api/reset", dict(confirm="RESET")), ("GET", "/api/audit", None)):

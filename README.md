@@ -76,7 +76,7 @@ Saved patients, reports and approvals go to `data/`. If sync fails, saved data i
 Experiment results go to a **new time-stamped folder** in `results/`; the dashboard
 section "Policy results (simulated, V2)" shows the newest one.
 
-## The screen (v2.3)
+## The screen (v2.4)
 
 Overview is a flood-morning board. Most dialysis patients are prescribed
 treatment 2–3 times a week, not every day — so in a flood, staff follow up
@@ -91,12 +91,26 @@ and the referral/relocation/ambulance next step), then follow-up calls,
 including patients with no phone. A built-in **Start 2-minute demo**
 button walks through the real pages with step cards for presenting.
 
-Five pages: **Overview** (flood-morning board, Act now list, plan check,
-interactive road map), **Patients** (due day shown per patient; search,
-filter, sort, approve), **Centres**, **Roads** (one-tap reports) and
-**Insights** (method comparison, audit log, simulated results). It works
-on phones (bottom tab bar), has light/dark themes, and every control is
+Six pages: **Overview** (flood-morning board, Act now list, plan check,
+"Why you can trust this plan — and its limits" credibility card, interactive
+road map), **Patients** (due day shown per patient; search, filter, sort,
+approve), **Centres**, **Roads** (one-tap reports), **About** (complete
+project overview in plain words: problem, how it works, what each AI part
+decides and never decides, safety/security, honest limits, hospital
+adoption) and **Insights** (method comparison, audit log, simulated
+results). Every non-overview page has a **Back** button (previous page, else
+Overview). It works on phones, has light/dark themes, and every control is
 reachable by keyboard. The logo is `static/logo.svg`.
+
+**Credibility, honestly:** no planner can be 100% guaranteed. v2.4 earns
+trust with checkable evidence instead — deterministic planning (same data,
+same plan), per-patient route evidence (objective, roads used, oldest
+report age, rejected alternatives), prediction uncertainty labels,
+independent verification, fail-safe refusal on stale/unsafe data, and staff
+approval. Patient records: role-gated CSV export with a warning (viewers
+cannot export), audit of record views/exports, and full security headers.
+Hospital adoption: `docs/ARCHITECTURE.md` + `docs/HOSPITAL_ADOPTION.md`
+(adapter seams in `dialysis/adapters.py`).
 
 **About "correct data":** no software can promise 100% correct data. What this version does: it validates every input, re-checks every placement with an independent verifier (10 rules) before approval, ignores road reports that are blocked, unknown or too old, shows how old the data on screen is, and flags when the screen cannot reach the program. It cannot know whether a road report is *true*; people must keep reports fresh.
 
@@ -174,7 +188,7 @@ python app.py --live --region sample/region_example.json
 * ML scores (SVC, RF) come from synthetic data and have no real-world meaning.
 
 ## Tests
-272 tests with the standard library (`unittest`): safety rules, routing (A* = UCS cost,
+277 tests with the standard library (`unittest`): safety rules, routing (A* = UCS cost,
 heuristic admissible, greedy not optimal), CSP/GA, validation, storage, sync, server,
 and for V2 the **information-boundary tests** (changing the hidden truth with the same
 visible reports changes no plan; planner modules do not import simulator modules),

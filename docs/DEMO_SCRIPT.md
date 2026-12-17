@@ -6,7 +6,7 @@ http://127.0.0.1:8000 . If you changed demo data earlier, use
 **Roads → Reset demo data** before presenting so the numbers below match.
 
 **Easiest presenting route:** press **Start 2-minute demo** on the Overview
-page and click **Next** through the 6 step cards while you talk. The script
+page and click **Next** through the 7 step cards while you talk. The script
 below is what to say at each step. (You can also click the pages yourself;
 the tour changes no data.)
 
@@ -50,7 +50,14 @@ those questions in order, and staff approve every plan."
    **Print plan** / **Export CSV**. Say: "Nothing is final until staff
    approve; then they phone each patient. Paper is the fallback if the
    computer fails. Tomorrow morning they follow up everyone again."
-6. **Insights — the AI (15 s).** Open **Insights → AI methods and
+6. **Credibility + About (20 s).** Back on **Overview**, point at "Why you
+   can trust this plan — and its limits": independent check result, road
+   evidence freshness, objective, labelled prediction uncertainty. Say:
+   "No planner is 100% guaranteed. Credibility is evidence, independent
+   checking, fail-safe refusal and staff approval." Open **About** for the
+   complete project overview, then use the **Back** button (every page has
+   one) to return.
+7. **Insights — the AI (15 s).** Open **Insights → AI methods and
    comparison**. One line each: A* and uniform-cost guarantee the fastest
    trusted route, greedy can be longer; CSP backtracking assigns exactly
    under all safety rules, the genetic algorithm is faster but not

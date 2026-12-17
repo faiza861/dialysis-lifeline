@@ -124,9 +124,10 @@ class Planner:
 
     def _row(self, world, facts, models, p, plan, fixed, invalid, domains, reasons, approvals):
         pid = p["id"]
+        detail = self._follow_up_detail(world, facts, models, p)
         row = dict(id=pid, home=p["home"], group=p["group"], vehicle=p["vehicle"],
                    phone=p["phone"], due_day=p["due_day"], early_ok=p["early_ok"],
-                   call=self._follow_up(world, facts, models, p))
+                   call=detail["flag"], call_detail=detail)
         o = plan.get(pid)
         if o:
             row.update(
@@ -137,7 +138,8 @@ class Planner:
                 route=o["route"], back=o["back"], minutes=round(o["minutes"], 1),
                 out_minutes=round(o["out_minutes"], 1),
                 back_minutes=round(o["back_minutes"], 1), why=[],
-                approved_at=approvals.get(pid, {}).get("approved_at") if pid in fixed else None)
+                approved_at=approvals.get(pid, {}).get("approved_at") if pid in fixed else None,
+                evidence=self._evidence(world, p, o, reasons[pid]))
             return row
         why = []
         if pid in invalid:
@@ -145,8 +147,41 @@ class Planner:
         if domains[pid]:
             why.append(f"All {len(domains[pid])} safe option(s) are used by other patients.")
         why += reasons[pid] or ([] if why else ["No allowed slot."])
-        row.update(status="approval_invalid" if pid in invalid else "unplaced", why=why)
+        row.update(status="approval_invalid" if pid in invalid else "unplaced", why=why,
+                   evidence=dict(objective=("Safety first: only trusted roads shallow enough for "
+                                            "the vehicle; among safe options, most patients placed, "
+                                            "then least travel. No safe option was found, so the "
+                                            "planner refused instead of guessing."),
+                                 rejected=list(reasons[pid])))
         return row
+
+    def _evidence(self, world, p, option, rejected):
+        """Why this route, in checkable facts: freshness of every road used,
+        the objective that was optimised, and what was rejected and why."""
+        roads = {road_key(r["a"], r["b"]): r for r in world.roads}
+        used, ages = [], []
+        for path in (option["route"], option["back"]):
+            for a, b in zip(path, path[1:]):
+                r = roads[road_key(a, b)]
+                used.append(f"{a}-{b}")
+                ages.append(r["hours_old"])
+        return dict(
+            objective=("Safety first: only trusted (fresh, open) roads shallow enough for "
+                       f"a {p['vehicle']}, there and back; among safe options the planner "
+                       "places the most patients, then least total travel."),
+            roads_used=sorted(set(used)),
+            oldest_report_hours=max(ages) if ages else None,
+            report_age_limit_hours=config.MAX_REPORT_AGE_HOURS,
+            rejected=list(rejected))
+
+    def _follow_up_detail(self, world, facts, models, p):
+        near_roads = [r for r in world.roads if p["home"] in (r["a"], r["b"])]
+        risky = any(r["water_cm"] > 15 or report_problem(facts, road_key(r["a"], r["b"]))
+                    for r in near_roads)
+        nearest = min(world.straight_km(p["home"], c) for c in world.centres)
+        return ml.predict_follow_up_detail(models["classifier"], models["labels"], dict(
+            vehicle=p["vehicle"], road_risk="high" if risky else "low",
+            phone=p["phone"], distance="far" if nearest > 8 else "near"))
 
     def _follow_up(self, world, facts, models, p):
         """SVC flag: should staff phone this patient? Never decides treatment."""
@@ -198,6 +233,26 @@ class Planner:
                 warnings=list(self.storage.warnings) + self.region_warnings,
                 plan_hour=c["plan_hour"], now=now.isoformat())
             state["verification"] = verify_plan(state)
+            trusted_ages = [r["hours_old"] for r in roads if r["trusted"]]
+            state["credibility"] = dict(
+                guarantee=("No planner can be 100% guaranteed. Credibility here means: "
+                           "every suggestion shows its evidence, an independent checker "
+                           "re-verifies it, uncertainty is labelled, stale or unsafe data "
+                           "is refused rather than guessed, and staff approve every plan."),
+                method=c["method"],
+                deterministic=("Same data in, same plan out: fixed seeds, sorted options "
+                               "and explicit tie-breaking."),
+                objective=("Most patients placed safely first, then least total travel; "
+                           "unsafe options are never in the domain."),
+                verification=state["verification"],
+                data_freshness=dict(
+                    trusted_roads=sum(r["trusted"] for r in roads), total_roads=len(roads),
+                    oldest_trusted_report_hours=max(trusted_ages) if trusted_ages else None,
+                    report_age_limit_hours=config.MAX_REPORT_AGE_HOURS,
+                    stale_or_unknown_refused=sum(1 for r in roads if not r["trusted"])),
+                predictions=("Follow-up flag and travel times come from models trained on "
+                             "SYNTHETIC data. They are advisory only, show their uncertainty, "
+                             "and never override safety rules."))
             return state
 
     def _road_info(self, r, facts):
