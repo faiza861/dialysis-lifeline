@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.3 (flood-morning workflow release)
+* Overview reframed around the real crisis: "Flood morning: who needs dialysis, who can reach safely, who needs help now", with the honest daily-follow-up explanation (most patients are prescribed 2–3 sessions a week, not daily treatment; in a flood staff follow up every patient every day because a missed session can become dangerous).
+* The 5 flood-morning questions replace the 4-step workflow: who must be treated (due today / doctor-approved early), which roads can be trusted right now, what the safe plan is, who to call/help first, approve/print/phone. Big live counts: due today, due tomorrow, safe plan ready, act now, trusted roads.
+* New **Act now** call list on Overview, in order: approval no longer safe, then no safe slot (reason + referral/relocation/ambulance next step), then follow-up-call patients (synthetic demo model, labelled), with due day, vehicle and phone contact shown. Patient detail and plan table now show due day and phone reachability.
+* Built-in **Start 2-minute demo** guided walkthrough: 6 dismissible step cards that open the real pages and highlight the real controls; it changes no data. `docs/DEMO_SCRIPT.md` rewritten to match, including the daily follow-up professor Q&A.
+* Frontend and docs only (`static/index.html`, `static/app.js`, `static/style.css`, README, CHANGELOG, demo script): no backend, schema, safety-rule or demo-data change; demo still places 9 of 10 with P09 honestly refused.
+
 ## 2.2 (workflow and demonstration release)
 * Guided 4-step workflow on Overview (check road reports → review the suggested plan → approve placements → print/export and phone patients) with live placed/unplaced counts, a plain-language "what needs attention first" line, and buttons that open the existing Roads/Patients pages, approval, print and CSV export. No new features; existing controls only.
 * Plain-language explanations: each placed patient shows why the suggestion is safe; each unplaced patient shows the reason and the staff next step (referral, relocation or ambulance transfer). AI methods (A*/uniform-cost/greedy, CSP vs genetic algorithm, SVC/Random Forest) each get a one-line explanation; synthetic-data labels kept visible.

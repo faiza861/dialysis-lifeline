@@ -16,8 +16,8 @@ python app.py
 
 3. Open **http://127.0.0.1:8000** in your browser. Demo mode needs no login:
    9 of 10 fictional patients are placed safely and 1 (P09) is refused with a
-   clear reason, so you can see both outcomes. Follow the 4-step workflow on
-   the Overview page.
+   clear reason, so you can see both outcomes. Follow the 5 flood-morning questions on
+   the Overview page, or press **Start 2-minute demo** for a guided tour.
 4. Stop the program with **Ctrl+C** in the terminal. Next time you only need
    `.venv\Scripts\Activate.ps1` then `python app.py`.
 5. If PowerShell blocks activation, run once:
@@ -76,15 +76,27 @@ Saved patients, reports and approvals go to `data/`. If sync fails, saved data i
 Experiment results go to a **new time-stamped folder** in `results/`; the dashboard
 section "Policy results (simulated, V2)" shows the newest one.
 
-## The screen (v2.2)
+## The screen (v2.3)
 
-Overview starts with a guided 4-step workflow (check road reports → review
-the suggested plan → approve placements → print/export and phone patients)
-and a plain-language "what needs attention first" line with placed/unplaced
-counts. Each patient shows why they were placed, or why they could not be
-placed safely and what staff should do next.
+Overview is a flood-morning board. Most dialysis patients are prescribed
+treatment 2–3 times a week, not every day — so in a flood, staff follow up
+**every patient every day**, because a missed session can become dangerous
+and roads can close within hours. The first screen tells that story in
+plain words: big counts (due today, due tomorrow, safe plan ready, act
+now, trusted roads) and the 5 questions staff answer in order — who must
+be treated, which roads can be trusted right now, what the safe plan is,
+who to call/help first, and approve/print/phone. The **Act now** list is
+the call list in order: patients with no safe slot first (with the reason
+and the referral/relocation/ambulance next step), then follow-up calls,
+including patients with no phone. A built-in **Start 2-minute demo**
+button walks through the real pages with step cards for presenting.
 
-Five pages: **Overview** (plan check, summary, interactive road map), **Patients** (search, filter, sort, approve), **Centres**, **Roads** (one-tap reports) and **Insights** (method comparison, audit log, simulated results). It works on phones (bottom tab bar), has light/dark themes, and every control is reachable by keyboard. The logo is `static/logo.svg`.
+Five pages: **Overview** (flood-morning board, Act now list, plan check,
+interactive road map), **Patients** (due day shown per patient; search,
+filter, sort, approve), **Centres**, **Roads** (one-tap reports) and
+**Insights** (method comparison, audit log, simulated results). It works
+on phones (bottom tab bar), has light/dark themes, and every control is
+reachable by keyboard. The logo is `static/logo.svg`.
 
 **About "correct data":** no software can promise 100% correct data. What this version does: it validates every input, re-checks every placement with an independent verifier (10 rules) before approval, ignores road reports that are blocked, unknown or too old, shows how old the data on screen is, and flags when the screen cannot reach the program. It cannot know whether a road report is *true*; people must keep reports fresh.
 

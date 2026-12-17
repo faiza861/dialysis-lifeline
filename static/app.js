@@ -282,12 +282,14 @@ function openHelp() {
   $("help-body").replaceChildren(
     sec("What this program does",
       h("p", {}, "It suggests which dialysis centre, machine and session time each patient should use during a flood, and checks that the road to the centre and the road home are both usable. Staff approve every plan and tell patients by phone.")),
-    sec("Daily workflow", h("p", {}, "The Overview page shows the same 4 steps with live counts: check roads, review the plan, approve, then print/export and phone patients."), h("ol", {},
-      h("li", {}, "Roads: record what you hear about each road (Open, Blocked or Unknown). Only fresh “open” reports are used."),
-      h("li", {}, "Centres: record any power, water or machine problem."),
-      h("li", {}, "Patients: add or edit patient codes, then read the suggestions."),
-      h("li", {}, "Check “Needs attention” and decide on referral for patients who could not be placed."),
-      h("li", {}, "Approve, then phone the patients. Print or export the plan if needed."))),
+    sec("Daily follow-up in a flood", h("p", {},
+      "Most dialysis patients are prescribed treatment 2–3 times a week, not every day. But during a flood staff follow up every patient every day, because a missed or late session can become dangerous and roads can close within hours. The Overview page answers the 5 flood-morning questions in order:"), h("ol", {},
+      h("li", {}, "Who must be treated? Patients due today, plus tomorrow's patients a doctor approved to come early before roads worsen."),
+      h("li", {}, "Which roads can we trust right now? Only fresh “open” reports. Blocked, unknown or old roads are never used."),
+      h("li", {}, "What is the safe plan? Centre, machine, session time and a safe route there and back for each patient."),
+      h("li", {}, "Who do we call / help first? The Act now list: patients with no safe slot (referral, relocation or ambulance), then follow-up calls."),
+      h("li", {}, "Approve, print, phone patients. Nothing is final until staff approve; paper is the fallback.")),
+      h("p", {}, "New here? Press “Start 2-minute demo” on the Overview page for a guided walkthrough.")),
     sec("Symbols", h("ul", {},
       h("li", {}, "✓ Approved by staff   ● Suggested only   ✕ Not placed   ! Approval no longer safe"),
       h("li", {}, "On the map: × blocked road, ? unknown road, ! report too old. These roads are never used."),
@@ -341,52 +343,75 @@ function renderFirstRun() {
   $("firstrun-list").replaceChildren(...steps.map(([t, ok]) => h("li", { class: ok ? "done" : "" }, h("span", {}, t))));
 }
 
-/** Guided 4-step workflow on Overview, using only existing pages/actions. */
+/** Who needs a human action first: no safe slot, then follow-up calls. */
+function actNowList() {
+  const rank = (p) => p.status === "approval_invalid" ? 0 : p.status === "unplaced" ? 1 : 2;
+  return state.patients
+    .filter((p) => NEEDS(p) || p.call === "Yes")
+    .sort((a, b) => rank(a) - rank(b) || a.due_day - b.due_day
+      || (a.phone === "no" ? 0 : 1) - (b.phone === "no" ? 0 : 1) || a.id.localeCompare(b.id));
+}
+
+const dueLabel = (p) => p.due_day === 0 ? "due today" : "due tomorrow";
+
+/** The 5 flood-morning questions on Overview, using only existing pages/actions. */
 function renderWorkflow() {
   const s = state.summary;
-  const untrusted = s.roads_total - s.roads_trusted;
-  const bad = state.patients.filter((p) => p.status === "unplaced" || p.status === "approval_invalid");
+  const dueToday = state.patients.filter((p) => p.due_day === 0);
+  const dueTomorrow = state.patients.filter((p) => p.due_day === 1);
+  const early = dueTomorrow.filter((p) => p.early_ok);
+  const act = actNowList();
+  const bad = state.patients.filter(NEEDS);
   const first = $("attention-first");
   if (!state.verification.ok) {
     first.className = "attention-first urgent";
-    first.textContent = "What needs attention first: the independent plan check FAILED. Do not approve anything until the problem below is fixed.";
+    first.textContent = "Act first: the independent plan check FAILED. Do not approve anything until the problem below is fixed.";
   } else if (bad.length) {
     first.className = "attention-first urgent";
-    first.textContent = `What needs attention first: ${bad.map((p) => p.id).join(", ")} could not be placed safely. `
-      + "Read the reason under “Needs staff attention”, then arrange referral to another unit, relocation, or an ambulance transfer. "
-      + `The other ${plural(s.placed, "patient")} ${s.placed === 1 ? "has" : "have"} a suggested slot.`;
+    first.textContent = `Act first: ${bad.map((p) => p.id).join(", ")} ${bad.length === 1 ? "has" : "have"} no safe slot. `
+      + "See the Act now list below and arrange referral, relocation or an ambulance transfer today. "
+      + `${s.placed} of ${plural(s.total, "patient")} ${s.placed === 1 ? "has" : "have"} a safe suggested plan.`;
   } else if (s.suggested > 0) {
     first.className = "attention-first";
-    first.textContent = `What needs attention first: review and approve ${plural(s.suggested, "suggestion")}, then phone each patient.`;
+    first.textContent = `Act first: review and approve ${plural(s.suggested, "suggestion")}, then phone each patient.`
+      + (act.length ? ` ${plural(act.length, "patient")} also need${act.length === 1 ? "s" : ""} a follow-up call today.` : "");
   } else if (s.total > 0) {
     first.className = "attention-first done";
-    first.textContent = "All placements are approved. Print or export the plan, then phone each patient.";
+    first.textContent = "All placements are approved. Print the plan, phone each patient, and follow up again tomorrow.";
   } else {
     first.className = "attention-first";
-    first.textContent = "What needs attention first: record road reports, check centre status, then add patient codes.";
+    first.textContent = "Start here: record road reports, check centre status, then add patient codes with their due day.";
   }
+  $("wf-due-desc").textContent = s.total === 0
+    ? "No patients yet. Add patient codes with their due day on the Patients page."
+    : `${plural(dueToday.length, "patient")} due today; ${plural(dueTomorrow.length, "patient")} due tomorrow`
+      + (early.length ? `, of whom ${early.length} ${early.length === 1 ? "has" : "have"} doctor approval to come early before roads worsen.` : ".");
+  const untrusted = s.roads_total - s.roads_trusted;
   $("wf-roads-desc").textContent =
     `${s.roads_trusted} of ${s.roads_total} roads are trusted (fresh “open” report, at most ${state.max_report_age} h old).`
     + (untrusted ? ` ${plural(untrusted, "road")} ${untrusted === 1 ? "is" : "are"} blocked, unknown or too old and will not be used.` : " Every road is trusted.");
-  $("wf-review-desc").textContent = s.total === 0
-    ? "No patients yet. Add patient codes on the Patients page."
-    : `${s.placed} of ${plural(s.total, "patient")} placed safely; ${s.unplaced} not placed. `
-      + "Open a patient to see why they were placed, or why they could not be.";
-  $("wf-approve-desc").textContent = s.suggested > 0
+  $("wf-plan-desc").textContent = s.total === 0
+    ? "The safe plan appears here once patients and road reports are entered."
+    : `${s.placed} of ${plural(s.total, "patient")} placed: centre, machine, session time and a safe route there and back. `
+      + "Open a patient to see why the suggestion is safe, or why no safe slot exists.";
+  $("wf-act-desc").textContent = act.length === 0
+    ? "Nobody is waiting for help or a follow-up call right now."
+    : `${plural(act.length, "patient")} on the Act now list below, in call order`
+      + (bad.length ? `, starting with ${bad[0].id} who has no safe slot.` : ".");
+  $("wf-share-desc").textContent = s.suggested > 0
     ? `${plural(s.suggested, "suggestion")} waiting. Approving is a staff decision — the program never approves by itself.`
-    : s.approved > 0 ? `${plural(s.approved, "placement")} approved by staff.` : "No suggestions to approve yet.";
-  $("wf-share-desc").textContent = s.approved > 0
-    ? `${plural(s.approved, "approved placement")} ready to print/export. Then phone each patient with their centre and time.`
+    : s.approved > 0 ? `${plural(s.approved, "placement")} approved by staff. Print/export, then phone each patient.`
     : "Approve placements first, then print/export the plan as a paper fallback.";
-  const done = [s.roads_trusted > 0, s.total > 0, s.suggested === 0 && s.approved > 0, false];
+  const done = [s.total > 0, s.roads_trusted > 0, s.placed > 0, act.length === 0,
+                s.suggested === 0 && s.approved > 0];
   const current = done.findIndex((d) => !d);
-  ["roads", "review", "approve", "share"].forEach((key, i) => {
+  ["due", "roads", "plan", "act", "share"].forEach((key, i) => {
     const el = $(`wf-step-${key}`);
     el.classList.toggle("done", done[i]);
     el.classList.toggle("current", i === current);
     el.querySelector(".wf-num").textContent = done[i] ? "✓" : String(i + 1);
   });
-  $("wf-approve").disabled = !can("approve");
+  $("wf-approve").disabled = !can("approve") || s.suggested === 0;
   $("wf-approve").title = can("approve") ? "" : "Your role cannot approve placements";
 }
 
@@ -584,7 +609,7 @@ function renderEscalation() {
   const box = $("escalation"), n = state.summary.unplaced;
   box.hidden = n === 0;
   box.textContent = n === 0 ? "" :
-    `${plural(n, "patient")} could not be placed safely. Coordinators should consider referral to another unit, relocation or an ambulance transfer for them; see "Needs staff attention".`;
+    `${plural(n, "patient")} could not be placed safely. Coordinators should consider referral to another unit, relocation or an ambulance transfer for them; see the Act now list on the Overview page.`;
 }
 
 function renderWarnings() {
@@ -603,13 +628,17 @@ function tile(label, value, sub, alert) {
 }
 
 function renderSummary() {
-  const s = state.summary, last = state.sync.last;
+  const s = state.summary;
+  const dueToday = state.patients.filter((p) => p.due_day === 0).length;
+  const dueTomorrow = state.patients.filter((p) => p.due_day === 1);
+  const early = dueTomorrow.filter((p) => p.early_ok).length;
+  const act = actNowList().length;
   $("summary").replaceChildren(
-    tile("Placed", `${s.placed} of ${s.total}`, s.method),
-    tile("Approved by staff", `${s.approved}`, `${s.suggested} still only suggested`),
-    tile("Need staff attention", `${s.unplaced}`, s.unplaced ? "see the list below the map" : "none", s.unplaced > 0),
-    tile("Trusted roads", `${s.roads_trusted} of ${s.roads_total}`, `report age limit ${state.max_report_age} h`),
-    tile("Last sync", last ? (last.ok ? "OK" : "Failed") : "Never", last ? when(last.at) : state.planning_time),
+    tile("Due today", `${dueToday}`, "must be treated today"),
+    tile("Due tomorrow", `${dueTomorrow.length}`, early ? `${early} doctor-approved to come early` : "follow up again tomorrow"),
+    tile("Safe plan ready", `${s.placed} of ${s.total}`, `${s.approved} approved · ${s.suggested} suggested`),
+    tile("Act now", `${act}`, act ? "call / help first — list below" : "nobody waiting", act > 0),
+    tile("Trusted roads", `${s.roads_trusted} of ${s.roads_total}`, `fresh “open”, at most ${state.max_report_age} h old`),
   );
 }
 
@@ -868,6 +897,8 @@ function renderDetail() {
   const lead = state.timing.pickup_lead_hours, session = state.timing.session_hours;
   const head = h("dl", { class: "kv" },
     h("dt", {}, "Patient"), h("dd", {}, `${p.id} (${p.group}, ${p.vehicle}, lives in ${p.home})`),
+    h("dt", {}, "Due"), h("dd", {}, dueLabel(p) + (p.due_day === 1 && p.early_ok ? " (doctor approved an early session)" : "")),
+    h("dt", {}, "Phone"), h("dd", {}, p.phone === "yes" ? "staff can reach the patient" : "NO phone contact — use family / neighbour / community worker"),
     h("dt", {}, "Status"), h("dd", {}, badge(p.status)),
     h("dt", {}, "Follow-up call"), h("dd", {}, `${p.call} (demo model trained on synthetic data — a reminder prompt only, staff decide)`));
   if (p.status === "approved" || p.status === "suggested") {
@@ -907,14 +938,28 @@ function approvalButton(p) {
 }
 
 function renderAttention() {
-  const bad = state.patients.filter((p) => p.status === "unplaced" || p.status === "approval_invalid");
-  $("attention").replaceChildren(bad.length === 0
-    ? h("p", { class: "empty" }, "Every patient has a suggested or approved slot.")
-    : h("ul", { class: "attn" }, bad.map((p) => h("li", {},
-        h("strong", {}, `${p.id} `), badge(p.status), ` — contact staff`,
-        h("ul", {}, p.why.map((w) => h("li", {}, w))),
-        h("p", { class: "hint" }, "Next step: referral to another unit, relocation, or ambulance transfer — do not use an untrusted road."),
-        h("button", { type: "button", class: "btn small", onclick: () => select(p.id) }, "Show details")))));
+  const act = actNowList();
+  $("act-now-list").replaceChildren(act.length === 0
+    ? h("p", { class: "empty" }, "Nobody needs help or a follow-up call right now. Follow up every patient again tomorrow.")
+    : h("ol", { class: "act-list" }, act.map((p, i) => {
+        const placed = p.status === "approved" || p.status === "suggested";
+        const action = p.status === "approval_invalid"
+          ? "Approval is no longer safe. Review now — do not send the patient until staff re-approve a safe slot or arrange referral / ambulance transfer."
+          : p.status === "unplaced"
+          ? "No safe slot. Arrange referral to another unit, relocation closer to a centre, or an ambulance transfer today, and keep checking for fresh road reports. Never use an untrusted or too-deep road."
+          : p.phone === "no"
+          ? `Follow-up needed today and no phone contact: reach ${p.id} through family, a neighbour or a community worker. Confirm ${p.centre}, ${p.time}, the ${p.vehicle} and the leaving time.`
+          : `Phone today: confirm ${p.centre}, ${p.time}, the ${p.vehicle} and the leaving time, and ask about symptoms since the last session.`;
+        return h("li", { class: `act-item ${placed ? "call" : "urgent"}` },
+          h("span", { class: "act-order", "aria-label": `Call order ${i + 1}` }, String(i + 1)),
+          h("div", { class: "act-body" },
+            h("p", { class: "act-head" }, h("strong", {}, p.id), " ", badge(p.status),
+              ` · ${dueLabel(p)} · lives in ${p.home} · ${p.vehicle} · ${p.phone === "yes" ? "phone: yes" : "phone: NO"}`),
+            placed ? null : h("ul", { class: "act-why" }, p.why.map((w) => h("li", {}, w))),
+            h("p", { class: "act-action" }, h("strong", {}, "Next action: "), action),
+            h("button", { type: "button", class: "btn small", onclick: () => { select(p.id); $("map-box").scrollIntoView({ behavior: "smooth", block: "center" }); } },
+              placed ? "Show route" : "Show details")));
+      })));
 }
 
 /* ------------------------------------------------------ plan table ---- */
@@ -961,7 +1006,7 @@ function renderPlan() {
   const rows = shown.map((p) => {
     const ok = p.status === "approved" || p.status === "suggested";
     return h("tr", { class: `${ok ? "" : "bad"} ${p.id === selected ? "sel" : ""}` },
-      cell("Patient", h("strong", {}, p.id), h("small", {}, `${p.group} · ${p.vehicle} · ${p.home}`)),
+      cell("Patient", h("strong", {}, p.id), h("small", {}, `${dueLabel(p)} · ${p.group} · ${p.vehicle} · ${p.home}`)),
       cell("Status", badge(p.status)),
       cell("Centre / machine", ok ? `${p.centre} / ${p.machine}` : h("span", {}, "—")),
       cell("Session", ok ? p.time : "Contact staff"),
@@ -1120,8 +1165,60 @@ $("reset").addEventListener("click", async () => {
 
 $("print").addEventListener("click", () => window.print());
 $("wf-print").addEventListener("click", () => window.print());
+$("wf-due").addEventListener("click", () => { showView("patients", true); });
 $("wf-roads").addEventListener("click", () => { showView("roads", true); });
-$("wf-review").addEventListener("click", () => { showView("patients", true); });
+$("wf-plan").addEventListener("click", () => { showView("patients", true); });
+$("wf-act").addEventListener("click", () => {
+  showView("overview", false);
+  $("actnow").scrollIntoView({ behavior: "smooth", block: "start" });
+});
+
+/* -------------------------------------------------- 2-minute demo ---- */
+/* A simple guided walkthrough: step cards that open the real pages and
+   highlight the real controls. No data is changed by the tour itself. */
+const TOUR = [
+  { view: "overview", target: "workflow", title: "1 · The flood-morning problem",
+    text: "Dialysis cannot wait for flood water to go down. Most patients are prescribed treatment 2–3 times a week, so staff follow up every patient every day. These 5 questions are the whole workflow, and the big counts tell the story in seconds." },
+  { view: "overview", target: "actnow", title: "2 · Act now: who needs help first",
+    text: "This list is in call order. A patient with no safe slot is never sent on an unsafe road — staff arrange referral, relocation or an ambulance. Follow-up calls come next, including patients with no phone." },
+  { view: "overview", target: "map-box", title: "3 · A safe route there AND back",
+    text: "Pick any patient above the map. Blue is the outward route, orange is the return. Only trusted roads are used, and the “Why this suggestion?” box explains the machine, session and water-depth checks." },
+  { view: "roads", target: "view-roads", title: "4 · Roads change, the plan replans",
+    text: "Staff record what they hear: Open, Blocked or Unknown. Only fresh “open” reports are trusted. Mark a road Blocked here and the whole plan updates at once — approvals that stop being safe are flagged, never silently kept." },
+  { view: "patients", target: "view-patients", title: "5 · Staff approve, then phone patients",
+    text: "Everything is only a suggestion until staff approve. Approve all lists every placement for checking, then print or export the plan as a paper fallback and phone each patient." },
+  { view: "insights", target: "methods", title: "6 · Where the AI is (honestly)",
+    text: "A* finds the fastest trusted route, CSP backtracking assigns machines and slots exactly under every safety rule, and small SVC / Random Forest models only prompt follow-up calls and estimate travel time. They are trained on synthetic data and never decide who is treated." },
+];
+let tourStep = -1;
+function showTourStep(i) {
+  tourStep = Math.max(0, Math.min(i, TOUR.length - 1));
+  const step = TOUR[tourStep];
+  showView(step.view, false);
+  document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
+  const target = $(step.target);
+  if (target) {
+    target.classList.add("tour-highlight");
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  $("demo-tour").hidden = false;
+  $("tour-progress").textContent = `2-minute demo · step ${tourStep + 1} of ${TOUR.length}`;
+  $("tour-title").textContent = step.title;
+  $("tour-text").textContent = step.text;
+  $("tour-back").disabled = tourStep === 0;
+  $("tour-next").textContent = tourStep === TOUR.length - 1 ? "Finish" : "Next";
+}
+function endTour() {
+  tourStep = -1;
+  $("demo-tour").hidden = true;
+  document.querySelectorAll(".tour-highlight").forEach((el) => el.classList.remove("tour-highlight"));
+  showView("overview", true);
+}
+$("demo-start").addEventListener("click", () => showTourStep(0));
+$("tour-back").addEventListener("click", () => showTourStep(tourStep - 1));
+$("tour-next").addEventListener("click", () => (tourStep >= TOUR.length - 1 ? endTour() : showTourStep(tourStep + 1)));
+$("tour-exit").addEventListener("click", endTour);
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && tourStep >= 0) endTour(); });
 $("wf-approve").addEventListener("click", () => {
   showView("patients", false);
   const btn = $("approve-all");

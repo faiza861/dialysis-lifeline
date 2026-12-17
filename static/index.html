@@ -84,8 +84,12 @@
 
   <!-- =================== OVERVIEW =================== -->
   <div class="view" id="view-overview" data-view="overview" tabindex="-1" aria-labelledby="ov-h">
-    <h2 id="ov-h" class="view-title">Overview</h2>
-    <p class="view-sub">Who can safely reach dialysis today, who cannot, and what staff should do next.</p>
+    <h2 id="ov-h" class="view-title">Flood morning: who needs dialysis, who can reach safely, who needs help now</h2>
+    <p class="view-sub crisis-story">Dialysis cannot simply wait for flood water to go down. Most patients are prescribed
+      treatment <strong>2&ndash;3 times a week</strong> &mdash; not every day &mdash; so in a flood staff must
+      <strong>follow up every patient every day</strong>: who is due, who can travel safely there <em>and</em> back,
+      and who needs help now. A missed or late session can become dangerous. This screen answers those questions
+      in order. The program suggests; <strong>staff decide and approve every plan</strong>.</p>
 
     <section id="firstrun" class="card steps-card" aria-labelledby="fr-h" hidden>
       <h3 id="fr-h">Getting started</h3>
@@ -94,41 +98,51 @@
 
     <section id="workflow" class="card workflow" aria-labelledby="wf-h">
       <div class="card-head">
-        <h3 id="wf-h">Today&rsquo;s workflow</h3>
-        <p class="hint wf-sub">Follow these 4 steps in order. The program suggests; staff decide and approve.</p>
+        <h3 id="wf-h">The 5 questions staff answer every flood morning</h3>
+        <button type="button" id="demo-start" class="btn small primary">Start 2-minute demo</button>
       </div>
       <p id="attention-first" class="attention-first" role="status">Loading the plan&hellip;</p>
+      <dl id="summary" class="tiles crisis-counts" aria-label="Crisis counts"></dl>
       <ol class="wf-steps">
-        <li id="wf-step-roads" class="wf-step">
+        <li id="wf-step-due" class="wf-step">
           <span class="wf-num" aria-hidden="true">1</span>
           <div class="wf-body">
-            <strong>Check road reports</strong>
-            <p id="wf-roads-desc" class="hint">Only fresh &ldquo;open&rdquo; reports are trusted.</p>
-            <button type="button" id="wf-roads" class="btn small">Open Roads</button>
+            <strong>Who must be treated?</strong>
+            <p id="wf-due-desc" class="hint">Patients due today, and tomorrow&rsquo;s patients a doctor approved to come early before roads worsen.</p>
+            <button type="button" id="wf-due" class="btn small">See patients</button>
           </div>
         </li>
-        <li id="wf-step-review" class="wf-step">
+        <li id="wf-step-roads" class="wf-step">
           <span class="wf-num" aria-hidden="true">2</span>
           <div class="wf-body">
-            <strong>Review the suggested plan</strong>
-            <p id="wf-review-desc" class="hint">Check who is placed, and who could not be placed safely.</p>
-            <button type="button" id="wf-review" class="btn small">Open Patients</button>
+            <strong>Which roads can we trust right now?</strong>
+            <p id="wf-roads-desc" class="hint">Only fresh &ldquo;open&rdquo; reports are trusted. Blocked, unknown or old roads are never used.</p>
+            <button type="button" id="wf-roads" class="btn small">Check roads</button>
           </div>
         </li>
-        <li id="wf-step-approve" class="wf-step">
+        <li id="wf-step-plan" class="wf-step">
           <span class="wf-num" aria-hidden="true">3</span>
           <div class="wf-body">
-            <strong>Approve placements</strong>
-            <p id="wf-approve-desc" class="hint">Nothing is final until staff approve it.</p>
-            <button type="button" id="wf-approve" class="btn small primary">Go to approval</button>
+            <strong>What is the safe plan?</strong>
+            <p id="wf-plan-desc" class="hint">For each patient: centre, machine, session time, and a safe route there and back.</p>
+            <button type="button" id="wf-plan" class="btn small">See the plan</button>
+          </div>
+        </li>
+        <li id="wf-step-act" class="wf-step">
+          <span class="wf-num" aria-hidden="true">4</span>
+          <div class="wf-body">
+            <strong>Who do we call / help first?</strong>
+            <p id="wf-act-desc" class="hint">Patients with no safe slot, and patients who need a follow-up call today.</p>
+            <button type="button" id="wf-act" class="btn small">See Act now list</button>
           </div>
         </li>
         <li id="wf-step-share" class="wf-step">
-          <span class="wf-num" aria-hidden="true">4</span>
+          <span class="wf-num" aria-hidden="true">5</span>
           <div class="wf-body">
-            <strong>Print / export, then phone patients</strong>
-            <p id="wf-share-desc" class="hint">Paper is the fallback if the computer fails.</p>
+            <strong>Approve, print, phone patients</strong>
+            <p id="wf-share-desc" class="hint">Nothing is final until staff approve. Paper is the fallback if the computer fails.</p>
             <span class="wf-actions">
+              <button type="button" id="wf-approve" class="btn small primary">Go to approval</button>
               <button type="button" id="wf-print" class="btn small">Print plan</button>
               <a id="wf-csv" class="btn small" href="/api/plan.csv" download>Export CSV</a>
             </span>
@@ -137,12 +151,15 @@
       </ol>
     </section>
 
-    <div id="check" class="check" role="status"></div>
-
-    <section aria-labelledby="summary-h">
-      <h3 id="summary-h" class="vh">Summary</h3>
-      <dl id="summary" class="tiles"></dl>
+    <section id="actnow" class="card act-now" aria-labelledby="act-h">
+      <div class="card-head">
+        <h3 id="act-h">Act now &mdash; call / help these patients first</h3>
+        <p class="hint wf-sub">In order: no safe slot first, then follow-up calls. The call flag is a demo model trained on synthetic data &mdash; a reminder prompt only, staff decide.</p>
+      </div>
+      <div id="act-now-list"></div>
     </section>
+
+    <div id="check" class="check" role="status"></div>
 
     <div class="grid2">
       <section class="card" aria-labelledby="map-h">
@@ -179,10 +196,6 @@
         <section class="card" aria-labelledby="sel-h">
           <h3 id="sel-h">Selected patient</h3>
           <div id="detail"></div>
-        </section>
-        <section class="card" aria-labelledby="att-h">
-          <h3 id="att-h">Needs staff attention</h3>
-          <div id="attention"></div>
         </section>
       </div>
     </div>
@@ -325,6 +338,17 @@
     </details>
   </div>
 </main>
+
+<div id="demo-tour" class="demo-tour" role="dialog" aria-labelledby="tour-title" hidden>
+  <p class="tour-progress" id="tour-progress"></p>
+  <h3 id="tour-title"></h3>
+  <p id="tour-text"></p>
+  <div class="tour-actions">
+    <button type="button" id="tour-back" class="btn small">Back</button>
+    <button type="button" id="tour-next" class="btn small primary">Next</button>
+    <button type="button" id="tour-exit" class="btn small">Exit demo</button>
+  </div>
+</div>
 
 <footer>
   <p id="footer-text">Student prototype with fictional data. Not a medical device, not clinically validated, not for real patients. Road, water, vehicle and timing rules are invented demo assumptions that real staff would have to confirm. There is no login or encryption: it listens on this computer only.</p>

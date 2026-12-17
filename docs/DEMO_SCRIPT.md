@@ -5,39 +5,52 @@ Start the program first (see START HERE in the README) and open
 http://127.0.0.1:8000 . If you changed demo data earlier, use
 **Roads → Reset demo data** before presenting so the numbers below match.
 
+**Easiest presenting route:** press **Start 2-minute demo** on the Overview
+page and click **Next** through the 6 step cards while you talk. The script
+below is what to say at each step. (You can also click the pages yourself;
+the tour changes no data.)
+
 ## The story in one sentence
 
-"During a flood, dialysis patients still need treatment on schedule. This
-program checks which roads are safe right now, suggests a centre, machine and
-session for each patient, explains anyone it cannot place safely, and staff
-approve every plan."
+"Dialysis cannot wait for flood water to go down. Most patients are
+prescribed treatment 2–3 times a week — not every day — so during a flood
+staff must follow up **every patient every day**: who is due, who can travel
+safely there and back, and who needs help now. DialysisLifeline answers
+those questions in order, and staff approve every plan."
 
 ## Click-by-click (about 2 minutes)
 
-1. **Overview — the workflow (20 s).** Point at *Today's workflow* and the
-   "What needs attention first" line. Say: "9 of 10 fictional patients are
-   placed safely. P09 is not placed, and the program says why instead of
-   guessing." Point at the green plan-check bar: every placement was
-   re-checked independently against 10 safety rules.
-2. **The unplaced patient (25 s).** In *Needs staff attention*, click
-   **Show details** for P09. Explain: "P09 travels by rickshaw, which may not
-   cross water deeper than 15 cm. The only route still open tomorrow is
-   25 cm deep, and an earlier session needs doctor approval. So the system
-   refuses and tells staff to arrange referral, relocation or an ambulance
-   transfer — it never sends a patient on an unsafe road."
-3. **A placed patient and the map (25 s).** Pick a placed patient (for
-   example P01) in *Show routes for*. Show the blue outward and orange return
-   routes and the "Why this suggestion?" box: machine matches infection
-   group, session fits the due day, both routes use only trusted roads.
-4. **Roads — live replanning (25 s).** Open **Roads**. Point out trusted vs
-   blocked/unknown/too-old reports. Mark one trusted road **Blocked** with
-   its quick-report button, go back to **Overview**, and show the plan and
-   counts updated at once. (Reset demo data afterwards.)
+1. **Overview — the flood morning (25 s).** Point at the headline, the big
+   counts and the 5 questions. Say: "It is 06:00 in the demo. 5 patients are
+   due today and 5 tomorrow; 4 of tomorrow's patients have doctor approval
+   to come early today, before roads close. 9 of 10 get a safe suggested
+   plan — centre, machine, time, and a safe route there *and* back."
+   Point at the green plan-check bar: every placement was re-checked
+   independently against 10 safety rules.
+2. **Act now list (25 s).** Say: "This is the call list, in order. P09 has
+   no safe slot: the only routes still open tomorrow close before a
+   rickshaw could pass, and an earlier session needs doctor approval that
+   P09 does not have. So the system refuses and tells staff to arrange
+   referral, relocation or an ambulance today — it never sends a patient
+   on an unsafe road. P06 is next: placed, but flagged for a follow-up
+   call and has no phone, so staff reach them through family or a
+   community worker."
+3. **Map and routes (20 s).** Pick a placed patient (for example P01) in
+   *Show routes for*. Blue = outward, orange = return. Show the
+   "Why this suggestion?" box: machine matches infection group, session
+   fits the due day, water is shallow enough for the vehicle, both routes
+   use only trusted roads.
+4. **Roads — live replanning (20 s).** Open **Roads**. Point out trusted
+   vs blocked/unknown/too-old reports (only fresh "open" reports count).
+   Mark one trusted road **Blocked**, go back to **Overview**, and show
+   the counts and Act now list updated at once. (Reset demo data
+   afterwards.)
 5. **Approve and print (15 s).** Open **Patients**, click
    **Approve all suggestions**, read the confirmation list, confirm, then
    **Print plan** / **Export CSV**. Say: "Nothing is final until staff
-   approve; paper is the fallback if the computer fails."
-6. **Insights — the AI (10 s).** Open **Insights → AI methods and
+   approve; then they phone each patient. Paper is the fallback if the
+   computer fails. Tomorrow morning they follow up everyone again."
+6. **Insights — the AI (15 s).** Open **Insights → AI methods and
    comparison**. One line each: A* and uniform-cost guarantee the fastest
    trusted route, greedy can be longer; CSP backtracking assigns exactly
    under all safety rules, the genetic algorithm is faster but not
@@ -46,6 +59,12 @@ approve every plan."
 
 ## Likely professor questions — honest answers
 
+- **Do dialysis patients need treatment daily?** No — most are prescribed
+  2–3 sessions a week. The *daily* part in a crisis is follow-up: every
+  day staff re-check who is due, whether roads are still passable, and who
+  missed or may miss a session, because a missed session plus flood travel
+  can become dangerous quickly. That daily follow-up loop is exactly the
+  5-question workflow on the Overview page.
 - **Where is the AI?** Knowledge triples with explicit safety rules; A*
   compared with uniform-cost and greedy search for routes; CSP backtracking
   compared with a genetic algorithm for scheduling; SVC (follow-up call)
@@ -59,7 +78,8 @@ approve every plan."
   safety rules are hard constraints: trusted road there *and* back, water
   depth within the vehicle limit, correct infection-group machine, no
   double booking, early session only with doctor approval. Breaking one to
-  raise the placed count would be unsafe.
+  raise the placed count would be unsafe. Instead it puts P09 first on the
+  Act now list with a human next step.
 - **What if a road report is wrong or old?** Reports older than 3 hours,
   blocked or unknown roads are never trusted. The program cannot know
   whether a fresh report is true — staff keep reports fresh, and approvals
@@ -75,7 +95,7 @@ approve every plan."
   local computer with no internet; optional HTTPS sync only downloads newer
   road reports, and saved data is kept if sync fails.
 - **What is the success rate?** In the demo scenario 9 of 10 patients get a
-  safe suggested slot and 1 is correctly refused with a reason. In the V2
-  simulations, reliability-aware policies produced more *safe* placements
-  than trusting any "open" report on identical scenarios (see README) —
-  simulated numbers, not a real-world success rate.
+  safe suggested slot and 1 is correctly refused with a reason and a next
+  step. In the V2 simulations, reliability-aware policies produced more
+  *safe* placements than trusting any "open" report on identical scenarios
+  (see README) — simulated numbers, not a real-world success rate.
