@@ -1,0 +1,4 @@
+- [ ] `python -m unittest discover -s tests -t .` passes
+- [ ] New behaviour has a test (safety rules especially)
+- [ ] No patient data, passwords or certificates are included
+- [ ] README / SAFETY.md updated if behaviour or assumptions changed

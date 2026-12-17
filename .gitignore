@@ -1,0 +1,12 @@
+# Local environments and caches
+.venv/
+.venv-*/
+__pycache__/
+*.pyc
+
+# Runtime data (patients, reports, approvals, backups) -- never commit
+data/
+*.corrupt-*
+
+# Local experiment quick-runs (the saved V2 results run is kept in git)
+results/run_*_quick/
